@@ -1,0 +1,126 @@
+{
+  "build": 26926980,
+  "buzzard": [
+    {
+      "typeId": 20,
+      "internalName": "[dev] BOMBER. CARPET (GAS)",
+      "displayNameLocId": 4111842953,
+      "englishName": null,
+      "extraStratagemId": 155,
+      "entityHashes": [
+        "13842871853093356786"
+      ],
+      "licenseMixId": null,
+      "status": "unverified_runtime"
+    },
+    {
+      "typeId": 46,
+      "internalName": "[dev] BOMBER. CARPET (NAPALM)",
+      "displayNameLocId": 1395237670,
+      "englishName": "Buzzard Napalm Barrage",
+      "extraStratagemId": 155,
+      "entityHashes": [
+        "10874476676948381911"
+      ],
+      "licenseMixId": null,
+      "status": "unverified_runtime"
+    },
+    {
+      "typeId": 79,
+      "internalName": "[dev] BOMBER. CARPET (BOMB)",
+      "displayNameLocId": 3252041496,
+      "englishName": "Buzzard 200kg Bombing Run",
+      "extraStratagemId": 155,
+      "entityHashes": [
+        "6292698865478809588"
+      ],
+      "licenseMixId": null,
+      "status": "unverified_runtime"
+    },
+    {
+      "typeId": 109,
+      "internalName": "[dev] BOMBER. GUNPODS",
+      "displayNameLocId": 3480287648,
+      "englishName": "Buzzard Heavy Strafing Run",
+      "extraStratagemId": 155,
+      "entityHashes": [
+        "4149873033623169988"
+      ],
+      "licenseMixId": null,
+      "status": "unverified_runtime"
+    },
+    {
+      "typeId": 115,
+      "internalName": "[dev] BOMBER. CARPET (500)",
+      "displayNameLocId": 3843291292,
+      "englishName": null,
+      "extraStratagemId": 155,
+      "entityHashes": [
+        "14922299856918728447"
+      ],
+      "licenseMixId": null,
+      "status": "unverified_runtime"
+    },
+    {
+      "typeId": 125,
+      "internalName": "[dev] BOMBER. CARPET (WASP)",
+      "displayNameLocId": 3454572581,
+      "englishName": "Buzzard Pursuit Missile Strike",
+      "extraStratagemId": 155,
+      "entityHashes": [
+        "9691300216367886908"
+      ],
+      "licenseMixId": null,
+      "status": "unverified_runtime"
+    },
+    {
+      "typeId": 140,
+      "internalName": "[dev] BOMBER. CARPET (SMOKE)",
+      "displayNameLocId": 2963934382,
+      "englishName": null,
+      "extraStratagemId": 155,
+      "entityHashes": [
+        "6234725314032610700"
+      ],
+      "licenseMixId": null,
+      "status": "unverified_runtime"
+    },
+    {
+      "typeId": 155,
+      "internalName": "[dev] BOMBER. REARM",
+      "displayNameLocId": 3734166189,
+      "englishName": "Buzzard Rearm",
+      "extraStratagemId": 0,
+      "entityHashes": [],
+      "licenseMixId": null,
+      "status": "unverified_runtime"
+    },
+    {
+      "typeId": 156,
+      "internalName": "[dev] BOMBER. NUKE",
+      "displayNameLocId": 228043880,
+      "englishName": null,
+      "extraStratagemId": 155,
+      "entityHashes": [
+        "6351375734434251260"
+      ],
+      "licenseMixId": null,
+      "status": "unverified_runtime"
+    }
+  ],
+  "shredder": {
+    "nameLocIds": [
+      1559561860,
+      3081508762
+    ],
+    "directMatches": [],
+    "licenseMixId": null
+  },
+  "terrain": {
+    "coniferous": {
+      "planetType": 15,
+      "settingsHash": null,
+      "status": "requires_current_build_table"
+    }
+  }
+}
