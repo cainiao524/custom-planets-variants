@@ -3420,7 +3420,7 @@ class _InventoryPageState extends State<_InventoryPage> {
   final add = TextEditingController();
   final customization = TextEditingController();
   List<Json> weapons = [], attachments = [], attachmentChanges = [];
-  List<Json> stratagems = [];
+  List<Json> stratagems = [], hiddenStratagems = [];
   Set<int> previewCategories = {};
   Set<int> attachmentUnlockWeapons = {};
   Set<int> weaponsWithAttachmentLicenses = {};
@@ -3454,6 +3454,7 @@ class _InventoryPageState extends State<_InventoryPage> {
         weapons = _CpvAppState.rows(catalog['weapons']);
         attachments = _CpvAppState.rows(catalog['attachments']);
         stratagems = _CpvAppState.rows(catalog['stratagems']);
+        hiddenStratagems = _CpvAppState.rows(catalog['hiddenStratagems'] ?? []);
         previewCategories = (plan['previewCategories'] as List? ?? [])
             .cast<int>()
             .toSet();
@@ -3555,7 +3556,8 @@ class _InventoryPageState extends State<_InventoryPage> {
                 (widget.english ? item['name'] : item['zh'] ?? item['name'])
                     as String,
             };
-            final id = item['id'] as int;
+            final hidden = item['hiddenContent'] == true;
+            final id = hidden ? 0 : item['id'] as int;
             final detail = switch (kind) {
               _ArmoryCatalogKind.weapon => [
                 weaponKind(item),
@@ -3569,10 +3571,29 @@ class _InventoryPageState extends State<_InventoryPage> {
                 hexId(id),
                 ...(item['slots'] as List).cast<int>().map(slotName),
               ].join(' · '),
-              _ArmoryCatalogKind.stratagem => t(
-                '战备数据 ID ${hexId(id)}',
-                'Stratagem data ID ${hexId(id)}',
-              ),
+              _ArmoryCatalogKind.stratagem => hidden
+                  ? [
+                      t('隐藏战备 · 仅查看', 'Hidden stratagem · Browse only'),
+                      if (item['stratagemTypeId'] != null)
+                        'TypeID ${item['stratagemTypeId']}'
+                      else
+                        t('类型待确认', 'Type pending'),
+                      if (item['uses'] != null)
+                        t('次数 ${item['uses'] == -1 ? "不限" : item['uses']}', 'Uses ${item['uses'] == -1 ? "unlimited" : item['uses']}'),
+                      if (item['cooldown'] != null)
+                        t('冷却 ${item['cooldown']} 秒', 'Cooldown ${item['cooldown']} s'),
+                      if (item['displayNameLocIds'] != null)
+                        'LocID ${(item['displayNameLocIds'] as List).join(", ")}',
+                      if (item['entityHashes'] is List && (item['entityHashes'] as List).isNotEmpty)
+                        'Entity ${(item['entityHashes'] as List).join(", ")}',
+                      if (item['nameStatus'] == 'internal_name_translation')
+                        t('内部名译名', 'Internal-name translation'),
+                      t('许可证待确认', 'License unverified'),
+                    ].join(' · ')
+                  : t(
+                      '战备数据 ID ${hexId(id)}',
+                      'Stratagem data ID ${hexId(id)}',
+                    ),
             };
             final aliases = (item['names'] as List?)?.join(' ') ?? '';
             final searchable =
@@ -4015,6 +4036,22 @@ class _InventoryPageState extends State<_InventoryPage> {
                         kind: _ArmoryCatalogKind.stratagem,
                       ),
                 child: Text(t('浏览战备', 'Browse stratagems')),
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                onPressed: !loaded || busy
+                    ? null
+                    : () => pickCatalog(
+                        t('隐藏战备（实验性）', 'Hidden stratagems (experimental)'),
+                        hiddenStratagems,
+                        kind: _ArmoryCatalogKind.stratagem,
+                      ),
+                child: Text(t(
+                  '浏览隐藏战备（${hiddenStratagems.length}）',
+                  'Browse hidden stratagems (${hiddenStratagems.length})',
+                )),
               ),
             ),
             ExpansionTile(
