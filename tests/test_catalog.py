@@ -1,11 +1,59 @@
-import collections,json,pathlib,unittest
+import json
+import pathlib
+import unittest
+
+
 class Catalog(unittest.TestCase):
- def test_complete_distinct_categorized(self):
-  rows=json.loads((pathlib.Path(__file__).parents[1]/'assets/war_catalog.json').read_text('utf8'))['effects']
-  self.assertEqual(len(rows),315);self.assertEqual(len({r['id'] for r in rows}),315)
-  self.assertGreaterEqual(len({r['groupKey'] for r in rows}),10)
-  self.assertTrue(all(r['name'] and r['groupLabel'] and isinstance(r['experimental'],bool) for r in rows))
-  for r in rows:
-   if r['effectType']==94:self.assertEqual(r['groupKey'],'variants')
-   if r['effectType']==32:self.assertEqual(r['groupKey'],'stratagems')
-  self.assertEqual(next(r for r in rows if r['id']==1431)['groupKey'],'enemies')
+    def setUp(self):
+        path = pathlib.Path(__file__).parents[1] / 'assets/war_catalog.json'
+        self.catalog = json.loads(path.read_text('utf8'))
+        self.rows = {row['id']: row for row in self.catalog['effects']}
+
+    def test_complete_distinct_categorized(self):
+        self.assertEqual(len(self.catalog['effects']), 317)
+        self.assertEqual(len(self.rows), 317)
+        self.assertGreaterEqual(len({row['groupKey'] for row in self.rows.values()}), 10)
+        for row in self.rows.values():
+            self.assertTrue(row['name'] and row['groupLabel'])
+            self.assertIsInstance(row['experimental'], bool)
+            if row['effectType'] == 94:
+                self.assertEqual(row['groupKey'], 'variants')
+            if row['effectType'] == 32:
+                self.assertEqual(row['groupKey'], 'stratagems')
+        self.assertNotIn(1184, self.rows)
+        self.assertNotIn(1185, self.rows)
+
+    def test_verified_presence_and_companion_tags(self):
+        refs = self.catalog['effect_reference']
+        for effect_id, native, thin_hash, group in (
+            (1431, 'bugs_acid', 0x80D76742, 'enemies'),
+            (1432, 'hiveworld_infested_planet', 0xC53504C3, 'events'),
+            (1433, 'bugs_defiler', 0xB1C3C409, 'enemies'),
+            (1436, 'bots_armadas', 0xA5B831BE, 'enemies'),
+        ):
+            with self.subTest(effect_id=effect_id):
+                row = self.rows[effect_id]
+                ref = refs[str(effect_id)]
+                self.assertEqual(row['effectType'], 71)
+                self.assertEqual(row['groupKey'], group)
+                self.assertEqual(row['native'], native)
+                self.assertEqual(row['values'][0], thin_hash)
+                self.assertEqual(ref['verified_presence']['thinHash'], thin_hash)
+                self.assertEqual(ref['nameHash'], row['nameHash'])
+                self.assertTrue(row['description'] and row['englishDescription'])
+        for tag, presence in ((1430, 1431), (1434, 1433), (1435, 1436)):
+            self.assertEqual(self.rows[tag]['effectType'], 40)
+            self.assertEqual(self.rows[tag]['groupKey'], 'tags')
+            self.assertEqual(refs[str(tag)]['pairedEffectId'], presence)
+            self.assertEqual(refs[str(presence)]['pairedEffectId'], tag)
+        self.assertNotIn('pairedEffectId', refs['1432'])
+
+    def test_user_notes_survive_reference_indexing(self):
+        refs = self.catalog['effect_reference']
+        for effect_id in (1416, 1420, 1421, 1422, 1423, 1425, 1430, 1431, 1432, 1433, 1434):
+            with self.subTest(effect_id=effect_id):
+                row = self.rows[effect_id]
+                self.assertEqual(refs[str(effect_id)]['note'], row['reference_note'])
+                self.assertEqual(refs[str(effect_id)]['nameHash'], row['nameHash'])
+        self.assertEqual(refs['1425']['reference_cell'], 'B5')
+        self.assertEqual(refs['1432']['reference_cell'], 'B203')

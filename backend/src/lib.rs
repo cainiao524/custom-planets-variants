@@ -354,7 +354,7 @@ mod tests {
     #[test]
     fn complete_catalog() {
         let v: Value = serde_json::from_str(CATALOG).unwrap();
-        assert_eq!(v["effects"].as_array().unwrap().len(), 315);
+        assert_eq!(v["effects"].as_array().unwrap().len(), 317);
         assert!(v["planets"].as_array().unwrap().len() >= 273);
         for row in v["effects"].as_array().unwrap() {
             assert!(row["groupKey"].is_string());
@@ -376,6 +376,21 @@ mod tests {
         assert_eq!(live["effects"][0]["groupKey"], "variants");
         assert_eq!(live["effects"][0]["experimental"], true);
         assert_ne!(live["effects"][0]["name"], "强酸变种（暂译）");
+        write_json(
+            &path,
+            &json!({"effects":[
+                {"id":1435,"effectType":40,"nameHash":423198774},
+                {"id":1436,"effectType":71,"nameHash":2_799_113_685u32},
+                {"id":1432,"effectType":71,"nameHash":0}
+            ]}),
+        )
+        .unwrap();
+        let live = catalog(&root).unwrap();
+        assert_eq!(live["effects"][0]["groupKey"], "tags");
+        assert_eq!(live["effects"][1]["native"], "bots_armadas");
+        assert_eq!(live["effects"][1]["englishName"], "Botnet Squadron");
+        assert_eq!(live["effects"][2]["name"], "未确认效果 #1432");
+        assert!(live["effects"][2].get("native").is_none());
         write_json(&path, &json!({"effects":[{"id":1},{"id":1}]})).unwrap();
         assert!(catalog(&root).is_err());
         fs::remove_file(path).unwrap();

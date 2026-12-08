@@ -34,7 +34,7 @@ def main():
 
     core=Core()
     try:
-        initial=core.call('bootstrap');assert not initial['state']['active'];assert len(initial['catalog']['effects'])==315
+        initial=core.call('bootstrap');assert not initial['state']['active'];assert len(initial['catalog']['effects'])==317
         known = next(row for row in initial['catalog']['planets'] if row['id'] == 0)
         planets = core.call('save_planet_catalog', {'warId': 801, 'planets': [{'index': 0}, {'index': 9001}]})
         assert next(row for row in planets if row['id'] == 0) == known
@@ -56,7 +56,7 @@ def main():
         saved=(profile/'war-targets.json').read_bytes()
         core.call('save_target',{'target':{'planet':-1,'effects':[]}},error=True)
         assert (profile/'war-targets.json').read_bytes()==saved
-        core.call('settings',{'language':'en','theme':'dark','material':'liquid'})
+        core.call('settings',{'language':'en','theme':'dark','material':'solid'})
         core.call('export',{'path':str(profile/'export.json')})
         core.call('settings',{'diagnostics':True})
         report=core.call('diagnose');assert len(report['checks'])>=5 and not report['state']['active']
@@ -77,6 +77,7 @@ def main():
         assert not (profile/'war-proxy/steam-proxy.ini').exists()
         core.close();core=Core()
         reloaded=core.call('bootstrap');assert reloaded['settings']['diagnostics'] is True;assert reloaded['settings']['language']=='en';assert reloaded['targets'][0]['effects']==[1346,1431];assert not reloaded['state']['active']
+        assert reloaded['settings']['material'] == 'solid'
         assert reloaded['targets'][0]['force_open'] is True
         assert reloaded['catalog']['planets'] == planets
         assert core.call('inventory_preview') == armory
