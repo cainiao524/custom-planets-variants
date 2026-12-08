@@ -1,0 +1,3081 @@
+{
+  "source": {
+    "repository": "cainiao524/HD2-Host-Operations",
+    "path": "src/catalog_data.c",
+    "blobSha": "6a401ad4dc973592604afc3dc1be5f7e22764e0a",
+    "declaredBuild": 25480438,
+    "url": "https://github.com/cainiao524/HD2-Host-Operations/blob/main/src/catalog_data.c"
+  },
+  "targetBuild": 26926980,
+  "status": "historical_candidates_not_verified_for_target_build",
+  "entryCount": 438,
+  "unmappedSourceIndexCount": 165,
+  "entries": [
+    {
+      "settingsHash": 897386910,
+      "sourcePlanetIndex": 0,
+      "name": "SUPER EARTH",
+      "setup": "homeworld_superearth",
+      "region": "region_superearth"
+    },
+    {
+      "settingsHash": 3621417917,
+      "sourcePlanetIndex": 1,
+      "name": "KLEN DAHTH II",
+      "setup": "desert_sandy_base",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 2543303604,
+      "sourcePlanetIndex": 2,
+      "name": "PATHFINDER V",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 2768073863,
+      "sourcePlanetIndex": 3,
+      "name": "WIDOW'S HARBOR",
+      "setup": "desert_sandy_moon",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 158585041,
+      "sourcePlanetIndex": 4,
+      "name": "NEW HAVEN",
+      "setup": "forest_primordial_blue",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 1008084099,
+      "sourcePlanetIndex": 5,
+      "name": "PILEN V",
+      "setup": "desert_sandy_spiky",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 167872110,
+      "sourcePlanetIndex": 6,
+      "name": "HYDROFALL PRIME",
+      "setup": "desert_sandy_mineral",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 1138804949,
+      "sourcePlanetIndex": 7,
+      "name": "ZEA RUGOSIA",
+      "setup": "desert_sandy_spiky",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3550298780,
+      "sourcePlanetIndex": 8,
+      "name": "DARROWSPORT",
+      "setup": "desert_sandy_acid",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 1025193891,
+      "sourcePlanetIndex": 9,
+      "name": "FORNSKOGUR II",
+      "setup": "forest_swamp_base",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 2767954873,
+      "sourcePlanetIndex": 10,
+      "name": "MIDASBURG",
+      "setup": "forest_moor_tundra",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 688773671,
+      "sourcePlanetIndex": 11,
+      "name": "CERBERUS IIIc",
+      "setup": "desert_sandy_spiky",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 160818366,
+      "sourcePlanetIndex": 12,
+      "name": "PROSPERITY FALLS",
+      "setup": "forest_primordial_blue",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2877873656,
+      "sourcePlanetIndex": 13,
+      "name": "OKUL VI",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 1529228469,
+      "sourcePlanetIndex": 14,
+      "name": "MARTYR'S BAY",
+      "setup": "arctic_glacier_coldrocky",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 3749877391,
+      "sourcePlanetIndex": 15,
+      "name": "FREEDOM PEAK",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 4254371037,
+      "sourcePlanetIndex": 16,
+      "name": "FORT UNION",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 2273175182,
+      "sourcePlanetIndex": 17,
+      "name": "KELVINOR",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 3088889549,
+      "sourcePlanetIndex": 18,
+      "name": "WRAITH",
+      "setup": "desert_sandy_acid",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 768352347,
+      "sourcePlanetIndex": 19,
+      "name": "IGLA",
+      "setup": "arctic_glacier_coldrocky",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 1299274778,
+      "sourcePlanetIndex": 20,
+      "name": "NEW KIRUNA",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 3992185257,
+      "sourcePlanetIndex": 21,
+      "name": "FORT JUSTICE",
+      "setup": "forest_primordial_purple",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 160106209,
+      "sourcePlanetIndex": 22,
+      "name": "ZEGEMA PARADISE",
+      "setup": "forest_primordial_base",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 1257502272,
+      "sourcePlanetIndex": 23,
+      "name": "PROVIDENCE",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 2862366365,
+      "sourcePlanetIndex": 24,
+      "name": "PRIMORDIA",
+      "setup": "forest_primordial_base",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 1812451556,
+      "sourcePlanetIndex": 25,
+      "name": "SULFURA",
+      "setup": "forest_primordial_purple",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 4068066596,
+      "sourcePlanetIndex": 26,
+      "name": "NUBLARIA I",
+      "setup": "forest_swamp_haunted",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 2585302931,
+      "sourcePlanetIndex": 27,
+      "name": "KRAKATWO",
+      "setup": "arctic_glacier_coldrocky",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 3650236983,
+      "sourcePlanetIndex": 28,
+      "name": "VOLTERRA",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 410562438,
+      "sourcePlanetIndex": 29,
+      "name": "CRUCIBLE",
+      "setup": "forest_moor_tundra",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 3538905431,
+      "sourcePlanetIndex": 30,
+      "name": "VEIL",
+      "setup": "forest_primordial_dead",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 529527934,
+      "sourcePlanetIndex": 31,
+      "name": "MARRE IV",
+      "setup": "forest_moor_arid",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 3945891756,
+      "sourcePlanetIndex": 32,
+      "name": "FORT SANCTUARY",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 3266374354,
+      "sourcePlanetIndex": 33,
+      "name": "SEYSHEL BEACH",
+      "setup": "forest_primordial_purple",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 3551496165,
+      "sourcePlanetIndex": 34,
+      "name": "HELLMIRE",
+      "setup": "hellmire",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 2640422831,
+      "sourcePlanetIndex": 35,
+      "name": "EFFLUVIA",
+      "setup": "desert_sandy_mineral",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3407890530,
+      "sourcePlanetIndex": 36,
+      "name": "SOLGHAST",
+      "setup": "forest_swamp_haunted",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 760056919,
+      "sourcePlanetIndex": 37,
+      "name": "DILUVIA",
+      "setup": "forest_moor_tundra",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 1831450049,
+      "sourcePlanetIndex": 38,
+      "name": "VIRIDIA PRIME",
+      "setup": "desert_sandy_base",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 298165685,
+      "sourcePlanetIndex": 39,
+      "name": "OBARI",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 2146401321,
+      "sourcePlanetIndex": 40,
+      "name": "MYRADESH",
+      "setup": "desert_sandy_spiky",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3508924100,
+      "sourcePlanetIndex": 41,
+      "name": "ATRAMA",
+      "setup": "forest_swamp_haunted",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 2243203717,
+      "sourcePlanetIndex": 42,
+      "name": "EMERIA",
+      "setup": "desert_sandy_mineral",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 1678797801,
+      "sourcePlanetIndex": 43,
+      "name": "BARABOS",
+      "setup": "forest_swamp_base",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 3404343820,
+      "sourcePlanetIndex": 44,
+      "name": "FENMIRE",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 2969736642,
+      "sourcePlanetIndex": 45,
+      "name": "MASTIA",
+      "setup": "desert_sandy_base",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 1438199726,
+      "sourcePlanetIndex": 46,
+      "name": "SHALLUS",
+      "setup": "forest_primordial_purple",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2013504640,
+      "sourcePlanetIndex": 47,
+      "name": "KRAKABOS",
+      "setup": "forest_swamp_base",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 2525961073,
+      "sourcePlanetIndex": 48,
+      "name": "IRIDICA",
+      "setup": "forest_primordial_purple",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2151164116,
+      "sourcePlanetIndex": 49,
+      "name": "AZTERRA",
+      "setup": "desert_sandy_mineral",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3265310936,
+      "sourcePlanetIndex": 50,
+      "name": "AZUR SECUNDUS",
+      "setup": "desert_sandy_spiky",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 4148701638,
+      "sourcePlanetIndex": 51,
+      "name": "IVIS",
+      "setup": "forest_swamp_base",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 1756822119,
+      "sourcePlanetIndex": 52,
+      "name": "SLIF",
+      "setup": "desert_sandy_acid",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 438925458,
+      "sourcePlanetIndex": 53,
+      "name": "CARAMOOR",
+      "setup": "desert_sandy_base",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 4190033207,
+      "sourcePlanetIndex": 54,
+      "name": "KHARST",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 3951456049,
+      "sourcePlanetIndex": 55,
+      "name": "EUKORIA",
+      "setup": "arctic_glacier_coldrocky",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 207323189,
+      "sourcePlanetIndex": 56,
+      "name": "MYRIUM",
+      "setup": "desert_sandy_mineral",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3674393208,
+      "sourcePlanetIndex": 57,
+      "name": "KERTH SECUNDUS",
+      "setup": "forest_moor_tundra",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 430094434,
+      "sourcePlanetIndex": 58,
+      "name": "PARSH",
+      "setup": "forest_swamp_base",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 1018677806,
+      "sourcePlanetIndex": 59,
+      "name": "REAF",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 2414771368,
+      "sourcePlanetIndex": 60,
+      "name": "IRULTA",
+      "setup": "forest_primordial_base",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 635122119,
+      "sourcePlanetIndex": 61,
+      "name": "EMORATH",
+      "setup": "forest_primordial_purple",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 3508592390,
+      "sourcePlanetIndex": 62,
+      "name": "ILDUNA PRIME",
+      "setup": "forest_moor_tundra",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 4056948497,
+      "sourcePlanetIndex": 63,
+      "name": "MAW",
+      "setup": "forest_moor_arid",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 215016124,
+      "sourcePlanetIndex": 64,
+      "name": "MERIDIA",
+      "setup": "forest_primordial_base_bug",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 3293929397,
+      "sourcePlanetIndex": 65,
+      "name": "BOREA",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 1750606702,
+      "sourcePlanetIndex": 66,
+      "name": "CURIA",
+      "setup": "desert_sandy_moon",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3882819373,
+      "sourcePlanetIndex": 67,
+      "name": "TARSH",
+      "setup": "forest_swamp_haunted",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 1223630977,
+      "sourcePlanetIndex": 68,
+      "name": "SHELT",
+      "setup": "forest_moor_tundra",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 2115544264,
+      "sourcePlanetIndex": 69,
+      "name": "IMBER",
+      "setup": "forest_moor_arid",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 4206815834,
+      "sourcePlanetIndex": 70,
+      "name": "BLISTICA",
+      "setup": "forest_moor_arid",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 2898292715,
+      "sourcePlanetIndex": 71,
+      "name": "RATCH",
+      "setup": "forest_swamp_haunted",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 922433838,
+      "sourcePlanetIndex": 72,
+      "name": "JULHEIM",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 3238002446,
+      "sourcePlanetIndex": 73,
+      "name": "VALGAARD",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 670993741,
+      "sourcePlanetIndex": 74,
+      "name": "ARKTURUS",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 2729833133,
+      "sourcePlanetIndex": 75,
+      "name": "ESKER",
+      "setup": "desert_sandy_acid",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 910588397,
+      "sourcePlanetIndex": 76,
+      "name": "TERREK",
+      "setup": "desert_sandy_moon",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 2112907641,
+      "sourcePlanetIndex": 77,
+      "name": "CIRRUS",
+      "setup": "forest_primordial_dead",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 1886266372,
+      "sourcePlanetIndex": 78,
+      "name": "CRIMSICA",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 1391690878,
+      "sourcePlanetIndex": 79,
+      "name": "HEETH",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 3659340575,
+      "sourcePlanetIndex": 80,
+      "name": "VELD",
+      "setup": "forest_primordial_blue",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 572365311,
+      "sourcePlanetIndex": 81,
+      "name": "ALTA V",
+      "setup": "forest_primordial_base",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 4009717368,
+      "sourcePlanetIndex": 82,
+      "name": "URSICA XI",
+      "setup": "forest_primordial_purple",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2623879324,
+      "sourcePlanetIndex": 83,
+      "name": "INARI",
+      "setup": "arctic_glacier_coldrocky",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 1076755284,
+      "sourcePlanetIndex": 84,
+      "name": "SKAASH",
+      "setup": "desert_sandy_acid",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 912379297,
+      "sourcePlanetIndex": 85,
+      "name": "MORADESH",
+      "setup": "desert_sandy_base",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 2598991571,
+      "sourcePlanetIndex": 86,
+      "name": "RASP",
+      "setup": "desert_sandy_moon",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 49391513,
+      "sourcePlanetIndex": 87,
+      "name": "BASHYR",
+      "setup": "forest_swamp_haunted",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 2299441253,
+      "sourcePlanetIndex": 88,
+      "name": "REGNUS",
+      "setup": "forest_primordial_base",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2695815635,
+      "sourcePlanetIndex": 89,
+      "name": "MOG",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 1922612740,
+      "sourcePlanetIndex": 90,
+      "name": "VALMOX",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 3172148623,
+      "sourcePlanetIndex": 91,
+      "name": "IRO",
+      "setup": "forest_swamp_haunted",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 3602852408,
+      "sourcePlanetIndex": 92,
+      "name": "GRAFMERE",
+      "setup": "arctic_glacier_coldrocky",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 3515684391,
+      "sourcePlanetIndex": 93,
+      "name": "NEW STOCKHOLM",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 997855239,
+      "sourcePlanetIndex": 94,
+      "name": "OASIS",
+      "setup": "forest_primordial_base",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 910436923,
+      "sourcePlanetIndex": 95,
+      "name": "GENESIS PRIME",
+      "setup": "forest_primordial_blue",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2306843160,
+      "sourcePlanetIndex": 96,
+      "name": "OUTPOST 32",
+      "setup": "desert_sandy_base",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 4011448258,
+      "sourcePlanetIndex": 97,
+      "name": "CALYPSO",
+      "setup": "desert_sandy_mineral",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3533355425,
+      "sourcePlanetIndex": 98,
+      "name": "ELYSIAN MEADOWS",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 104621771,
+      "sourcePlanetIndex": 99,
+      "name": "SANGIS",
+      "setup": "forest_deciduous_autumn",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 3515299681,
+      "sourcePlanetIndex": 100,
+      "name": "TRANDOR",
+      "setup": "forest_moor_tundra",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 3115954791,
+      "sourcePlanetIndex": 101,
+      "name": "EAST IRIDIUM TRADING BAY",
+      "setup": "forest_swamp_base",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 1017957570,
+      "sourcePlanetIndex": 102,
+      "name": "LIBERTY RIDGE",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 1398996417,
+      "sourcePlanetIndex": 103,
+      "name": "BALDRICK PRIME",
+      "setup": "forest_primordial_base",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 701410047,
+      "sourcePlanetIndex": 104,
+      "name": "THE WEIR",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 2344219187,
+      "sourcePlanetIndex": 105,
+      "name": "KUPER",
+      "setup": "forest_primordial_blue",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 1496025116,
+      "sourcePlanetIndex": 106,
+      "name": "OSLO STATION",
+      "setup": "arctic_glacier_coldrocky",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 696145979,
+      "sourcePlanetIndex": 107,
+      "name": "PÖPLI IX",
+      "setup": "forest_moor_arid",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 435094671,
+      "sourcePlanetIndex": 108,
+      "name": "GUNVALD",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 2131959183,
+      "sourcePlanetIndex": 109,
+      "name": "DOLPH",
+      "setup": "desert_sandy_moon",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 412801448,
+      "sourcePlanetIndex": 110,
+      "name": "BEKVAM III",
+      "setup": "forest_primordial_purple",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 255676170,
+      "sourcePlanetIndex": 111,
+      "name": "DUMA TYR",
+      "setup": "forest_moor_tundra",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 2442155408,
+      "sourcePlanetIndex": 112,
+      "name": "VERNEN WELLS",
+      "setup": "desert_sandy_mineral",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3407029244,
+      "sourcePlanetIndex": 113,
+      "name": "AESIR PASS",
+      "setup": "forest_primordial_dead",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 975759959,
+      "sourcePlanetIndex": 114,
+      "name": "AURORA BAY",
+      "setup": "forest_moor_tundra",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 101741274,
+      "sourcePlanetIndex": 115,
+      "name": "PENTA",
+      "setup": "forest_primordial_dead",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2654907023,
+      "sourcePlanetIndex": 116,
+      "name": "GAELLIVARE",
+      "setup": "forest_primordial_base",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2580049274,
+      "sourcePlanetIndex": 117,
+      "name": "VOG-SOJOTH",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 612402065,
+      "sourcePlanetIndex": 118,
+      "name": "KIRRIK",
+      "setup": "forest_primordial_base",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 248400433,
+      "sourcePlanetIndex": 119,
+      "name": "MORTAX PRIME",
+      "setup": "desert_sandy_spiky",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 1423930789,
+      "sourcePlanetIndex": 120,
+      "name": "WILFORD STATION",
+      "setup": "desert_sandy_acid",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 429955586,
+      "sourcePlanetIndex": 121,
+      "name": "PIONEER II",
+      "setup": "desert_sandy_mineral",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 137703244,
+      "sourcePlanetIndex": 122,
+      "name": "ERSON SANDS",
+      "setup": "desert_sandy_spiky",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 1156965013,
+      "sourcePlanetIndex": 123,
+      "name": "SOCORRO III",
+      "setup": "forest_swamp_haunted",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 2435651414,
+      "sourcePlanetIndex": 124,
+      "name": "BORE ROCK",
+      "setup": "forest_swamp_base",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 2875368439,
+      "sourcePlanetIndex": 125,
+      "name": "FENRIR III",
+      "setup": "desert_sandy_moon",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 2706883571,
+      "sourcePlanetIndex": 126,
+      "name": "TURING",
+      "setup": "forest_primordial_purple",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2003553249,
+      "sourcePlanetIndex": 127,
+      "name": "ANGEL'S VENTURE",
+      "setup": "forest_moor_tundra",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 2658926073,
+      "sourcePlanetIndex": 128,
+      "name": "DARIUS II",
+      "setup": "desert_sandy_acid",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 1231076923,
+      "sourcePlanetIndex": 129,
+      "name": "ACAMAR IV",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 984145086,
+      "sourcePlanetIndex": 130,
+      "name": "ACHERNAR SECUNDUS",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 3921453955,
+      "sourcePlanetIndex": 131,
+      "name": "ACHIRD III",
+      "setup": "desert_sandy_mineral",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3215655918,
+      "sourcePlanetIndex": 132,
+      "name": "ACRAB XI",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 997215371,
+      "sourcePlanetIndex": 133,
+      "name": "ACRUX IX",
+      "setup": "arctic_glacier_coldrocky",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 2282459618,
+      "sourcePlanetIndex": 134,
+      "name": "ACUBENS PRIME",
+      "setup": "forest_primordial_purple",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 1937725917,
+      "sourcePlanetIndex": 135,
+      "name": "ADHARA",
+      "setup": "forest_moor_arid",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 3715077297,
+      "sourcePlanetIndex": 136,
+      "name": "AFOYAY BAY",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 4017257734,
+      "sourcePlanetIndex": 137,
+      "name": "AIN-5",
+      "setup": "forest_primordial_dead",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 1534729714,
+      "sourcePlanetIndex": 138,
+      "name": "ALAIRT III",
+      "setup": "forest_primordial_blue",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 3213455987,
+      "sourcePlanetIndex": 139,
+      "name": "ALAMAK VII",
+      "setup": "forest_primordial_purple",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2830340410,
+      "sourcePlanetIndex": 140,
+      "name": "ALARAPH",
+      "setup": "forest_primordial_dead",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 1297056046,
+      "sourcePlanetIndex": 141,
+      "name": "ALATHFAR XI",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 1526977116,
+      "sourcePlanetIndex": 142,
+      "name": "ANDAR",
+      "setup": "forest_moor_tundra",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 770159872,
+      "sourcePlanetIndex": 143,
+      "name": "ASPEROTH PRIME",
+      "setup": "forest_swamp_base",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 232742202,
+      "sourcePlanetIndex": 144,
+      "name": "BELLATRIX",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 784275392,
+      "sourcePlanetIndex": 145,
+      "name": "BOTEIN",
+      "setup": "desert_sandy_acid",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 1986037000,
+      "sourcePlanetIndex": 146,
+      "name": "OSUPSAM",
+      "setup": "desert_sandy_base",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 2935376141,
+      "sourcePlanetIndex": 147,
+      "name": "BRINK-2",
+      "setup": "forest_primordial_blue",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 3228999359,
+      "sourcePlanetIndex": 148,
+      "name": "BUNDA SECUNDUS",
+      "setup": "forest_moor_tundra",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 3482441182,
+      "sourcePlanetIndex": 149,
+      "name": "CANOPUS",
+      "setup": "desert_sandy_spiky",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3480296110,
+      "sourcePlanetIndex": 150,
+      "name": "CAPH",
+      "setup": "forest_swamp_base",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 1043181,
+      "sourcePlanetIndex": 151,
+      "name": "CASTOR",
+      "setup": "desert_sandy_mineral",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 572242261,
+      "sourcePlanetIndex": 152,
+      "name": "DURGEN",
+      "setup": "desert_sandy_base",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 1192040123,
+      "sourcePlanetIndex": 153,
+      "name": "DRAUPNIR",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 457558822,
+      "sourcePlanetIndex": 154,
+      "name": "MORT",
+      "setup": "forest_primordial_dead",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2655630774,
+      "sourcePlanetIndex": 155,
+      "name": "INGMAR",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 3531149629,
+      "sourcePlanetIndex": 156,
+      "name": "CHARBAL-VII",
+      "setup": "desert_sandy_acid",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 2007360508,
+      "sourcePlanetIndex": 157,
+      "name": "CHARON PRIME",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 2564387350,
+      "sourcePlanetIndex": 158,
+      "name": "CHOEPESSA IV",
+      "setup": "arctic_glacier_coldrocky",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 1159313659,
+      "sourcePlanetIndex": 159,
+      "name": "CHOOHE",
+      "setup": "desert_sandy_base",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 2695598028,
+      "sourcePlanetIndex": 160,
+      "name": "CHORT BAY",
+      "setup": "desert_sandy_acid",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 1109752394,
+      "sourcePlanetIndex": 161,
+      "name": "CLAORELL",
+      "setup": "desert_sandy_moon",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 4171074231,
+      "sourcePlanetIndex": 162,
+      "name": "CLASA",
+      "setup": "forest_swamp_base",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 1270268663,
+      "sourcePlanetIndex": 163,
+      "name": "DEMIURG",
+      "setup": "forest_moor_tundra",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 575825411,
+      "sourcePlanetIndex": 164,
+      "name": "DENEB SECUNDUS",
+      "setup": "arctic_glacier_coldrocky",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 3031668844,
+      "sourcePlanetIndex": 165,
+      "name": "ELECTRA BAY",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 3692735566,
+      "sourcePlanetIndex": 166,
+      "name": "ENULIALE",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 3517952761,
+      "sourcePlanetIndex": 167,
+      "name": "EPSILON PHOENCIS VI",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 3604506896,
+      "sourcePlanetIndex": 168,
+      "name": "ERATA PRIME",
+      "setup": "desert_sandy_spiky",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 356540875,
+      "sourcePlanetIndex": 169,
+      "name": "ESTANU",
+      "setup": "arctic_glacier_coldrocky",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 3087050848,
+      "sourcePlanetIndex": 170,
+      "name": "FORI PRIME",
+      "setup": "desert_sandy_mineral",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 2036924050,
+      "sourcePlanetIndex": 171,
+      "name": "GACRUX",
+      "setup": "forest_swamp_base",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 2254239637,
+      "sourcePlanetIndex": 172,
+      "name": "GAR HAREN",
+      "setup": "forest_swamp_haunted",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 1039531899,
+      "sourcePlanetIndex": 173,
+      "name": "GATRIA",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 1730968584,
+      "sourcePlanetIndex": 174,
+      "name": "GEMMA",
+      "setup": "forest_primordial_blue",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 3461540330,
+      "sourcePlanetIndex": 175,
+      "name": "GRAND ERRANT",
+      "setup": "forest_moor_arid",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 3671746797,
+      "sourcePlanetIndex": 176,
+      "name": "HADAR",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 1969390828,
+      "sourcePlanetIndex": 177,
+      "name": "HAKA",
+      "setup": "forest_primordial_dead",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 3856827013,
+      "sourcePlanetIndex": 178,
+      "name": "HALDUS",
+      "setup": "forest_swamp_base",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 386932878,
+      "sourcePlanetIndex": 179,
+      "name": "HALIES PORT",
+      "setup": "arctic_glacier_coldrocky",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 2517847560,
+      "sourcePlanetIndex": 180,
+      "name": "HERTHON SECUNDUS",
+      "setup": "forest_moor_arid",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 1581052380,
+      "sourcePlanetIndex": 181,
+      "name": "HESOE PRIME",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 4182360890,
+      "sourcePlanetIndex": 182,
+      "name": "HEZE BAY",
+      "setup": "desert_sandy_base",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 2078192573,
+      "sourcePlanetIndex": 183,
+      "name": "HORT",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 1722929190,
+      "sourcePlanetIndex": 184,
+      "name": "HYDROBIUS",
+      "setup": "desert_sandy_spiky",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 101839064,
+      "sourcePlanetIndex": 185,
+      "name": "KARLIA",
+      "setup": "forest_moor_arid",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 2563880739,
+      "sourcePlanetIndex": 186,
+      "name": "KEID",
+      "setup": "desert_sandy_base",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 1697634205,
+      "sourcePlanetIndex": 187,
+      "name": "KHANDARK",
+      "setup": "forest_swamp_haunted",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 1366049074,
+      "sourcePlanetIndex": 188,
+      "name": "KLAKA 5",
+      "setup": "forest_swamp_haunted",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 4234355218,
+      "sourcePlanetIndex": 189,
+      "name": "KNETH PORT",
+      "setup": "forest_moor_arid",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 2097290850,
+      "sourcePlanetIndex": 190,
+      "name": "KRAZ",
+      "setup": "desert_sandy_mineral",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3764590020,
+      "sourcePlanetIndex": 191,
+      "name": "KUMA",
+      "setup": "desert_sandy_mineral",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3052439858,
+      "sourcePlanetIndex": 192,
+      "name": "LASTOFE",
+      "setup": "desert_sandy_base",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 2845725342,
+      "sourcePlanetIndex": 193,
+      "name": "LENG SECUNDUS",
+      "setup": "desert_sandy_acid",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3837447591,
+      "sourcePlanetIndex": 194,
+      "name": "LESATH",
+      "setup": "arctic_glacier_coldrocky",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 1126502547,
+      "sourcePlanetIndex": 195,
+      "name": "MAIA",
+      "setup": "desert_sandy_moon",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3244992775,
+      "sourcePlanetIndex": 196,
+      "name": "MALEVELON CREEK",
+      "setup": "forest_primordial_blue",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 1806559160,
+      "sourcePlanetIndex": 197,
+      "name": "MANTES",
+      "setup": "forest_primordial_base",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2831860380,
+      "sourcePlanetIndex": 198,
+      "name": "MARFARK",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 2016899055,
+      "sourcePlanetIndex": 199,
+      "name": "MARTALE",
+      "setup": "forest_moor_tundra",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 2071495162,
+      "sourcePlanetIndex": 200,
+      "name": "MATAR BAY",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 996779072,
+      "sourcePlanetIndex": 201,
+      "name": "MEISSA",
+      "setup": "forest_primordial_base",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 1982461871,
+      "sourcePlanetIndex": 202,
+      "name": "MEKBUDA",
+      "setup": "desert_sandy_mineral",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3161413384,
+      "sourcePlanetIndex": 203,
+      "name": "MENKENT",
+      "setup": "forest_moor_arid",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 964201429,
+      "sourcePlanetIndex": 204,
+      "name": "MERAK",
+      "setup": "forest_primordial_blue",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 319528443,
+      "sourcePlanetIndex": 205,
+      "name": "MERGA IV",
+      "setup": "forest_swamp_haunted",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 1805868079,
+      "sourcePlanetIndex": 206,
+      "name": "MINCHIR",
+      "setup": "forest_primordial_blue",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2174989502,
+      "sourcePlanetIndex": 207,
+      "name": "MINTORIA",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 1125831687,
+      "sourcePlanetIndex": 208,
+      "name": "MORDIA 9",
+      "setup": "forest_primordial_purple",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2595930801,
+      "sourcePlanetIndex": 209,
+      "name": "NABATEA SECUNDUS",
+      "setup": "forest_swamp_base",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 1644011282,
+      "sourcePlanetIndex": 210,
+      "name": "NAVI VII",
+      "setup": "forest_primordial_base",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 301092871,
+      "sourcePlanetIndex": 211,
+      "name": "NIVEL 43",
+      "setup": "forest_primordial_dead",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 1344035939,
+      "sourcePlanetIndex": 212,
+      "name": "OSHAUNE",
+      "setup": "hiveworld_moor_base",
+      "region": "region_bug_hiveworld"
+    },
+    {
+      "settingsHash": 2798506372,
+      "sourcePlanetIndex": 213,
+      "name": "OVERGOE PRIME",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 2529588949,
+      "sourcePlanetIndex": 214,
+      "name": "PANDION-XXIV",
+      "setup": "forest_primordial_dead",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2633633039,
+      "sourcePlanetIndex": 215,
+      "name": "PARTION",
+      "setup": "forest_moor_arid",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 3575106066,
+      "sourcePlanetIndex": 216,
+      "name": "PEACOCK",
+      "setup": "forest_primordial_blue",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 1050117740,
+      "sourcePlanetIndex": 217,
+      "name": "PHACT BAY",
+      "setup": "desert_sandy_base",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 1272337220,
+      "sourcePlanetIndex": 218,
+      "name": "PHERKAD SECUNDUS",
+      "setup": "forest_swamp_base",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 1029706994,
+      "sourcePlanetIndex": 219,
+      "name": "POLARIS PRIME",
+      "setup": "desert_sandy_spiky",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 4039961663,
+      "sourcePlanetIndex": 220,
+      "name": "POLLUX 31",
+      "setup": "forest_primordial_base",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 3290149632,
+      "sourcePlanetIndex": 221,
+      "name": "PRASA",
+      "setup": "desert_sandy_mineral",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3795087598,
+      "sourcePlanetIndex": 222,
+      "name": "PROPUS",
+      "setup": "desert_sandy_base",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 4053031948,
+      "sourcePlanetIndex": 223,
+      "name": "RAS ALGETHI",
+      "setup": "forest_moor_tundra",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 3659425534,
+      "sourcePlanetIndex": 224,
+      "name": "RD-4",
+      "setup": "desert_sandy_moon",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 433678065,
+      "sourcePlanetIndex": 225,
+      "name": "ROGUE 5",
+      "setup": "forest_primordial_base",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 1377257553,
+      "sourcePlanetIndex": 226,
+      "name": "RIRGA BAY",
+      "setup": "desert_sandy_acid",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 264536752,
+      "sourcePlanetIndex": 227,
+      "name": "SEASSE",
+      "setup": "forest_rift_active",
+      "region": "region_rift"
+    },
+    {
+      "settingsHash": 3709894755,
+      "sourcePlanetIndex": 228,
+      "name": "SENGE 23",
+      "setup": "desert_sandy_mineral",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 449319042,
+      "sourcePlanetIndex": 229,
+      "name": "SETIA",
+      "setup": "forest_swamp_haunted",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 1531805760,
+      "sourcePlanetIndex": 230,
+      "name": "SHETE",
+      "setup": "desert_sandy_acid",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3472221087,
+      "sourcePlanetIndex": 231,
+      "name": "SIEMNOT",
+      "setup": "forest_primordial_blue",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 31903659,
+      "sourcePlanetIndex": 232,
+      "name": "SIRIUS",
+      "setup": "desert_sandy_moon",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 728004013,
+      "sourcePlanetIndex": 233,
+      "name": "SKAT BAY",
+      "setup": "forest_primordial_dead",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 33972203,
+      "sourcePlanetIndex": 234,
+      "name": "SPHERION",
+      "setup": "forest_primordial_base",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 3339959103,
+      "sourcePlanetIndex": 235,
+      "name": "STOR THA PRIME",
+      "setup": "arctic_glacier_coldrocky",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 3478070727,
+      "sourcePlanetIndex": 236,
+      "name": "STOUT",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 1923795699,
+      "sourcePlanetIndex": 237,
+      "name": "TERMADON",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 2658611086,
+      "sourcePlanetIndex": 238,
+      "name": "TIBIT",
+      "setup": "forest_primordial_purple",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2659689769,
+      "sourcePlanetIndex": 239,
+      "name": "TIEN KWAN",
+      "setup": "tien_kwan",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 1049999007,
+      "sourcePlanetIndex": 240,
+      "name": "TROOST",
+      "setup": "forest_primordial_dead",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2216912817,
+      "sourcePlanetIndex": 241,
+      "name": "UBANEA",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 260933067,
+      "sourcePlanetIndex": 242,
+      "name": "USTOTU",
+      "setup": "desert_sandy_spiky",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 230950549,
+      "sourcePlanetIndex": 243,
+      "name": "VANDALON IV",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 17046409,
+      "sourcePlanetIndex": 244,
+      "name": "VARYLIA 5",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 3825459240,
+      "sourcePlanetIndex": 245,
+      "name": "WASAT",
+      "setup": "desert_sandy_acid",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 229350423,
+      "sourcePlanetIndex": 246,
+      "name": "VEGA BAY",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 1554138344,
+      "sourcePlanetIndex": 247,
+      "name": "WEZEN",
+      "setup": "forest_moor_arid",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 1826401325,
+      "sourcePlanetIndex": 248,
+      "name": "VINDEMITARIX PRIME",
+      "setup": "forest_primordial_purple",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2165203458,
+      "sourcePlanetIndex": 249,
+      "name": "X-45",
+      "setup": "forest_swamp_base",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 714233297,
+      "sourcePlanetIndex": 250,
+      "name": "YED PRIOR",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 252504470,
+      "sourcePlanetIndex": 251,
+      "name": "ZEFIA",
+      "setup": "forest_primordial_purple",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2360232252,
+      "sourcePlanetIndex": 252,
+      "name": "ZOSMA",
+      "setup": "desert_sandy_moon",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 1524642040,
+      "sourcePlanetIndex": 253,
+      "name": "ZZANIAH PRIME",
+      "setup": "desert_sandy_base",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3789806846,
+      "sourcePlanetIndex": 254,
+      "name": "SKITTER",
+      "setup": "forest_swamp_haunted",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 3809134104,
+      "sourcePlanetIndex": 255,
+      "name": "EUPHORIA III",
+      "setup": "desert_sandy_moon",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 4020204519,
+      "sourcePlanetIndex": 256,
+      "name": "DIASPORA X",
+      "setup": "desert_sandy_base",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 1588671273,
+      "sourcePlanetIndex": 257,
+      "name": "GEMSTONE BLUFFS",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 843081973,
+      "sourcePlanetIndex": 258,
+      "name": "ZAGON PRIME",
+      "setup": "hiveworld_sandy_base",
+      "region": "region_bug_hiveworld"
+    },
+    {
+      "settingsHash": 3966660905,
+      "sourcePlanetIndex": 259,
+      "name": "OMICRON",
+      "setup": "hiveworld_moor_tundra",
+      "region": "region_bug_hiveworld"
+    },
+    {
+      "settingsHash": 3923589145,
+      "sourcePlanetIndex": 260,
+      "name": "CYBERSTAN",
+      "setup": "arctic_cyberstan",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 3487417548,
+      "sourcePlanetIndex": 261,
+      "name": "FURY",
+      "setup": "desert_magma_base",
+      "region": "region_magma"
+    },
+    {
+      "settingsHash": 1143730827,
+      "sourcePlanetIndex": 262,
+      "name": "K",
+      "setup": "desert_magma_base",
+      "region": "region_magma"
+    },
+    {
+      "settingsHash": 3117259984,
+      "sourcePlanetIndex": 264,
+      "name": "NEW INSIGHT",
+      "setup": "desert_magma_base",
+      "region": "region_magma"
+    },
+    {
+      "settingsHash": 3060137094,
+      "sourcePlanetIndex": 265,
+      "name": "WAYWARD",
+      "setup": "desert_magma_base",
+      "region": "region_magma"
+    },
+    {
+      "settingsHash": 1316898847,
+      "sourcePlanetIndex": 266,
+      "name": "MOX",
+      "setup": "desert_magma_base",
+      "region": "region_magma"
+    },
+    {
+      "settingsHash": 3844933373,
+      "sourcePlanetIndex": 267,
+      "name": "BIG ROCK",
+      "setup": "desert_oasis_base",
+      "region": "region_oasis"
+    },
+    {
+      "settingsHash": 1653510998,
+      "sourcePlanetIndex": 268,
+      "name": "LUXURIANT",
+      "setup": "forest_deciduous_base",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 224163544,
+      "sourcePlanetIndex": 269,
+      "name": "BRILLIANCE",
+      "setup": "forest_deciduous_base",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 2807946366,
+      "sourcePlanetIndex": 270,
+      "name": "FRONTERIA",
+      "setup": "desert_oasis_base",
+      "region": "region_oasis"
+    },
+    {
+      "settingsHash": 2871915822,
+      "sourcePlanetIndex": 271,
+      "name": "ZYGOS",
+      "setup": "desert_oasis_base",
+      "region": "region_oasis"
+    },
+    {
+      "settingsHash": 1367796466,
+      "sourcePlanetIndex": 272,
+      "name": "BASQUINE VIII",
+      "setup": "forest_deciduous_autumn",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 1616302990,
+      "sourcePlanetIndex": 273,
+      "name": "ALDERIDGE COVE",
+      "setup": "forest_primordial_dead",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 10324412,
+      "sourcePlanetIndex": null,
+      "name": "planet_370",
+      "setup": "arctic_glacier_coldrocky",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 23809574,
+      "sourcePlanetIndex": null,
+      "name": "planet_349",
+      "setup": "desert_sandy_spiky",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 36406352,
+      "sourcePlanetIndex": null,
+      "name": "planet_161",
+      "setup": "desert_sandy_spiky",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 36651719,
+      "sourcePlanetIndex": null,
+      "name": "planet_362",
+      "setup": "desert_sandy_moon",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 40826223,
+      "sourcePlanetIndex": null,
+      "name": "planet_294",
+      "setup": "forest_primordial_dead",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 46552461,
+      "sourcePlanetIndex": null,
+      "name": "planet_forest_swamp_base",
+      "setup": "forest_swamp_base",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 90283719,
+      "sourcePlanetIndex": null,
+      "name": "planet_318",
+      "setup": "forest_deciduous_base",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 205330875,
+      "sourcePlanetIndex": null,
+      "name": "planet_desert_sandy_spiky",
+      "setup": "desert_sandy_spiky",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 279293045,
+      "sourcePlanetIndex": null,
+      "name": "planet_293",
+      "setup": "desert_sandy_spiky",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 280001593,
+      "sourcePlanetIndex": null,
+      "name": "planet_353",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 293058952,
+      "sourcePlanetIndex": null,
+      "name": "planet_desert_oasis_bleak",
+      "setup": "desert_oasis_bleak",
+      "region": "region_oasis"
+    },
+    {
+      "settingsHash": 312754351,
+      "sourcePlanetIndex": null,
+      "name": "planet_321",
+      "setup": "forest_deciduous_base",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 352961341,
+      "sourcePlanetIndex": null,
+      "name": "planet_006",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 357264243,
+      "sourcePlanetIndex": null,
+      "name": "planet_319",
+      "setup": "forest_coniferous_base",
+      "region": "region_coniferous"
+    },
+    {
+      "settingsHash": 417099853,
+      "sourcePlanetIndex": null,
+      "name": "planet_367",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 440274794,
+      "sourcePlanetIndex": null,
+      "name": "planet_352",
+      "setup": "desert_sandy_base",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 457459722,
+      "sourcePlanetIndex": null,
+      "name": "planet_313",
+      "setup": "desert_sandy_base",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 458291410,
+      "sourcePlanetIndex": null,
+      "name": "planet_337",
+      "setup": "forest_primordial_dead",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 487135181,
+      "sourcePlanetIndex": null,
+      "name": "planet_bug_hiveworld",
+      "setup": "bug_hiveworld",
+      "region": "region_bug_hiveworld"
+    },
+    {
+      "settingsHash": 499915819,
+      "sourcePlanetIndex": null,
+      "name": "planet_309",
+      "setup": "forest_coniferous_base",
+      "region": "region_coniferous"
+    },
+    {
+      "settingsHash": 539364379,
+      "sourcePlanetIndex": null,
+      "name": "planet_276",
+      "setup": "forest_coniferous_base",
+      "region": "region_coniferous"
+    },
+    {
+      "settingsHash": 559027961,
+      "sourcePlanetIndex": null,
+      "name": "planet_320",
+      "setup": "forest_moor_arid",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 563995798,
+      "sourcePlanetIndex": null,
+      "name": "planet_284",
+      "setup": "desert_sandy_moon",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 584272944,
+      "sourcePlanetIndex": null,
+      "name": "planet_forest_moor_tundra",
+      "setup": "forest_moor_tundra",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 600607323,
+      "sourcePlanetIndex": null,
+      "name": "planet_355",
+      "setup": "forest_primordial_blue",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 635797345,
+      "sourcePlanetIndex": null,
+      "name": "planet_327",
+      "setup": "forest_coniferous_base",
+      "region": "region_coniferous"
+    },
+    {
+      "settingsHash": 638110234,
+      "sourcePlanetIndex": null,
+      "name": "planet_arctic_glacier_coldrocky",
+      "setup": "arctic_glacier_coldrocky",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 641745001,
+      "sourcePlanetIndex": null,
+      "name": "planet_142",
+      "setup": "forest_primordial_base",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 642854317,
+      "sourcePlanetIndex": null,
+      "name": "planet_343",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 662854011,
+      "sourcePlanetIndex": null,
+      "name": "planet_301",
+      "setup": "desert_magma_base",
+      "region": "region_magma"
+    },
+    {
+      "settingsHash": 666353454,
+      "sourcePlanetIndex": null,
+      "name": "planet_302",
+      "setup": "desert_magma_base",
+      "region": "region_magma"
+    },
+    {
+      "settingsHash": 694418289,
+      "sourcePlanetIndex": null,
+      "name": "planet_315",
+      "setup": "forest_deciduous_base",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 703506709,
+      "sourcePlanetIndex": null,
+      "name": "planet_dev_09",
+      "setup": "desert_oasis_bleak",
+      "region": "region_oasis"
+    },
+    {
+      "settingsHash": 721718208,
+      "sourcePlanetIndex": null,
+      "name": "planet_386",
+      "setup": "forest_deciduous_crimson",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 726381918,
+      "sourcePlanetIndex": null,
+      "name": "planet_desert_sandy_base",
+      "setup": "desert_sandy_base",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 745407869,
+      "sourcePlanetIndex": null,
+      "name": "planet_366",
+      "setup": "forest_primordial_dead",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 752016260,
+      "sourcePlanetIndex": null,
+      "name": "planet_forest_primordial_purple",
+      "setup": "forest_primordial_purple",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 792705719,
+      "sourcePlanetIndex": null,
+      "name": "planet_340",
+      "setup": "forest_primordial_base",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 835280806,
+      "sourcePlanetIndex": null,
+      "name": "planet_324",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 839493170,
+      "sourcePlanetIndex": null,
+      "name": "planet_forest_deciduous_base",
+      "setup": "forest_deciduous_base",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 902359892,
+      "sourcePlanetIndex": null,
+      "name": "planet_forest_moor_red",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 912524883,
+      "sourcePlanetIndex": null,
+      "name": "planet_354",
+      "setup": "desert_sandy_moon",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 925874448,
+      "sourcePlanetIndex": null,
+      "name": "planet_335",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 939299113,
+      "sourcePlanetIndex": null,
+      "name": "planet_295",
+      "setup": "forest_coniferous_base",
+      "region": "region_coniferous"
+    },
+    {
+      "settingsHash": 943068451,
+      "sourcePlanetIndex": null,
+      "name": "planet_275",
+      "setup": "desert_oasis_base",
+      "region": "region_oasis"
+    },
+    {
+      "settingsHash": 945664053,
+      "sourcePlanetIndex": null,
+      "name": "planet_176",
+      "setup": "forest_primordial_blue",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 957113655,
+      "sourcePlanetIndex": null,
+      "name": "planet_344",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 982935642,
+      "sourcePlanetIndex": null,
+      "name": "planet_tutorial_02",
+      "setup": "tutorial_02",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 1003822495,
+      "sourcePlanetIndex": null,
+      "name": "planet_350",
+      "setup": "forest_primordial_base",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 1019569949,
+      "sourcePlanetIndex": null,
+      "name": "planet_desert_sandy_klen_dahth_2",
+      "setup": "desert_sandy_klen_dahth_2",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 1046304993,
+      "sourcePlanetIndex": null,
+      "name": "planet_primordial_01",
+      "setup": "primordial_01",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 1096398337,
+      "sourcePlanetIndex": null,
+      "name": "planet_169",
+      "setup": "desert_magma_base",
+      "region": "region_magma"
+    },
+    {
+      "settingsHash": 1108826348,
+      "sourcePlanetIndex": null,
+      "name": "planet_288",
+      "setup": "forest_moor_arid",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 1231236069,
+      "sourcePlanetIndex": null,
+      "name": "planet_282",
+      "setup": "forest_deciduous_autumn",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 1249196326,
+      "sourcePlanetIndex": null,
+      "name": "planet_286",
+      "setup": "forest_primordial_purple",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 1260646010,
+      "sourcePlanetIndex": null,
+      "name": "planet_346",
+      "setup": "desert_sandy_base",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 1267519632,
+      "sourcePlanetIndex": null,
+      "name": "planet_310",
+      "setup": "forest_deciduous_base",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 1317273314,
+      "sourcePlanetIndex": null,
+      "name": "planet_333",
+      "setup": "forest_moor_tundra",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 1321031843,
+      "sourcePlanetIndex": null,
+      "name": "planet_380",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 1341206145,
+      "sourcePlanetIndex": null,
+      "name": "planet_forest_primordial_dead",
+      "setup": "forest_primordial_dead",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 1344759552,
+      "sourcePlanetIndex": null,
+      "name": "planet_311",
+      "setup": "forest_primordial_dead",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 1371866141,
+      "sourcePlanetIndex": null,
+      "name": "planet_336",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 1383762373,
+      "sourcePlanetIndex": null,
+      "name": "planet_forest_primordial_blue",
+      "setup": "forest_primordial_blue",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 1387273604,
+      "sourcePlanetIndex": null,
+      "name": "planet_372",
+      "setup": "forest_deciduous_base",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 1389686288,
+      "sourcePlanetIndex": null,
+      "name": "planet_forest_moor_base",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 1406573183,
+      "sourcePlanetIndex": null,
+      "name": "planet_384",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 1413440747,
+      "sourcePlanetIndex": null,
+      "name": "planet_generation_testing",
+      "setup": "bug_hiveworld",
+      "region": "region_generation_testing"
+    },
+    {
+      "settingsHash": 1486045487,
+      "sourcePlanetIndex": null,
+      "name": "planet_287",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 1538639048,
+      "sourcePlanetIndex": null,
+      "name": "planet_345",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 1550292276,
+      "sourcePlanetIndex": null,
+      "name": "planet_363",
+      "setup": "desert_sandy_moon",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 1555026222,
+      "sourcePlanetIndex": null,
+      "name": "planet_347",
+      "setup": "desert_oasis_base",
+      "region": "region_oasis"
+    },
+    {
+      "settingsHash": 1556929234,
+      "sourcePlanetIndex": null,
+      "name": "planet_314",
+      "setup": "forest_deciduous_autumn",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 1557881004,
+      "sourcePlanetIndex": null,
+      "name": "planet_381",
+      "setup": "forest_moor_arid",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 1569522965,
+      "sourcePlanetIndex": null,
+      "name": "planet_138",
+      "setup": "forest_primordial_purple",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 1586523119,
+      "sourcePlanetIndex": null,
+      "name": "planet_306",
+      "setup": "forest_deciduous_base",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 1597423767,
+      "sourcePlanetIndex": null,
+      "name": "planet_360",
+      "setup": "desert_sandy_acid",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 1606226206,
+      "sourcePlanetIndex": null,
+      "name": "planet_383",
+      "setup": "forest_moor_red",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 1640052698,
+      "sourcePlanetIndex": null,
+      "name": "planet_299",
+      "setup": "forest_deciduous_base",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 1640169839,
+      "sourcePlanetIndex": null,
+      "name": "planet_desert_oasis_base",
+      "setup": "desert_oasis_base",
+      "region": "region_oasis"
+    },
+    {
+      "settingsHash": 1655533806,
+      "sourcePlanetIndex": null,
+      "name": "planet_351",
+      "setup": "desert_sandy_mineral",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 1657395632,
+      "sourcePlanetIndex": null,
+      "name": "planet_desert_sandy_mineral",
+      "setup": "desert_sandy_mineral",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 1669152006,
+      "sourcePlanetIndex": null,
+      "name": "planet_375",
+      "setup": "forest_coniferous_base",
+      "region": "region_coniferous"
+    },
+    {
+      "settingsHash": 1730154803,
+      "sourcePlanetIndex": null,
+      "name": "planet_224",
+      "setup": "desert_magma_base",
+      "region": "region_magma"
+    },
+    {
+      "settingsHash": 1776828403,
+      "sourcePlanetIndex": null,
+      "name": "planet_homeworld_superearth",
+      "setup": "homeworld_superearth",
+      "region": "region_superearth"
+    },
+    {
+      "settingsHash": 1797727633,
+      "sourcePlanetIndex": null,
+      "name": "planet_308",
+      "setup": "forest_coniferous_base",
+      "region": "region_coniferous"
+    },
+    {
+      "settingsHash": 1838271887,
+      "sourcePlanetIndex": null,
+      "name": "planet_arctic_glacier_base",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 1893896155,
+      "sourcePlanetIndex": null,
+      "name": "planet_tutorial",
+      "setup": "tutorial",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 2076606288,
+      "sourcePlanetIndex": null,
+      "name": "planet_316",
+      "setup": "forest_primordial_base",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2100206204,
+      "sourcePlanetIndex": null,
+      "name": "planet_forest_coniferous_base",
+      "setup": "forest_coniferous_base",
+      "region": "region_coniferous"
+    },
+    {
+      "settingsHash": 2127508003,
+      "sourcePlanetIndex": null,
+      "name": "planet_317",
+      "setup": "desert_sandy_spiky",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 2136773246,
+      "sourcePlanetIndex": null,
+      "name": "planet_036",
+      "setup": "forest_moor_arid",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 2157554849,
+      "sourcePlanetIndex": null,
+      "name": "planet_290",
+      "setup": "forest_coniferous_base",
+      "region": "region_coniferous"
+    },
+    {
+      "settingsHash": 2174423588,
+      "sourcePlanetIndex": null,
+      "name": "planet_dev_08",
+      "setup": "forest_deciduous_base",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 2198453495,
+      "sourcePlanetIndex": null,
+      "name": "planet_376",
+      "setup": "forest_primordial_base",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2281137684,
+      "sourcePlanetIndex": null,
+      "name": "planet_369",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 2371182145,
+      "sourcePlanetIndex": null,
+      "name": "planet_364",
+      "setup": "forest_primordial_base",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2378790132,
+      "sourcePlanetIndex": null,
+      "name": "planet_373",
+      "setup": "forest_deciduous_autumn",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 2391509311,
+      "sourcePlanetIndex": null,
+      "name": "planet_dev_04",
+      "setup": "forest_deciduous_autumn",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 2426410233,
+      "sourcePlanetIndex": null,
+      "name": "planet_285",
+      "setup": "forest_primordial_base",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2437002548,
+      "sourcePlanetIndex": null,
+      "name": "planet_297",
+      "setup": "forest_primordial_dead",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2442303658,
+      "sourcePlanetIndex": null,
+      "name": "planet_bug_hiveworld",
+      "setup": "bug_hiveworld",
+      "region": "region_bug_hiveworld"
+    },
+    {
+      "settingsHash": 2453835909,
+      "sourcePlanetIndex": null,
+      "name": "planet_358",
+      "setup": "desert_sandy_mineral",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 2459737800,
+      "sourcePlanetIndex": null,
+      "name": "planet_325",
+      "setup": "forest_primordial_base",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2473967507,
+      "sourcePlanetIndex": null,
+      "name": "planet_323",
+      "setup": "desert_sandy_moon",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 2539875090,
+      "sourcePlanetIndex": null,
+      "name": "planet_forest_swamp_haunted",
+      "setup": "forest_swamp_haunted",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 2542431771,
+      "sourcePlanetIndex": null,
+      "name": "planet_283",
+      "setup": "forest_primordial_blue",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 2612672794,
+      "sourcePlanetIndex": null,
+      "name": "planet_forest_deciduous_crimson",
+      "setup": "forest_deciduous_crimson",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 2621050767,
+      "sourcePlanetIndex": null,
+      "name": "planet_390",
+      "setup": "forest_swamp_haunted",
+      "region": "region_swamp"
+    },
+    {
+      "settingsHash": 2627332343,
+      "sourcePlanetIndex": null,
+      "name": "planet_arctic_cyberstan",
+      "setup": "arctic_cyberstan",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 2740025151,
+      "sourcePlanetIndex": null,
+      "name": "planet_dev_03",
+      "setup": "desert_oasis_base",
+      "region": "region_oasis"
+    },
+    {
+      "settingsHash": 2748759648,
+      "sourcePlanetIndex": null,
+      "name": "planet_dev_06",
+      "setup": "desert_oasis_base",
+      "region": "region_oasis"
+    },
+    {
+      "settingsHash": 2792842826,
+      "sourcePlanetIndex": null,
+      "name": "planet_291",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 2822176416,
+      "sourcePlanetIndex": null,
+      "name": "planet_252",
+      "setup": "arctic_glacier_coldrocky",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 2872263469,
+      "sourcePlanetIndex": null,
+      "name": "planet_332",
+      "setup": "desert_oasis_base",
+      "region": "region_oasis"
+    },
+    {
+      "settingsHash": 2956267651,
+      "sourcePlanetIndex": null,
+      "name": "planet_330",
+      "setup": "arctic_glacier_coldrocky",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 2974582451,
+      "sourcePlanetIndex": null,
+      "name": "planet_326",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 2994862260,
+      "sourcePlanetIndex": null,
+      "name": "planet_277",
+      "setup": "forest_coniferous_base",
+      "region": "region_coniferous"
+    },
+    {
+      "settingsHash": 2995599666,
+      "sourcePlanetIndex": null,
+      "name": "planet_300",
+      "setup": "desert_magma_base",
+      "region": "region_magma"
+    },
+    {
+      "settingsHash": 3064614513,
+      "sourcePlanetIndex": null,
+      "name": "planet_023",
+      "setup": "desert_sandy_acid",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3074955678,
+      "sourcePlanetIndex": null,
+      "name": "planet_322",
+      "setup": "forest_primordial_blue",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 3084757731,
+      "sourcePlanetIndex": null,
+      "name": "planet_374",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 3087944000,
+      "sourcePlanetIndex": null,
+      "name": "planet_primordial_base_bug",
+      "setup": "primordial_base_bug",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 3118907831,
+      "sourcePlanetIndex": null,
+      "name": "planet_292",
+      "setup": "arctic_glacier_coldrocky",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 3148797885,
+      "sourcePlanetIndex": null,
+      "name": "planet_280",
+      "setup": "desert_oasis_base",
+      "region": "region_oasis"
+    },
+    {
+      "settingsHash": 3265059383,
+      "sourcePlanetIndex": null,
+      "name": "planet_279",
+      "setup": "desert_sandy_acid",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3315509438,
+      "sourcePlanetIndex": null,
+      "name": "planet_385",
+      "setup": "desert_sandy_base",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3450067110,
+      "sourcePlanetIndex": null,
+      "name": "planet_forest_moor_arid",
+      "setup": "forest_moor_arid",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 3465898597,
+      "sourcePlanetIndex": null,
+      "name": "planet_forest_rift_active",
+      "setup": "forest_rift_active",
+      "region": "region_rift"
+    },
+    {
+      "settingsHash": 3512826333,
+      "sourcePlanetIndex": null,
+      "name": "planet_357",
+      "setup": "desert_sandy_acid",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3544477981,
+      "sourcePlanetIndex": null,
+      "name": "planet_289",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 3548580792,
+      "sourcePlanetIndex": null,
+      "name": "planet_298",
+      "setup": "forest_moor_arid",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 3556243646,
+      "sourcePlanetIndex": null,
+      "name": "planet_356",
+      "setup": "desert_sandy_spiky",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3625072224,
+      "sourcePlanetIndex": null,
+      "name": "planet_339",
+      "setup": "forest_primordial_purple",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 3634094425,
+      "sourcePlanetIndex": null,
+      "name": "planet_368",
+      "setup": "desert_sandy_moon",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3638342106,
+      "sourcePlanetIndex": null,
+      "name": "planet_379",
+      "setup": "forest_moor_tundra",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 3685868535,
+      "sourcePlanetIndex": null,
+      "name": "planet_dev_05",
+      "setup": "forest_deciduous_base",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 3717376507,
+      "sourcePlanetIndex": null,
+      "name": "planet_377",
+      "setup": "forest_primordial_purple",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 3756972388,
+      "sourcePlanetIndex": null,
+      "name": "planet_388",
+      "setup": "desert_oasis_bleak",
+      "region": "region_oasis"
+    },
+    {
+      "settingsHash": 3757403334,
+      "sourcePlanetIndex": null,
+      "name": "planet_278",
+      "setup": "desert_sandy_spiky",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3766232050,
+      "sourcePlanetIndex": null,
+      "name": "planet_328",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 3781016616,
+      "sourcePlanetIndex": null,
+      "name": "planet_365",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 3791008976,
+      "sourcePlanetIndex": null,
+      "name": "planet_312",
+      "setup": "desert_sandy_mineral",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3822147543,
+      "sourcePlanetIndex": null,
+      "name": "planet_desert_sandy_moon",
+      "setup": "desert_sandy_moon",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 3822560341,
+      "sourcePlanetIndex": null,
+      "name": "planet_307",
+      "setup": "forest_deciduous_autumn",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 3828432844,
+      "sourcePlanetIndex": null,
+      "name": "planet_dev_02",
+      "setup": "forest_deciduous_base",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 3843221315,
+      "sourcePlanetIndex": null,
+      "name": "planet_dev_10",
+      "setup": "forest_rift_active",
+      "region": "region_rift"
+    },
+    {
+      "settingsHash": 3860924039,
+      "sourcePlanetIndex": null,
+      "name": "planet_387",
+      "setup": "forest_primordial_dead",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 3894638699,
+      "sourcePlanetIndex": null,
+      "name": "planet_bug_hiveworld",
+      "setup": "bug_hiveworld",
+      "region": "region_bug_hiveworld"
+    },
+    {
+      "settingsHash": 3897302531,
+      "sourcePlanetIndex": null,
+      "name": "planet_371",
+      "setup": "forest_primordial_base",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 3900315277,
+      "sourcePlanetIndex": null,
+      "name": "planet_bug_hiveworld",
+      "setup": "bug_hiveworld",
+      "region": "region_bug_hiveworld"
+    },
+    {
+      "settingsHash": 3973023754,
+      "sourcePlanetIndex": null,
+      "name": "planet_forest_deciduous_autumn",
+      "setup": "forest_deciduous_autumn",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 3990945853,
+      "sourcePlanetIndex": null,
+      "name": "planet_dev_01",
+      "setup": "forest_deciduous_autumn",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 4046521716,
+      "sourcePlanetIndex": null,
+      "name": "planet_331",
+      "setup": "desert_oasis_base",
+      "region": "region_oasis"
+    },
+    {
+      "settingsHash": 4060269695,
+      "sourcePlanetIndex": null,
+      "name": "planet_296",
+      "setup": "forest_moor_base",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 4065501043,
+      "sourcePlanetIndex": null,
+      "name": "planet_desert_sandy_acid",
+      "setup": "desert_sandy_acid",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 4097379787,
+      "sourcePlanetIndex": null,
+      "name": "planet_382",
+      "setup": "forest_moor_tundra",
+      "region": "region_moor"
+    },
+    {
+      "settingsHash": 4125730959,
+      "sourcePlanetIndex": null,
+      "name": "planet_desert_magma_base",
+      "setup": "desert_magma_base",
+      "region": "region_magma"
+    },
+    {
+      "settingsHash": 4130121765,
+      "sourcePlanetIndex": null,
+      "name": "planet_056",
+      "setup": "forest_primordial_blue",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 4135188973,
+      "sourcePlanetIndex": null,
+      "name": "planet_338",
+      "setup": "desert_oasis_base",
+      "region": "region_oasis"
+    },
+    {
+      "settingsHash": 4169407650,
+      "sourcePlanetIndex": null,
+      "name": "planet_378",
+      "setup": "forest_primordial_dead",
+      "region": "region_primordial"
+    },
+    {
+      "settingsHash": 4172053662,
+      "sourcePlanetIndex": null,
+      "name": "planet_dev_07",
+      "setup": "forest_deciduous_crimson",
+      "region": "region_deciduous"
+    },
+    {
+      "settingsHash": 4225545023,
+      "sourcePlanetIndex": null,
+      "name": "planet_329",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    },
+    {
+      "settingsHash": 4231826668,
+      "sourcePlanetIndex": null,
+      "name": "planet_195",
+      "setup": "desert_magma_base",
+      "region": "region_magma"
+    },
+    {
+      "settingsHash": 4238148929,
+      "sourcePlanetIndex": null,
+      "name": "planet_359",
+      "setup": "desert_sandy_base",
+      "region": "region_sandy"
+    },
+    {
+      "settingsHash": 4283005796,
+      "sourcePlanetIndex": null,
+      "name": "planet_341",
+      "setup": "arctic_glacier_base",
+      "region": "region_arctic"
+    }
+  ]
+}
