@@ -1,0 +1,65 @@
+import json
+from pathlib import Path
+import struct
+import unittest
+
+from verify_stratagem_table import (
+    HEADER, ROW_SIZE, STRATAGEM_GROUP_TYPE, TABLE_SHA256,
+    _read_rows, summarize, verify_table,
+)
+
+
+def fixture(internal_name, *, name_loc_id=42):
+    encoded_name = internal_name.encode() + b'\0'
+    names_offset = ROW_SIZE + 16
+    ref_offset = names_offset + len(encoded_name)
+    row = bytearray(ROW_SIZE)
+    struct.pack_into('<IIQ', row, 0, 46, 0x324A1CE2, 0)
+    struct.pack_into('<Q5I', row, 16, names_offset, 37, name_loc_id, 38, 39, 40)
+    struct.pack_into('<i', row, 64, 2)
+    struct.pack_into('<f', row, 88, 45)
+    struct.pack_into('<QI', row, 136, ref_offset, 1)
+    struct.pack_into('<I', row, 184, 155)
+    payload = struct.pack('<QQ', 16, 1) + row + encoded_name + struct.pack('<QQ', 2**63, 0)
+    return struct.pack('<I', 1) + HEADER.pack(b'LDLD', 1, STRATAGEM_GROUP_TYPE, len(payload), 1, 0) + payload
+
+
+class ReadableStratagemTests(unittest.TestCase):
+    def test_buzzard_rows_use_native_references(self):
+        data = fixture('BOMBER. CARPET (NAPALM)')
+        row, = summarize(list(_read_rows(data, 1)))['buzzard']
+        self.assertEqual((row['typeId'], row['dataIdHex'], row['nameLocIds']),
+                         (46, '0x324A1CE2', [37, 42]))
+        self.assertEqual((row['uses'], row['cooldown'], row['extraStratagemId']), (2, 45, 155))
+        self.assertEqual(row['entityHashes'], [str(2**63)])
+
+    def test_shredder_can_match_localization_or_internal_name(self):
+        by_name = list(_read_rows(fixture('SHREDDER MISSILE STRIKE'), 1))
+        by_locid = list(_read_rows(fixture('HIDDEN', name_loc_id=3081508762), 1))
+        self.assertEqual(summarize(by_name + by_locid)['shredder']['directMatches'], by_name + by_locid)
+
+    def test_rejects_unverified_input_and_corrupt_pointers(self):
+        data = bytearray(fixture('BOMBER. CARPET (NAPALM)'))
+        with self.assertRaisesRegex(ValueError, 'SHA-256'):
+            verify_table(data)
+        struct.pack_into('<Q', data, 4 + HEADER.size + 16 + 16, 0)
+        with self.assertRaisesRegex(ValueError, 'name pointer'):
+            list(_read_rows(data, 1))
+
+    def test_committed_native_report_matches_browse_only_rows(self):
+        root = Path(__file__).resolve().parents[2]
+        report = json.loads(Path(__file__).with_name('stratagem-table-26926980.json').read_text('utf-8'))
+        catalog = json.loads((root / 'ui/assets/armory_catalog.json').read_text('utf-8'))
+        by_type = {r['stratagemTypeId']: r for r in catalog['hiddenStratagems']}
+        self.assertEqual(report['tableSha256'], TABLE_SHA256)
+        self.assertEqual(len(report['buzzard']), 9)
+        self.assertEqual(report['shredder']['directMatches'], [])
+        for row in report['buzzard']:
+            with self.subTest(typeId=row['typeId']):
+                entry = by_type[row['typeId']]
+                self.assertEqual(entry['displayNameLocIds'], [row['nameLocIds'][1]])
+                self.assertEqual(entry['entityHashes'], row['entityHashes'])
+                self.assertEqual(entry['cooldown'], row['cooldown'])
+                self.assertEqual(entry['uses'], row['uses'])
+                self.assertEqual(entry['extraStratagemId'], row['extraStratagemId'])
+                self.assertIsNone(entry['licenseMixId'])

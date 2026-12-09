@@ -1,0 +1,210 @@
+{
+  "build": 26926980,
+  "tableSha256": "d5dae760a001ac257c04bdb65d4fd88efa9c0e6767d9e2387b9af642c759c6d6",
+  "rowCount": 167,
+  "buzzard": [
+    {
+      "typeId": 20,
+      "dataIdHex": "0xC39ACF8C",
+      "internalName": "BOMBER. CARPET (GAS)",
+      "nameLocIds": [
+        1571695738,
+        4111842953
+      ],
+      "descriptionLocId": 19675040,
+      "relatedLocIds": [
+        1791326063,
+        764869094
+      ],
+      "uses": 2,
+      "cooldown": 45.0,
+      "extraStratagemId": 155,
+      "entityHashes": [
+        "13842871853093356786"
+      ]
+    },
+    {
+      "typeId": 46,
+      "dataIdHex": "0x324A1CE2",
+      "internalName": "BOMBER. CARPET (NAPALM)",
+      "nameLocIds": [
+        2828579894,
+        1395237670
+      ],
+      "descriptionLocId": 2700479108,
+      "relatedLocIds": [
+        2321644302,
+        764869094
+      ],
+      "uses": 2,
+      "cooldown": 45.0,
+      "extraStratagemId": 155,
+      "entityHashes": [
+        "10874476676948381911"
+      ]
+    },
+    {
+      "typeId": 79,
+      "dataIdHex": "0xF3EB6203",
+      "internalName": "BOMBER. CARPET (BOMB)",
+      "nameLocIds": [
+        1746523391,
+        3252041496
+      ],
+      "descriptionLocId": 1766893879,
+      "relatedLocIds": [
+        4256142666,
+        764869094
+      ],
+      "uses": 2,
+      "cooldown": 45.0,
+      "extraStratagemId": 155,
+      "entityHashes": [
+        "6292698865478809588"
+      ]
+    },
+    {
+      "typeId": 109,
+      "dataIdHex": "0xF1D1D664",
+      "internalName": "BOMBER. GUNPODS",
+      "nameLocIds": [
+        3310795957,
+        3480287648
+      ],
+      "descriptionLocId": 3254427670,
+      "relatedLocIds": [
+        2809997250,
+        764869094
+      ],
+      "uses": 3,
+      "cooldown": 45.0,
+      "extraStratagemId": 155,
+      "entityHashes": [
+        "4149873033623169988"
+      ]
+    },
+    {
+      "typeId": 115,
+      "dataIdHex": "0x15A65E9D",
+      "internalName": "BOMBER. CARPET (500)",
+      "nameLocIds": [
+        5598237,
+        3843291292
+      ],
+      "descriptionLocId": 3702011809,
+      "relatedLocIds": [
+        1229098662,
+        764869094
+      ],
+      "uses": 1,
+      "cooldown": 45.0,
+      "extraStratagemId": 155,
+      "entityHashes": [
+        "14922299856918728447"
+      ]
+    },
+    {
+      "typeId": 125,
+      "dataIdHex": "0x5F1683DB",
+      "internalName": "BOMBER. CARPET (WASP)",
+      "nameLocIds": [
+        1753118391,
+        3454572581
+      ],
+      "descriptionLocId": 1753524252,
+      "relatedLocIds": [
+        3454890710,
+        764869094
+      ],
+      "uses": 2,
+      "cooldown": 45.0,
+      "extraStratagemId": 155,
+      "entityHashes": [
+        "9691300216367886908"
+      ]
+    },
+    {
+      "typeId": 140,
+      "dataIdHex": "0x6AB4F479",
+      "internalName": "BOMBER. CARPET (SMOKE)",
+      "nameLocIds": [
+        939527895,
+        2963934382
+      ],
+      "descriptionLocId": 3311115688,
+      "relatedLocIds": [
+        3594166811,
+        764869094
+      ],
+      "uses": 3,
+      "cooldown": 45.0,
+      "extraStratagemId": 155,
+      "entityHashes": [
+        "6234725314032610700"
+      ]
+    },
+    {
+      "typeId": 155,
+      "dataIdHex": "0x84429AAF",
+      "internalName": "BOMBER. REARM",
+      "nameLocIds": [
+        40532418,
+        3734166189
+      ],
+      "descriptionLocId": 4174172200,
+      "relatedLocIds": [
+        1533316305,
+        764869094
+      ],
+      "uses": -1,
+      "cooldown": 300.0,
+      "extraStratagemId": 0,
+      "entityHashes": []
+    },
+    {
+      "typeId": 156,
+      "dataIdHex": "0x90C07F12",
+      "internalName": "BOMBER. NUKE",
+      "nameLocIds": [
+        3526455643,
+        228043880
+      ],
+      "descriptionLocId": 2723841048,
+      "relatedLocIds": [
+        15116992,
+        764869094
+      ],
+      "uses": 1,
+      "cooldown": 45.0,
+      "extraStratagemId": 155,
+      "entityHashes": [
+        "6351375734434251260"
+      ]
+    }
+  ],
+  "shredder": {
+    "nameLocIds": [
+      1559561860,
+      3081508762
+    ],
+    "directMatches": [],
+    "otherNuclearRows": [
+      {
+        "typeId": 147,
+        "internalName": "MISSIONS CLAN STATION. Nuke",
+        "nameLocIds": [
+          3599477113,
+          3894610137
+        ]
+      },
+      {
+        "typeId": 156,
+        "internalName": "BOMBER. NUKE",
+        "nameLocIds": [
+          3526455643,
+          228043880
+        ]
+      }
+    ]
+  }
+}

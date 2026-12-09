@@ -49,6 +49,14 @@ BOMBER TypeID：20/46/79/109/115/125/140/155/156。名称依据本地化库，�
 Shredder 名称 LocID：1559561860、3081508762。147（MISSIONS CLAN STATION. Nuke）和 156（BOMBER. NUKE）不是已证实的独立 Shredder。
 下一步需要真正的注册映射及完整资源依赖；无证据不伪造许可证、不宣称解锁。
 
+已从上游 [26926980 可读战备表](https://github.com/deepseekv41flash/hd2-datamined/blob/878c28aa79e93b6c1175e7e0742e6f70ca28dfe1/tables/generated_stratagem_settings.dl_bin) 独立复核 14 组、167 条记录。九条 BOMBER 的内部名、名称 LocID、次数和冷却均与既有目录相符。八条攻击各有一个可对照的实体引用，并关联 REARM 155。整表按内部名和 LocID 搜索，未找到 Shredder；147 与 156 的名称 LocID 都能读出且不同。许可、配装、独立实体表及实机仍待验证。
+
+```powershell
+python research/hidden-content/verify_stratagem_table.py <可读战备表>
+```
+
+输出见 [本版战备复核结果](stratagem-table-26926980.json)。表内 32 位数据 ID 只用于标识该条记录。
+
 ## 白天补充
 - [x] 清点当前 Steam build 九张原始 dl_bin，并记录文件指纹。
 - [ ] 取得当前 build 的可读星球与实体表、原生物品注册及相关资源依赖。
