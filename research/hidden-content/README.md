@@ -31,6 +31,19 @@ python research/hidden-content/terrain_catalog.py <planet_data> --warinfo <WarIn
 
 生成器和预览仅输出 JSON。当前版本的一组 438 列、632 字节行大小及 3504 字节表尾已与上游结构目录交叉核对。合成测试覆盖指纹拒绝、来源唯一性、搜索、快照索引及保留原始输入。尚需用 26926980 可读星球表生成正式目录。 [26926980 结构目录](https://github.com/deepseekv41flash/hd2-datamined/blob/master/exports/tables-map-26926980.json)
 
+用 `--rehearse <plan.json>` 对本地 WarInfo 演练地形配置和回滚。配置的 build、warId、layoutVersion 和目标原哈希必须与输入对应。复制快照后按星图索引替换指定哈希，再回滚并比较整份快照的数据。命令输出变更记录和回滚结果。
+
+```json
+{
+  "build": 26926980,
+  "warId": 801,
+  "layoutVersion": 727,
+  "changes": [{"targetIndex": 100, "expectedSettingsHash": 123, "sourceSettingsHash": 789}]
+}
+```
+
+上面的哈希为合成示例。实测数据须取自同版目录与本地 WarInfo。游戏内的名称、天气、地貌和恢复仍需隔离验收。
+
 ## 隐藏战备
 BOMBER TypeID：20/46/79/109/115/125/140/155/156。名称依据本地化库，未命中的英文名保持空值。TypeID、实体哈希、许可证 MixID、配装注册是不同标识。
 Shredder 名称 LocID：1559561860、3081508762。147（MISSIONS CLAN STATION. Nuke）和 156（BOMBER. NUKE）不是已证实的独立 Shredder。

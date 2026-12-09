@@ -1,6 +1,7 @@
 """Build or query an offline terrain catalog from a verified 8.0 planet table."""
 
 import argparse
+from copy import deepcopy
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -127,6 +128,60 @@ def search_terrain(catalog, query='', planet_type=None, snapshot=None, *, absent
             yield dict(row, snapshotPlanetIndices=indices if snapshot is not None else None)
 
 
+def rehearse_terrain(snapshot, catalog, config):
+    """Apply a set of terrain choices to a local copy and verify rollback."""
+    if not isinstance(snapshot, dict) or not isinstance(config, dict):
+        raise ValueError('terrain plan and WarInfo must be JSON objects')
+    if config.get('build') != BUILD or catalog.get('build') != BUILD:
+        raise ValueError('terrain plan build mismatch')
+    for field in ('warId', 'layoutVersion'):
+        value = config.get(field)
+        if type(value) is not int or value != snapshot.get(field):
+            raise ValueError(f'terrain plan {field} mismatch')
+    _snapshot_indices(snapshot)
+    choices = config.get('changes')
+    if not isinstance(choices, list) or not choices:
+        raise ValueError('terrain plan needs one or more changes')
+
+    previews = {}
+    for choice in choices:
+        target_index = choice['targetIndex']
+        source_hash = choice['sourceSettingsHash']
+        expected_hash = choice['expectedSettingsHash']
+        if type(target_index) is not int or target_index in previews:
+            raise ValueError('invalid or repeated target planet')
+        if any(type(value) is not int or not 0 < value < 2**32
+               for value in (source_hash, expected_hash)):
+            raise ValueError('invalid terrain settingsHash')
+        preview = terrain_preview(snapshot, catalog, target_index, str(source_hash))
+        if preview['originalSettingsHash'] != expected_hash:
+            raise ValueError(f'planet {target_index} settingsHash changed since the plan was saved')
+        previews[target_index] = preview
+
+    applied = deepcopy(snapshot)
+    for row in applied['planetInfos']:
+        preview = previews.get(row['index'])
+        if preview is not None:
+            row['settingsHash'] = preview['candidateSettingsHash']
+
+    restored = deepcopy(applied)
+    for row in restored['planetInfos']:
+        preview = previews.get(row['index'])
+        if preview is not None:
+            row['settingsHash'] = preview['originalSettingsHash']
+    if restored != snapshot:
+        raise ValueError('rollback did not reproduce the input snapshot')
+
+    return {
+        'build': BUILD,
+        'warId': config['warId'],
+        'layoutVersion': config['layoutVersion'],
+        'changes': list(previews.values()),
+        'applied': applied,
+        'rollbackVerified': True,
+    }
+
+
 def _json_file(path):
     return json.loads(path.read_text(encoding='utf-8-sig'))
 
@@ -139,8 +194,11 @@ def main():
     parser.add_argument('--query', default='', help='Name, region, internal name, or hash')
     parser.add_argument('--planet-type', type=int, help='Filter by PlanetType, e.g. 15 for coniferous')
     parser.add_argument('--absent-from-snapshot', action='store_true')
-    parser.add_argument('--preview', nargs=2, metavar=('TARGET_INDEX', 'SOURCE_HASH'),
-                        type=lambda value: int(value, 0), help='Preview a terrain choice without writing WarInfo')
+    scenario = parser.add_mutually_exclusive_group()
+    scenario.add_argument('--preview', nargs=2, metavar=('TARGET_INDEX', 'SOURCE_HASH'),
+                          type=lambda value: int(value, 0), help='Preview a terrain choice without writing WarInfo')
+    scenario.add_argument('--rehearse', type=Path,
+                          help='Apply and roll back a local terrain plan in memory')
     args = parser.parse_args()
     try:
         if args.planet_data.stat().st_size != TABLE_BYTES:
@@ -148,6 +206,13 @@ def main():
         catalog = build_catalog(args.planet_data.read_bytes(),
                                 _json_file(args.locids) if args.locids else None)
         snapshot = _json_file(args.warinfo) if args.warinfo else None
+        if args.rehearse:
+            if snapshot is None:
+                raise ValueError('a rehearsal needs a WarInfo snapshot')
+            result = rehearse_terrain(snapshot, catalog, _json_file(args.rehearse))
+            del result['applied']
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return
         if args.preview:
             if snapshot is None:
                 raise ValueError('a preview needs a WarInfo snapshot')

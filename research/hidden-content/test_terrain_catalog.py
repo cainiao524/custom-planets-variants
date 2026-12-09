@@ -3,7 +3,7 @@ import unittest
 
 from terrain_catalog import (
     GROUP_HEADER, PLANET_STRIDE, PLANET_TYPE_ID, TABLE_BYTES, TAIL_ROW,
-    _decode_planets, build_catalog, search_terrain,
+    _decode_planets, build_catalog, rehearse_terrain, search_terrain,
 )
 from hidden_content_audit import BUILD, terrain_preview
 
@@ -54,6 +54,48 @@ class TerrainCatalogTests(unittest.TestCase):
         self.assertEqual(selected['candidateSettingsHash'], 789)
         self.assertEqual(selected['originalSettingsHash'], 123)
         self.assertEqual(self.warinfo, {'planetInfos': [{'index': 100, 'settingsHash': 123}]})
+
+    def test_rehearsal_changes_only_selected_hashes_and_verifies_rollback(self):
+        snapshot = {
+            'warId': 801,
+            'layoutVersion': 727,
+            'planetInfos': [
+                {'index': 100, 'settingsHash': 123, 'name': 'Original'},
+                {'index': 101, 'settingsHash': 555, 'name': 'Other'},
+                {'index': 102, 'settingsHash': 789, 'name': 'Source'},
+            ],
+            'planetRegions': [{'planetIndex': 100, 'settingsHash': 432}],
+        }
+        change = {'targetIndex': 100, 'expectedSettingsHash': 123, 'sourceSettingsHash': 789}
+        second = {'targetIndex': 102, 'expectedSettingsHash': 789, 'sourceSettingsHash': 123}
+        plan = {'build': BUILD, 'warId': 801, 'layoutVersion': 727, 'changes': [change, second]}
+        report = rehearse_terrain(snapshot, self.catalog, plan)
+        self.assertTrue(report['rollbackVerified'])
+        self.assertEqual(report['applied'], {
+            **snapshot,
+            'planetInfos': [{'index': 100, 'settingsHash': 789, 'name': 'Original'},
+                            snapshot['planetInfos'][1],
+                            {'index': 102, 'settingsHash': 123, 'name': 'Source'}],
+        })
+        self.assertEqual(snapshot['planetInfos'][0]['settingsHash'], 123)
+        # Applying the same plan to a changed snapshot requires a fresh baseline.
+        with self.assertRaisesRegex(ValueError, 'changed since'):
+            rehearse_terrain(report['applied'], self.catalog, plan)
+
+    def test_rehearsal_rejects_wrong_layout_unknown_source_and_repeated_target(self):
+        snapshot = dict(self.warinfo, warId=801, layoutVersion=727)
+        change = {'targetIndex': 100, 'expectedSettingsHash': 123, 'sourceSettingsHash': 789}
+        plan = {'build': BUILD, 'warId': 801, 'layoutVersion': 727, 'changes': [change]}
+        with self.assertRaisesRegex(ValueError, 'build mismatch'):
+            rehearse_terrain(snapshot, self.catalog, dict(plan, build=25480438))
+        with self.assertRaisesRegex(ValueError, 'layoutVersion mismatch'):
+            rehearse_terrain(snapshot, self.catalog, dict(plan, layoutVersion=999))
+        with self.assertRaisesRegex(ValueError, 'missing/ambiguous'):
+            rehearse_terrain(snapshot, self.catalog,
+                             dict(plan, changes=[dict(change, sourceSettingsHash=77)]))
+        with self.assertRaisesRegex(ValueError, 'repeated target'):
+            rehearse_terrain(snapshot, self.catalog, dict(plan, changes=[change, change]))
+        self.assertEqual(snapshot['planetInfos'][0]['settingsHash'], 123)
 
     def test_duplicate_hash_and_corrupt_row_are_rejected(self):
         with self.assertRaisesRegex(ValueError, 'duplicate'):
