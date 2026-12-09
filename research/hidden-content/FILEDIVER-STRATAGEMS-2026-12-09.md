@@ -40,11 +40,27 @@ FileDiver 修订 `44ff783c26b70453b592949a099eedd9f7739699` 内嵌的 `generated
 
 用公开升级 CSV 的 12 个十六进制字段、行名及 FileDiver 8.0 typelib 重建 `generated_stratagem_upgrade_settings` 的可读字节。容器 `0x56E1C594` 有一组，元素 `0x6F0A448D` 行宽 64 字节。重建结果为 133 字节，SHA-256 为 `6632186bd3f3407422d20f63a0faecbaee3641aaffaf24d37b6080e38e6489a9`，前 16 个十六进制字符与 26926980 上游版本清单一致。唯一记录为 `AMMO RACK MOUNTED TURRET`，同表无 Buzzard 条目。 [升级字段导出](https://github.com/deepseekv41flash/hd2-datamined/blob/878c28aa79e93b6c1175e7e0742e6f70ca28dfe1/refs/exports/stratagem_upgrade_settings.md) · [版本清单](https://github.com/deepseekv41flash/hd2-datamined/blob/878c28aa79e93b6c1175e7e0742e6f70ca28dfe1/refs/build.json)
 
-升级表来源处的原始可读文件仍待取得。独立的 `generated_add_resource_dependencies` 已有 8.0 的长度与结构记录（196 字节、两组、七行），各行的资源引用仍待核实。
+从本机 Steam 26926980 原始文件读取的升级表，与前述重建的 133 字节逐字节相同。同版独立资源依赖表的核对见下节。
 
 在这份 `generated_entities.dl_bin` 中搜索两个已知 Shredder LocID 的 32 位小端表示，命中数均为 0。若名称通过其他字段或注册表绑定，还需要额外证据定位其实体。
 
 补查该修订内嵌的全部 21 张生成表。每张表的解压长度和 SHA-256 前缀均与 26926980 清单匹配。搜索两个 LocID 的 32 位小端表示和 ASCII `shredder`，均未命中。这次范围覆盖上游清单的 21/56 张表，包含实体、实体增量、伤害及区域等表。其余表和间接引用仍待核实。
+
+## 8.0 独立资源依赖
+
+从 Steam 原始文件读取的 `generated_add_resource_dependencies` 为 196 字节，SHA-256 为 `f7be6620bc77a62b6ad6456ffccd0018680e9b7c1acaca0341cca9ee93a6b474`。FileDiver typelib 的容器 `0x06F9ABD0` 含动态数组，两组分别有三行和四行。元素类型 `0x1F0B6202` 行宽 16，`+0` 为 32 位键，`+8` 为 64 位实体增量哈希。
+
+| 组 | 32 位键 | 实体增量哈希 | 同版被动表 `+48` 命中 |
+| ---: | --- | --- | --- |
+| 0 | `644f8a3b` | `0c06351be8570b01` | Integrated Explosives |
+| 0 | `638b9586` | `62f8ee063e4a1ddc` | Adreno-Defibrillator |
+| 0 | `d4051c83` | `08d993a66e16c02f` | Personal Shield |
+| 1 | `6667bdaa` | `9c902c8afc0d102e` | — |
+| 1 | `904f9ded` | `eb0eded67ea415cb` | — |
+| 1 | `d4384ebe` | `4ca40323370fa18d` | — |
+| 1 | `8e28d6fc` | `264a87d3aed1ecb0` | — |
+
+七个 64 位值均为 FileDiver `ParseEntityDeltas` 可读取的 `ResourceID`，每个增量只修改 `ResourceDependencyComponentData`。七个值均未作为独立归档资源命中，也未直接出现在同版战备定义或实体表。保留三个被动字段的匹配证据，32 位键的触发语义和第二组四个键的所有者仍待核实。 [FileDiver 实体增量解析](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/datalibrary/entity_deltas.go) · [FileDiver 被动结构](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/datalibrary/passive_bonuses.go)
 
 ## 8.0 机载弹体与挂点
 
@@ -97,3 +113,5 @@ TypeID 125（Buzzard Pursuit Missile Strike）的弹体 34 中，模型字段为
 新描述 LocID 在 167 条同版战备定义、21 张经版本校验的 FileDiver 内嵌表和 315 条历史 GalacticWarEffects 快照中均没有直接引用。第三个 LocID 可在 CPV 军械库用于筛选只读条目。独立 TypeID、实体键、当版词条注册和配装仍待核实。
 
 作为导弹名称对照，TypeID `125`（`BOMBER. CARPET (WASP)`）的名称 LocID `1753118391`、`3454572581` 和描述 LocID `1753524252` 均在同版美英及英英包命中，名称为 Buzzard Pursuit Missile Strike。该定义使用自己的本地化记录。
+
+从本机 Steam 26926980 读取上游清单的 56 张可读生成表（合计 60,319,170 字节）。逐表校验同版长度和 SHA-256 前缀后，搜索 Shredder 的两个名称 LocID 与描述 LocID 的 32 位小端原值，以及不区分大小写的 ASCII 和 UTF-16LE `shredder`。五种查找均为零命中。独立身份与注册仍需能从任务或配装映射追溯的引用。 [版本清单](https://github.com/deepseekv41flash/hd2-datamined/blob/878c28aa79e93b6c1175e7e0742e6f70ca28dfe1/refs/build.json)
