@@ -2,12 +2,16 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:crypto/crypto.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
 const _build = 26926980;
 const _planetTableSha256 =
     'aaa219597075d517bd483bbbf531f306c9539b0d010cf4dfd4b2166449164809';
+// SHA-256 of the verified table's identity fields, sorted by settingsHash.
+const _planetIdentitySha256 =
+    'e568cd8f71da6dbeb52f03b049e52458dc1f1189ee9cbec01d25fa9b4012ff10';
 const _jsonType = XTypeGroup(label: 'JSON', extensions: ['json']);
 
 Future<Object?> _pickJson() async {
@@ -48,7 +52,7 @@ class _Terrain {
   String get search => '$name $internal $region $setup $hash ${_hex(hash)}';
 }
 
-List<_Terrain> _readCatalog(Object input) {
+List<_Terrain> _readCatalog(Object input, String identitySha256) {
   if (input is! Map ||
       input['build'] != _build ||
       input['planetTableSha256'] != _planetTableSha256 ||
@@ -56,30 +60,38 @@ List<_Terrain> _readCatalog(Object input) {
       (input['planets'] as List).length != 438) {
     throw const FormatException('Invalid 8.0 terrain catalog');
   }
-  final seen = <int>{};
+  final identity = <int, List<Object>>{};
   final result = <_Terrain>[];
   for (final row in input['planets'] as List) {
     if (row is! Map ||
         !_isHash(row['settingsHash']) ||
-        !seen.add(row['settingsHash'] as int) ||
+        identity.containsKey(row['settingsHash']) ||
         row['internalName'] is! String ||
         row['lowlandRegion'] is! String ||
         row['highlandRegion'] is! String) {
       throw const FormatException('Invalid or duplicate terrain');
     }
-    final region = row['lowlandRegion'] == row['highlandRegion']
-        ? row['lowlandRegion'] as String
-        : '${row['lowlandRegion']} / ${row['highlandRegion']}';
+    final hash = row['settingsHash'] as int;
+    final lowland = row['lowlandRegion'] as String;
+    final highland = row['highlandRegion'] as String;
     final internal = row['internalName'] as String;
+    final setup = (row['setup'] as String?) ?? '';
+    final region = lowland == highland ? lowland : '$lowland / $highland';
+    identity[hash] = [hash, internal, lowland, highland, setup];
     result.add(
       _Terrain(
-        row['settingsHash'] as int,
+        hash,
         (row['name'] as String?) ?? internal,
         internal,
         region,
-        (row['setup'] as String?) ?? '',
+        setup,
       ),
     );
+  }
+  final keys = identity.keys.toList()..sort();
+  final encoded = jsonEncode([for (final hash in keys) identity[hash]]);
+  if (sha256.convert(utf8.encode(encoded)).toString() != identitySha256) {
+    throw const FormatException('Terrain catalog identity mismatch');
   }
   return result;
 }
@@ -117,12 +129,15 @@ class TerrainPreviewDialog extends StatefulWidget {
     required this.planetName,
     this.pickJson = _pickJson,
     this.exportPlan = _exportPlan,
+    this.catalogIdentitySha256 = _planetIdentitySha256,
   });
 
   final bool english;
   final String Function(int) planetName;
   final Future<Object?> Function() pickJson;
   final Future<bool> Function(Map<String, Object>) exportPlan;
+  @visibleForTesting
+  final String catalogIdentitySha256;
 
   @override
   State<TerrainPreviewDialog> createState() => _TerrainPreviewDialogState();
@@ -149,7 +164,7 @@ class _TerrainPreviewDialogState extends State<TerrainPreviewDialog> {
       final data = await widget.pickJson();
       if (!mounted || data == null) return;
       if (terrain) {
-        final decoded = _readCatalog(data);
+        final decoded = _readCatalog(data, widget.catalogIdentitySha256);
         setState(() {
           catalog = decoded;
           source = null;
@@ -164,6 +179,14 @@ class _TerrainPreviewDialogState extends State<TerrainPreviewDialog> {
     } catch (_) {
       if (mounted) {
         setState(() {
+          if (terrain) {
+            catalog = const [];
+            source = null;
+          } else {
+            snapshot = null;
+            target = null;
+            absentOnly = false;
+          }
           message = terrain
               ? t('请选择完整的 8.0 地形目录。', 'Choose a complete 8.0 terrain catalog.')
               : t('请选择有效的 WarInfo 快照。', 'Choose a valid WarInfo snapshot.');

@@ -60,7 +60,19 @@ FileDiver 修订 `44ff783c26b70453b592949a099eedd9f7739699` 内嵌的 `generated
 | 1 | `d4384ebe` | `4ca40323370fa18d` | — |
 | 1 | `8e28d6fc` | `264a87d3aed1ecb0` | — |
 
-七个 64 位值均为 FileDiver `ParseEntityDeltas` 可读取的 `ResourceID`，每个增量只修改 `ResourceDependencyComponentData`。七个值均未作为独立归档资源命中，也未直接出现在同版战备定义或实体表。保留三个被动字段的匹配证据，32 位键的触发语义和第二组四个键的所有者仍待核实。 [FileDiver 实体增量解析](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/datalibrary/entity_deltas.go) · [FileDiver 被动结构](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/datalibrary/passive_bonuses.go)
+七个 64 位值均为 FileDiver `ParseEntityDeltas` 可读取的 `ResourceID`，每个增量只修改 `ResourceDependencyComponentData`（组件索引 34）。该组件元素行宽 88 字节，`+0` 为十个 64 位值，`+80` 为独立的 64 位值。两个增量在 `+0` 写入粒子哈希；全部七个增量都在 `+80` 写入音效库哈希。FileDiver 在 Steam 8.0 归档找到九项资源。 [FileDiver 实体增量解析](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/datalibrary/entity_deltas.go)
+
+| 32 位键 | `+80` 音效库哈希 | 资源名或音效库 ID |
+| --- | --- | --- |
+| `644f8a3b` | `73c70badcb10ea0b` | `passive_armor_postmortem_explosion` |
+| `638b9586` | `bb121a2d5802cd04` | `passive_armor_constitution` |
+| `d4051c83` | `eb73b092c6bf160a` | 名称待确认 |
+| `6667bdaa` | `a8aee68881828f22` | Wwise 库 ID `2130147697`，名称待确认 |
+| `904f9ded` | `d86ffc47024214e5` | `passive_booster_hellpod_firebomb` |
+| `d4384ebe` | `dd7b8b0f9fa6a6a3` | `passive_booster_hellpod_smokepods` |
+| `8e28d6fc` | `737565290cf867c1` | `passive_booster_hellpod_stun` |
+
+上表五个名称使用 FileDiver 路径哈希或当前归档名称核对。三个已命名的空降舱音效库的 Wwise ID 可从对应名称复核；以同一读法取得第四个库的 ID。粒子 `89b5505e263b09ed` 和 `c4f07ca5bcbd52fd` 也出现在爆炸设置表，后者可解析为 `illuminate_shield_tripod_break`。七条增量和九个资源哈希在同版战备表的直接命中数均为零。32 位键的触发语义及两个音效库的名称仍待核实。 [FileDiver Wwise 读取](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/stingray/wwise/wwise.go)
 
 ## 8.0 机载弹体与挂点
 
@@ -101,6 +113,12 @@ TypeID 125（Buzzard Pursuit Missile Strike）的弹体 34 中，模型字段为
 
 复现时执行 `verify_stratagem_table.py <26926980 可读战备表> --progression-catalog <本地 item-catalog.json>`。报告记录目录声明的 build，区分子项和许可证，并保留同一 itemId 的所有不同子项 MixID。历史目录 SHA-256 为 `9a15d535539b942dbb81cd1af90529ffbc63350e34d9331ace43d9dad1066be4`。
 
+2026-12-09 04:38:27 UTC 的官方 GalacticWarEffects 有 317 条定义，其中 88 条为类型 32，在 `valueType == 4` 的字段有 64 个不同引用，62 个直接命中历史目录。九个 Buzzard 稳定数据 ID 在 `values` 的直接命中数为零。 [官方 GalacticWarEffects](https://api.live.prod.thehelldiversgame.com/api/WarSeason/galacticwareffects)
+
+用 HellForge 的 `WeaponChild` 计算验证历史目录中 102 对已有的配装子项和许可证父项，全部一致。以 8.0 的 167 个战备数据 ID 逐个核对官方词条中可同时找到的父子引用，只有 TypeID `63`（`0xA39552A5`）配成一对。官方 `1154` 引用其配装子项 `2197477188`，`1428` 引用其许可证父项 `201738752`。CPV 将 `1428` 显示为轨道炮攻击的许可证引用。`1426` 和 `1427` 的引用仍缺进度目录对应项，关联装备留待核实。 [HellForge 战备目录实现](https://github.com/SkyeShade/HellForge/blob/a4dd089eb56cdd5cd96c3cefe6e80eba5848d6fa/src/HellForge.LocalBackend/RegisteredItems.cs)
+
+同批官方 Status 中只有 `1279` 这条类型 32 词条处于生效列表，位于星球 `82`。其配装子项与 8.0 的 M-102 快速侦察载具（TypeID `116`）对应。九个 Buzzard 均未配成官方词条父子对。只出现一端的父子关系与其他原生注册仍需同版进度目录核对。
+
 ## Shredder 的 8.0 描述 LocID
 
 从 Steam build `26926980` 的 265 份 FileDiver 字符串导出中，Shredder 的两个名称和任务描述都在英文（美国）`0x9524ed24479d06f5` 和英文（英国）`0x43fe5f173e75974d` 命中。三条记录在已核对的简中和日文包里有键但内容为空。
@@ -117,6 +135,8 @@ TypeID 125（Buzzard Pursuit Missile Strike）的弹体 34 中，模型字段为
 
 从本机 Steam 26926980 读取上游清单的 56 张可读生成表（合计 60,319,170 字节）。逐表校验同版长度和 SHA-256 前缀后，搜索 Shredder 的两个名称 LocID 与描述 LocID 的 32 位小端原值，以及不区分大小写的 ASCII 和 UTF-16LE `shredder`。五种查找均为零命中。独立身份与注册仍需能从任务或配装映射追溯的引用。 [版本清单](https://github.com/deepseekv41flash/hd2-datamined/blob/878c28aa79e93b6c1175e7e0742e6f70ca28dfe1/refs/build.json)
 
+在 2026-12-09 04:38 UTC 取得的 317 条官方 GalacticWarEffects 中，Shredder 的两个名称 LocID、任务说明 LocID 与同包的轨道导弹说明 LocID 均无数值直接匹配。 [官方 GalacticWarEffects](https://api.live.prod.thehelldiversgame.com/api/WarSeason/galacticwareffects)
+
 ## Shredder 相似名称与资源
 
 与 Shredder 相同的美英、英英字符串包还含一条轨道发射核导弹的说明（LocID `2904636966`）。另一对语言包含 `TACTICAL NUCLEAR STRIKE` 标题（`1247830276`）。两者的 32 位原值在同版 56 张表均为零命中，可作为本地化线索保留。一代的 Shredder 也使用 TMNT 名称，记录于此供对照。 [一代 Shredder 条目](https://helldivers.wiki.gg/wiki/Helldivers_1%3AShredder_Missile_Strike)
@@ -131,3 +151,11 @@ TypeID 125（Buzzard Pursuit Missile Strike）的弹体 34 中，模型字段为
 这两笔百科记录的描述字段均为零，生成实体表也未给这两个键配装包。同包的核导弹说明 LocID `3334983283` 在 56 张表直接命中数为零。 [FileDiver 百科字段](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/datalibrary/encyclopedia_entry_component.go) · [FileDiver 模型字段](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/datalibrary/unit_component.go)
 
 再用两项具名导弹装备验证配装关联。`mini_missile_silo` 的包哈希 `2947afe42093062f` 同时命中实体 `de18775fa447a9bf` 的配装组件及 TypeID `98`（Solo Silo）战备行 `+152`。`laser_guided_missile_launcher` 的包哈希 `c0052e5b38e18c33` 命中实体 `5990123d142b16cb`，其百科名称 LocID `2008789512` 与 TypeID `6`（Commando）的名称字段一致。两项的说明都有内容相同、使用不同 LocID 的另一份本地化文本。Shredder 的任务配发身份、TypeID 和配装注册仍待确认。
+
+## 7.1.1 与 8.0 的本地化对照
+
+FileDiver 从本机留存的 7.1.1（25480438）归档导出十份同名字符串包，与 Steam 8.0（26926980）对应包对照。Shredder 的两个名称、任务配发说明和同包的轨道导弹说明 LocID `1559561860`、`3081508762`、`2659811575`、`2904636966` 均已出现在 7.1.1，美英与英英译文分别和 8.0 逐字相同。标题 `TACTICAL NUCLEAR STRIKE`（`1247830276`）出现在 8.0 已核对的配装包字符串，其 7.1.1 对应包未收录这个键。任务包的 `Nuclear Missile` 名称与说明（`4280970126`、`3334983283`）两版一致。 [7.1.1 版本记录](https://steamdb.info/patchnotes/25480438/) · [8.0 版本记录](https://steamdb.info/patchnotes/26926980/)
+
+留存的 25480438 战备表可读长度为 80,280 字节，共 11 组、149 条定义，行宽 400 字节，SHA-256 为 `6908f0cef38b7c4868a79a256dc5c846bc2c43cccacb7a4be5650df68339b808`。上述四个 Shredder 相关 LocID 的原值和 ASCII `shredder` 在旧表均为零命中。8.0 的九个 Buzzard 稳定数据 ID 在旧表的匹配数也为零。作为新增条目的对照，46、79、109、125、155、156 的英文名称及描述在 8.0 有文本，留存的 7.1.1 同名英文字串包没有相同文本。
+
+两版 `MISSIONS CLAN STATION. Nuke` 使用相同数据 ID `0x9EC3F5AA` 和五个 LocID，TypeID 从 7.1.1 的 `132` 变为 8.0 的 `147`。比对 LocID 时分别读取旧行 `+40` 与 8.0 行 `+24`。旧版只用于确认文字和编号沿革，当前配发及注册结论以 8.0 数据为准。

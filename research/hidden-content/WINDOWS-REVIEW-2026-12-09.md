@@ -21,3 +21,11 @@ Steam 本机 app manifest 记录 build `26926980`，安装状态为 `4`。HellFo
 ## #3 Buzzard 与 #4 Shredder
 
 当前战备表上游结构记录 14 组 167 行，与之前审计使用的 8.0 CSV 行数一致。仓库的独立 CSV 导出只有 153 行，属于旧版本，不能用其缺项作 8.0 注册证据。上游英文字符串复核确认 LocID `1559561860` 为 Shredder Missile Strike，`3081508762` 为其全大写版本。当前资料仍缺 Shredder 的独立 TypeID 与资源注册证据，也缺 Buzzard 原生许可证与配装注册的对应关系。 [战备表结构](https://github.com/deepseekv41flash/hd2-datamined/blob/master/docs/tables/UNRELEASED-STRATAGEMS-26088801.md) · [英文字符串库](https://github.com/deepseekv41flash/hd2-datamined/blob/master/exports/locid-strings-us-full.json)
+
+## PR #1 与 PR #6 本地合并验收
+
+用研究分支 `6c76929` 和手动词条分支 `ae41bb4` 建立独立工作副本。两支草稿自动合并；用合并版构建的本机 Rust core 通过 Flutter IPC、保存、导出和重新导入。Flutter 41 项、Rust 24 项、项目 Python 65 项及研究 Python 21 项通过，Flutter 静态分析通过。
+
+使用 Steam 8.0 WarInfo（801 / layout 730）和独立构造的 Status 重放同一目标 TRANDOR（#100）。地形方案应用 `3515299681 → 2994862260`，反向应用后 WarInfo 与原快照相同。手工词条方案导出与重新导入均保留 `1373`、`90001` 和 `90002`。离线目录包含实验定义 `90001` 时，CPV 写入 `1373` 与 `90001`，保留原词条 `1386`，把目录外的 `90002` 记录到不可用诊断。这次回放覆盖两个方案的保存和应用，客户端实际效果与地貌仍待实机验收。
+
+CP950 Windows 环境首次构建遇到 `C4819`，因 `/WX` 视为错误。修正仅对 Windows MSVC runner 的 C++ 源码启用 `/utf-8`，使本地化窗口标题使用正确编码。用默认构建命令重跑合并版，Windows Release 成功。
