@@ -52,7 +52,8 @@ def main():
         assert core.call('inventory_preview') == armory
         assert core.call('inventory_preview', {**armory, 'remove': [2112173638]}) == armory
         assert 'remove' not in json.loads(armory_path.read_text('utf8'))
-        core.call('save_target',{'target':{'planet':64,'effects':[1346,1431],'force_open':True}})
+        effect_ids = [1346, 1431, 987654]
+        core.call('save_target', {'target': {'planet': 64, 'effects': effect_ids, 'force_open': True}})
         saved=(profile/'war-targets.json').read_bytes()
         core.call('save_target',{'target':{'planet':-1,'effects':[]}},error=True)
         assert (profile/'war-targets.json').read_bytes()==saved
@@ -65,7 +66,9 @@ def main():
         assert json.loads(exported)['client']['language']=='en'
 
         core.call('remove_target',{'planet':64})
-        assert core.call('import',{'path':str(profile/'export.json')})[0]['effects']==[1346,1431]
+        assert core.call('restore_backup')[0]['effects'] == effect_ids
+        core.call('remove_target', {'planet': 64})
+        assert core.call('import', {'path': str(profile/'export.json')})[0]['effects'] == effect_ids
         launch=core.call('steam_options');assert launch.endswith('" %command%')
         # A normal inactive bridge must preserve the original argument quoting.
         script=profile/'capture_args.py';captured=profile/'arguments.json'
@@ -76,7 +79,7 @@ def main():
         assert json.loads(captured.read_text('utf8'))==values
         assert not (profile/'war-proxy/steam-proxy.ini').exists()
         core.close();core=Core()
-        reloaded=core.call('bootstrap');assert reloaded['settings']['diagnostics'] is True;assert reloaded['settings']['language']=='en';assert reloaded['targets'][0]['effects']==[1346,1431];assert not reloaded['state']['active']
+        reloaded=core.call('bootstrap');assert reloaded['settings']['diagnostics'] is True;assert reloaded['settings']['language']=='en';assert reloaded['targets'][0]['effects']==effect_ids;assert not reloaded['state']['active']
         assert reloaded['settings']['material'] == 'solid'
         assert reloaded['targets'][0]['force_open'] is True
         assert reloaded['catalog']['planets'] == planets

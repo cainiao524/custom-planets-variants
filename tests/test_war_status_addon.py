@@ -395,6 +395,35 @@ class TestWarStatusAddon(unittest.TestCase):
             addon.rewrite_status(BASE, PLAN, {1373})
         self.assertEqual(BASE["planetActiveEffects"], [])
 
+    def test_manual_effect_uses_the_current_catalog_without_losing_the_plan(self):
+        candidate = 987654
+        instance = self.ready()
+        instance.plan = {"targets": [{"planet": 182, "effects": [1373, candidate]}]}
+        original = dict(BASE, planetActiveEffects=[{"index": 182, "galacticEffectId": 1386}])
+        status_path = "/api/WarSeason/801/Status"
+        catalog_path = "/api/WarSeason/GalacticWarEffects"
+        reports = {}
+        instance.snapshot = reports.__setitem__
+
+        absent = flow(status_path, original)
+        instance.process_response(absent)
+        self.assertEqual([r["galacticEffectId"] for r in json.loads(absent.response.content)["planetActiveEffects"]],
+                         [1386, 1373])
+        self.assertEqual(reports["campaign-diagnostics.json"]["unavailable_effects"], {182: [candidate]})
+        self.assertEqual(instance.plan["targets"][0]["effects"], [1373, candidate])
+
+        definition = {"id": candidate, "effectType": 71, "nameHash": 123, "descriptionGamePlayShortHash": 456}
+        catalog = flow(catalog_path, {"galacticEffects": [{"id": 1373}, definition]})
+        original_catalog = catalog.response.content
+        instance.process_response(catalog)
+        self.assertEqual(catalog.response.content, original_catalog)
+        self.assertEqual(reports["catalog.json"]["effects"][-1], definition)
+        available = flow(status_path, original)
+        instance.process_response(available)
+        self.assertEqual([r["galacticEffectId"] for r in json.loads(available.response.content)["planetActiveEffects"]],
+                         [1386, 1373, candidate])
+        self.assertEqual(reports["campaign-diagnostics.json"]["unavailable_effects"], {})
+
     def test_bad_schema(self):
         for document in ({}, [], dict(BASE, planetActiveEffects=[{}]), dict(BASE, planetStatus=[])):
             with self.assertRaises(ValueError):

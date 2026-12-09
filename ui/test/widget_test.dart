@@ -326,6 +326,99 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+  testWidgets('planet plans save and remove effects entered directly by ID', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 850);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final core = FakeCore();
+    await tester.pumpWidget(
+      CpvApp(core: core, initial: core.initial, nativeWindow: false),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('添加星球'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('生化斯坦'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '燃烧');
+    await tester.pumpAndSettle();
+    final manualField = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextField),
+    );
+
+    await tester.tap(find.text('按 ID 添加'));
+    await tester.pumpAndSettle();
+    for (final input in ['0', '0x20', '2147483648']) {
+      await tester.enterText(manualField, input);
+      await tester.tap(find.text('添加'));
+      await tester.pumpAndSettle();
+      expect(find.text('请输入 1 至 2,147,483,647 的整数 ID。'), findsOneWidget);
+    }
+    await tester.enterText(manualField, '#1431');
+    await tester.tap(find.text('添加'));
+    await tester.pumpAndSettle();
+    expect(find.text('强酸变种'), findsOneWidget);
+
+    await tester.tap(find.text('按 ID 添加'));
+    await tester.pumpAndSettle();
+    await tester.enterText(manualField, '1431');
+    await tester.tap(find.text('添加'));
+    await tester.pumpAndSettle();
+    expect(find.text('已选择效果 #1431。'), findsOneWidget);
+    await tester.enterText(manualField, '987654');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('未收录效果 #987654'), findsOneWidget);
+
+    await tester.tap(find.text('保存方案'));
+    await tester.pumpAndSettle();
+    expect(core.targets.single['effects'], [1431, 987654]);
+
+    await tester.tap(find.text('编辑'));
+    await tester.pumpAndSettle();
+    final unlisted = find.widgetWithText(ListTile, '未收录效果 #987654');
+    final checkbox = find.descendant(
+      of: unlisted,
+      matching: find.byType(Checkbox),
+    );
+    expect(tester.widget<Checkbox>(checkbox).value, isTrue);
+    await tester.tap(checkbox);
+    await tester.pumpAndSettle();
+    expect(unlisted, findsNothing);
+    await tester.tap(find.text('保存方案'));
+    await tester.pumpAndSettle();
+    expect(core.targets.single['effects'], [1431]);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+  testWidgets('direct effect ID entry shares the planet selection limit', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PlanetEditor(
+            target: {
+              'planet': 1,
+              'effects': List<int>.generate(32, (i) => i + 1),
+            },
+            effects: const [],
+            planets: const [],
+            en: true,
+          ),
+        ),
+      ),
+    );
+    final addById = find.widgetWithText(OutlinedButton, 'Add by ID');
+    expect(tester.widget<OutlinedButton>(addById).onPressed, isNull);
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pumpAndSettle();
+    expect(tester.widget<OutlinedButton>(addById).onPressed, isNotNull);
+    await tester.pumpWidget(const SizedBox());
+  });
   testWidgets('temporary stratagem warning allows saving multiple entries', (
     tester,
   ) async {

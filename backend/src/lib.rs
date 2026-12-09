@@ -352,6 +352,22 @@ mod tests {
         );
     }
     #[test]
+    fn manual_effect_ids_survive_import_and_validation() {
+        let imported = import_document(json!({
+            "schema": 2,
+            "targets": [{"planet": 182, "effects": [1431, 987654, i32::MAX, 987654]}],
+        }))
+        .unwrap();
+        assert_eq!(imported[0]["effects"], json!([1431, 987654, i32::MAX]));
+        let exported = json!({"schema": 2, "targets": imported});
+        assert_eq!(import_document(exported.clone()).unwrap(), exported["targets"]);
+        for invalid in [0, i64::from(i32::MAX) + 1] {
+            assert!(validate_targets(&json!([{"planet": 182, "effects": [1431, invalid]}])).is_err());
+        }
+        let too_many: Vec<_> = (1..=33).collect();
+        assert!(validate_targets(&json!([{"planet": 182, "effects": too_many}])).is_err());
+    }
+    #[test]
     fn complete_catalog() {
         let v: Value = serde_json::from_str(CATALOG).unwrap();
         assert_eq!(v["effects"].as_array().unwrap().len(), 317);
