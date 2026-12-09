@@ -4,7 +4,8 @@ $buildTemp = Join-Path $PSScriptRoot '..\build\rust-tmp'
 New-Item -ItemType Directory -Path $buildTemp -Force | Out-Null
 $env:TEMP = (Resolve-Path $buildTemp).Path
 $env:TMP = $env:TEMP
-$vs = & 'C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe' -latest -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+$vs = & 'C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe' -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+if (!$vs) { throw 'Visual Studio C++ build tools not installed' }
 $compiler = Get-ChildItem -LiteralPath "$vs\VC\Tools\MSVC" -Directory | Sort-Object Name -Descending | Select-Object -First 1
 $sdk = Get-ChildItem -LiteralPath 'C:\Program Files (x86)\Windows Kits\10\Lib' -Directory | Sort-Object Name -Descending | Select-Object -First 1
 if (!$compiler -or !$sdk) { throw 'MSVC compiler or Windows SDK not installed' }

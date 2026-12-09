@@ -14,12 +14,25 @@ p.add_argument('--solid-payload',type=Path,help='Write an XZ launcher payload co
 p.add_argument('--launcher-only',action='store_true',help='Prepare the launcher payload without generating distribution ZIP files')
 p.add_argument('--flutter-build',type=Path,default=ROOT/'ui/build/windows/x64/runner/Release')
 p.add_argument('--rust-build',type=Path,default=ROOT/'backend/target/release')
+p.add_argument('--crt-runtime',type=Path,help='Directory containing the official Microsoft x64 CRT redistributable DLLs')
 a=p.parse_args()
 if a.launcher_only and not a.solid_payload:
     p.error('--launcher-only requires --solid-payload')
 verify_icons(a.flutter_build)
 if not (a.flutter_build/'url_launcher_windows_plugin.dll').is_file():
     p.error('Windows browser launcher plugin is missing from the Flutter build')
+
+# Redistributable CRT files: no installer or development SDK in the package.
+crt_names = ['msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll']
+if a.crt_runtime:
+    crt_runtime = a.crt_runtime
+    missing = [name for name in crt_names if not (crt_runtime / name).is_file()]
+    if missing:
+        p.error('Missing Microsoft x64 CRT files: ' + ', '.join(missing))
+else:
+    redists = sorted(Path('C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Redist/MSVC').glob('*/x64/Microsoft.VC143.CRT'))
+    crt_runtime = redists[-1] if redists else None
+
 out=a.output.resolve();release=out/('CPV_'+version)
 if release.exists():p.error('Use a fresh package output directory')
 release.mkdir(parents=True)
@@ -32,12 +45,10 @@ for name in ['cpv-core.exe','cpv-steam-bridge.exe']:shutil.copy2(a.rust_build/na
 (release/'proxy').mkdir()
 shutil.copy2(ROOT/'proxy/war_status_addon.py',release/'proxy/war_status_addon.py')
 
-# Redistributable CRT files: no installer or development SDK in the package.
-redists=list(Path('C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Redist/MSVC').glob('*/x64/Microsoft.VC143.CRT'))
-if redists:
-    for name in ['msvcp140.dll','vcruntime140.dll','vcruntime140_1.dll']:
-        file=sorted(redists)[-1]/name
-        if file.exists():shutil.copy2(file,release/name)
+if crt_runtime:
+    for name in crt_names:
+        if (crt_runtime / name).is_file():
+            shutil.copy2(crt_runtime / name, release / name)
 
 metadata = json.loads((a.proxy_runtime / 'runtime.json').read_text('utf8'))
 assert metadata['core'] == 'mitmproxy' and metadata['version'] == '12.3.1'
