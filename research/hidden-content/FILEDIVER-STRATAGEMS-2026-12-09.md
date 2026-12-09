@@ -66,17 +66,17 @@ FileDiver 修订 `44ff783c26b70453b592949a099eedd9f7739699` 内嵌的 `generated
 | --- | --- | --- |
 | `644f8a3b` | `73c70badcb10ea0b` | `passive_armor_postmortem_explosion` |
 | `638b9586` | `bb121a2d5802cd04` | `passive_armor_constitution` |
-| `d4051c83` | `eb73b092c6bf160a` | Wwise 库 ID `2405633414`，文件名待确认 |
-| `6667bdaa` | `a8aee68881828f22` | Wwise 库 ID `2130147697`，名称待确认 |
+| `d4051c83` | `eb73b092c6bf160a` | `passive_armor_holtzman_shield`，Wwise ID `2405633414` |
+| `6667bdaa` | `a8aee68881828f22` | `passive_booster_combatdrugs`，Wwise ID `2130147697` |
 | `904f9ded` | `d86ffc47024214e5` | `passive_booster_hellpod_firebomb` |
 | `d4384ebe` | `dd7b8b0f9fa6a6a3` | `passive_booster_hellpod_smokepods` |
 | `8e28d6fc` | `737565290cf867c1` | `passive_booster_hellpod_stun` |
 
-上表五个名称使用 FileDiver 路径哈希或当前归档名称核对。三个已命名的空降舱音效库的 Wwise ID 可从对应名称复核；以同一读法取得第四个库的 ID。粒子 `89b5505e263b09ed` 和 `c4f07ca5bcbd52fd` 也出现在爆炸设置表，后者可解析为 `illuminate_shield_tripod_break`。七条增量和九个资源哈希在同版战备表的直接命中数均为零。32 位键的触发语义及两个音效库的名称仍待核实。 [FileDiver Wwise 读取](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/stingray/wwise/wwise.go)
+七个库名均可复算归档路径哈希和 Wwise ID。粒子 `89b5505e263b09ed` 与 `c4f07ca5bcbd52fd` 出现在爆炸设置表，后者可解析为 `illuminate_shield_tripod_break`。同版战备表中，七条增量与九个资源哈希的直接命中均为零。 [FileDiver Wwise 读取](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/stingray/wwise/wwise.go)
 
-从 Steam 8.0 的 3,597 个归档读取七个 `wwise_bank` 原始头，解出的版本均为 154。Personal Shield 对应增量 `08d993a66e16c02f` 写入的库 `2405633414` 位于归档 `e555687b0adbadd1`，有 13 个 HIRC Event。第二组未命名的库 `2130147697` 位于归档 `1a9e1e280e0112d8`，有两个 HIRC Event（`1626303972`、`3755055384`）。FileDiver 读取的 504 个 `wwise_dep` 路径均未给出这七个库的文件名。五个已确认名称的 Wwise ID 均可按库名复算。 [FileDiver 音效路径读取](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/hashes/generate/wwise/deps/deps.go) · [Audiokinetic 名称哈希](https://github.com/audiokinetic/WwiseIncludes/blob/master/SDK/include/AK/SoundEngine/Common/AkSoundEngine.h)
+从 Steam 8.0 的 3,597 个归档读取七个 `wwise_bank` 原始头，解出的版本均为 154。Personal Shield 对应增量 `08d993a66e16c02f` 写入的库 `2405633414` 位于归档 `e555687b0adbadd1`，有 13 个 HIRC Event。`packages/generated/deltas/booster_combat_drugs`（`1a9e1e280e0112d8`）的 32 字节资源列表只有音效库 `2130147697` 一个成员。该库有两个 HIRC Event（`1626303972`、`3755055384`），在 `content/audio/project.wwise_metadata` 和 `content/audio/custom.wwise_properties` 均可复核。对照的 `booster_fiery_drop`、`booster_smoke_pods`、`booster_shock_pods` 包也各只列出其对应的音效库。504 个 `wwise_dep` 路径中未提供这七个库名，因此用资源包成员和双哈希确认名称。 [FileDiver 音效路径读取](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/hashes/generate/wwise/deps/deps.go) · [FileDiver 资源包读取](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/stingray/package/package.go) · [Audiokinetic 名称哈希](https://github.com/audiokinetic/WwiseIncludes/blob/master/SDK/include/AK/SoundEngine/Common/AkSoundEngine.h)
 
-对已校验的 56 张 8.0 生成表搜索第二组四个键的 32 位小端值，四个键各只命中独立资源依赖表。`d4051c83` 另有一个被动表命中，对应 Personal Shield。`6667bdaa` 的装备归属与触发条件继续等待可追溯的引用。
+对已校验的 56 张 8.0 生成表搜索第二组四个键的 32 位小端值，四个键各只命中独立资源依赖表。`d4051c83` 另有一个被动表命中，对应 Personal Shield。资源包已经明确两组音效归属，依赖键的运行时触发条件和 Buzzard 的原生配装仍待核实。
 
 ## 8.0 机载弹体与挂点
 
@@ -140,6 +140,8 @@ TypeID 125（Buzzard Pursuit Missile Strike）的弹体 34 中，模型字段为
 从本机 Steam 26926980 读取上游清单的 56 张可读生成表（合计 60,319,170 字节）。逐表校验同版长度和 SHA-256 前缀后，搜索 Shredder 的两个名称 LocID 与描述 LocID 的 32 位小端原值，以及不区分大小写的 ASCII 和 UTF-16LE `shredder`。五种查找均为零命中。独立身份与注册仍需能从任务或配装映射追溯的引用。 [版本清单](https://github.com/deepseekv41flash/hd2-datamined/blob/878c28aa79e93b6c1175e7e0742e6f70ca28dfe1/refs/build.json)
 
 在 2026-12-09 04:38 UTC 取得的 317 条官方 GalacticWarEffects 中，Shredder 的两个名称 LocID、任务说明 LocID 与同包的轨道导弹说明 LocID 均无数值直接匹配。 [官方 GalacticWarEffects](https://api.live.prod.thehelldiversgame.com/api/WarSeason/galacticwareffects)
+
+另用 FileDiver 读取 Steam 8.0 归档中 `level`、`package`、`unit`、`entity`、`prefab`、`lua`、`config`、`network_config`、`hash_lookup`、`wwise_metadata` 和 `wwise_properties` 的 main 数据，覆盖 14,842 个资源、289,184,481 字节。两个 Shredder 名称 LocID、任务说明与两笔相似导弹文本 LocID 均无 32 位小端命中。ASCII 和 UTF-16LE 的 `shredder` 及 `tactical micro-nuclear tracking` 也无命中。作对照的 ICBM 火箭模型哈希和 Solo Silo 配装包哈希分别有 73 和 9 个命中，ICBM 模型可追到 `gen_prime_launch_icbm_05` 等任务 stamp 的资源包。Shredder 的文本到实际配装仍需要独立映射证据。 [FileDiver 归档格式](https://github.com/xypwn/filediver/wiki/01-Basics-of-Helldivers-2%27s-game-files)
 
 ## Shredder 相似名称与资源
 
