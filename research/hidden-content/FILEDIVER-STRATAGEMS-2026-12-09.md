@@ -115,3 +115,18 @@ TypeID 125（Buzzard Pursuit Missile Strike）的弹体 34 中，模型字段为
 作为导弹名称对照，TypeID `125`（`BOMBER. CARPET (WASP)`）的名称 LocID `1753118391`、`3454572581` 和描述 LocID `1753524252` 均在同版美英及英英包命中，名称为 Buzzard Pursuit Missile Strike。该定义使用自己的本地化记录。
 
 从本机 Steam 26926980 读取上游清单的 56 张可读生成表（合计 60,319,170 字节）。逐表校验同版长度和 SHA-256 前缀后，搜索 Shredder 的两个名称 LocID 与描述 LocID 的 32 位小端原值，以及不区分大小写的 ASCII 和 UTF-16LE `shredder`。五种查找均为零命中。独立身份与注册仍需能从任务或配装映射追溯的引用。 [版本清单](https://github.com/deepseekv41flash/hd2-datamined/blob/878c28aa79e93b6c1175e7e0742e6f70ca28dfe1/refs/build.json)
+
+## Shredder 相似名称与资源
+
+与 Shredder 相同的美英、英英字符串包还含一条轨道发射核导弹的说明（LocID `2904636966`）。另一对语言包含 `TACTICAL NUCLEAR STRIKE` 标题（`1247830276`）。两者的 32 位原值在同版 56 张表均为零命中，可作为本地化线索保留。一代的 Shredder 也使用 TMNT 名称，记录于此供对照。 [一代 Shredder 条目](https://helldivers.wiki.gg/wiki/Helldivers_1%3AShredder_Missile_Strike)
+
+任务字符串包的 `Nuclear Missile` 标题（`4280970126`）在同版生成实体表正好有两处命中。FileDiver 从 56 字节的 `EncyclopediaEntryComponent` 读出两笔 `LocName`。再按相同实体键查询 `UnitComponent`，两个模型都能在同版 Steam 归档找到。
+
+| 实体键 | 模型哈希 | 8.0 归档模型 |
+| --- | --- | --- |
+| `42786dc1dd1eacad` | `42786dc1dd1eacad` | `content/objectives/obj_common/icbm_silo/icbm_rocket.unit` |
+| `7839be4ede24b92d` | `2be38fe39fcd117c` | `content/env_super_earth/tutorial/cryo_rocket/cryo_rocket_horde.unit` |
+
+这两笔百科记录的描述字段均为零，生成实体表也未给这两个键配装包。同包的核导弹说明 LocID `3334983283` 在 56 张表直接命中数为零。 [FileDiver 百科字段](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/datalibrary/encyclopedia_entry_component.go) · [FileDiver 模型字段](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/datalibrary/unit_component.go)
+
+再用两项具名导弹装备验证配装关联。`mini_missile_silo` 的包哈希 `2947afe42093062f` 同时命中实体 `de18775fa447a9bf` 的配装组件及 TypeID `98`（Solo Silo）战备行 `+152`。`laser_guided_missile_launcher` 的包哈希 `c0052e5b38e18c33` 命中实体 `5990123d142b16cb`，其百科名称 LocID `2008789512` 与 TypeID `6`（Commando）的名称字段一致。两项的说明都有内容相同、使用不同 LocID 的另一份本地化文本。Shredder 的任务配发身份、TypeID 和配装注册仍待确认。
