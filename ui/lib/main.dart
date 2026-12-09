@@ -25,6 +25,7 @@ import 'planet_catalog.dart';
 import 'version.dart';
 import 'wallpaper_library.dart';
 import 'theme_preferences.dart';
+import 'terrain_preview.dart';
 
 typedef Json = Map<String, dynamic>;
 int stablePlanColumns(double width, int? previous) {
@@ -1874,6 +1875,14 @@ class _CpvAppState extends State<CpvApp>
           'Your planets, operations and effects — in one place.',
         ),
         [
+          OutlinedButton(
+            onPressed: () => showDialog<void>(
+              context: navigator.currentState!.overlay!.context,
+              builder: (_) =>
+                  TerrainPreviewDialog(english: en, planetName: planetName),
+            ),
+            child: Text(t('地形预览', 'Terrain preview')),
+          ),
           OutlinedButton.icon(
             onPressed: working ? null : importPlans,
             icon: const Icon(Icons.file_download_outlined, size: 18),

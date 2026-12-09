@@ -44,6 +44,8 @@ python research/hidden-content/terrain_catalog.py <planet_data> --warinfo <WarIn
 
 上面的哈希为合成示例。实测数据须取自同版目录与本地 WarInfo。游戏内的名称、天气、地貌和恢复仍需隔离验收。
 
+CPV 的「星球方案 → 地形预览」可分开导入完整目录 JSON 和本地 WarInfo，分别选择入口星球、地形来源。用首条目录生成命令输出完整 JSON，导入时需要 438 条地形记录。可搜索名称、内部名、地区和哈希，也可筛选快照中未出现的地形。「保留原地形」清除选择。「导出离线方案」生成上述 `--rehearse` 可读的 JSON。
+
 ## 隐藏战备
 BOMBER TypeID：20/46/79/109/115/125/140/155/156。名称依据本地化库，未命中的英文名保持空值。TypeID、实体哈希、许可证 MixID、配装注册是不同标识。
 Shredder 名称 LocID：1559561860、3081508762。147（MISSIONS CLAN STATION. Nuke）和 156（BOMBER. NUKE）不是已证实的独立 Shredder。

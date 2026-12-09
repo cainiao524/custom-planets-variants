@@ -266,6 +266,24 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+  testWidgets('planet plans open the offline terrain preview', (tester) async {
+    final core = FakeCore();
+    await tester.pumpWidget(
+      CpvApp(core: core, initial: core.initial, nativeWindow: false),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('地形预览'));
+    await tester.pumpAndSettle();
+    expect(find.text('离线地形预览'), findsOneWidget);
+    expect(find.text('打开地形目录'), findsOneWidget);
+    expect(find.text('打开 WarInfo 快照'), findsOneWidget);
+    await tester.tap(find.text('关闭'));
+    await tester.pumpAndSettle();
+    expect(core.targets, isEmpty);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('hidden stratagems can be searched without changing inventory', (
     tester,
   ) async {
