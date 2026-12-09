@@ -18,6 +18,8 @@ python -m unittest discover -s research/hidden-content -v
 审计结果见 audit-26926980.json。64 位实体哈希保留为十进制字符串，避免 JS 精度丢失。未知许可证与地形哈希保留 null。脚本按本次已知 build 编写，输入来源和版本需人工核对。
 
 ## 隐藏地形
+FileDiver 已从 Steam 8.0 归档读取针叶林共享资源、远景关卡和环境光照。分区表的版本指纹也已匹配，星球表仍需同版可读输入。见 [FileDiver 地形复核](FILEDIVER-TERRAIN-2026-12-09.md)。
+
 旧版数据表候选：WORTHY I、PINE TAR、SUPERIORIA LV、AQUILA XXXII、FAMILY-FRIEND、NASCENCE、LYNX LYNX、CIVILITY、PENNYBRIDGE，另有基础模板。PlanetType=15，forest_coniferous_base，region_coniferous。旧版行号不能当作当前游戏索引。
 上游证据：WarInfo planetInfos 的 settingsHash 是内容身份，换地形也可能换名字及固有天气。CPV 当前只读 WarInfo 作分区参考；后续先建立真实来源目录，再做配置、UI 与离线代理 fixture 集成。不要把模拟哈希当成游戏哈希。
 
