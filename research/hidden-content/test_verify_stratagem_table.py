@@ -5,7 +5,7 @@ import unittest
 
 from verify_stratagem_table import (
     HEADER, ROW_SIZE, STRATAGEM_GROUP_TYPE, TABLE_SHA256,
-    _read_rows, summarize, verify_table,
+    _read_rows, compare_progression, summarize, verify_table,
 )
 
 
@@ -20,7 +20,7 @@ def fixture(internal_name, *, name_loc_id=42):
     struct.pack_into('<f', row, 88, 45)
     struct.pack_into('<QI', row, 136, ref_offset, 1)
     struct.pack_into('<I', row, 184, 155)
-    payload = struct.pack('<QQ', 16, 1) + row + encoded_name + struct.pack('<QQ', 2**63, 0)
+    payload = struct.pack('<QQ', 16, 1) + row + encoded_name + struct.pack('<Q', 2**63)
     return struct.pack('<I', 1) + HEADER.pack(b'LDLD', 1, STRATAGEM_GROUP_TYPE, len(payload), 1, 0) + payload
 
 
@@ -37,6 +37,23 @@ class ReadableStratagemTests(unittest.TestCase):
         by_name = list(_read_rows(fixture('SHREDDER MISSILE STRIKE'), 1))
         by_locid = list(_read_rows(fixture('HIDDEN', name_loc_id=3081508762), 1))
         self.assertEqual(summarize(by_name + by_locid)['shredder']['directMatches'], by_name + by_locid)
+
+    def test_progression_comparison_keeps_distinct_matches_from_older_catalog(self):
+        rows = list(_read_rows(fixture('BOMBER. CARPET (NAPALM)'), 1))
+        item_id = 0x324A1CE2
+        item = {'itemId': item_id, 'mixId': 128, 'progressionCategory': 10}
+        catalog = {'build': '25480438', 'items': [
+            item, dict(item, mixId=64), dict(item, mixId=256, progressionCategory=1),
+        ]}
+        report = compare_progression(rows, catalog)
+        self.assertEqual(report['catalogBuild'], 25480438)
+        self.assertFalse(report['sameBuild'])
+        self.assertEqual(report['category10Rows'], 2)
+        self.assertEqual(report['matchedDefinitions'], 1)
+        self.assertEqual(report['matches'][0]['itemId'], item_id)
+        self.assertEqual(report['matches'][0]['mixIds'], [64, 128])
+        with self.assertRaisesRegex(ValueError, 'invalid progression item'):
+            compare_progression(rows, {'items': [dict(item, mixId=True)]})
 
     def test_rejects_unverified_input_and_corrupt_pointers(self):
         data = bytearray(fixture('BOMBER. CARPET (NAPALM)'))

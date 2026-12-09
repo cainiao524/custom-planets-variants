@@ -54,7 +54,7 @@ def _read_rows(data, group_count):
             if name.startswith('BOMBER.'):
                 ref_offset, ref_count = struct.unpack_from('<QI', data, row + 136)
                 if ref_count:
-                    if ref_count != 1 or not rows_end <= ref_offset <= size - 16:
+                    if ref_count != 1 or not rows_end <= ref_offset <= size - 8:
                         raise ValueError('unexpected BOMBER entity reference')
                     hashes.append(str(struct.unpack_from('<Q', data, base + ref_offset)[0]))
             yield {
@@ -94,21 +94,71 @@ def summarize(rows):
     }
 
 
-def verify_table(data):
+def compare_progression(rows, catalog):
+    """Join data IDs to category-10 item IDs and retain every distinct mix ID."""
+    if not isinstance(catalog, dict) or not isinstance(catalog.get('items'), list):
+        raise ValueError('progression catalog must contain an items array')
+    build = catalog.get('build')
+    if isinstance(build, str) and build.isascii() and build.isdecimal():
+        build = int(build)
+    if build is not None and (type(build) is not int or build <= 0):
+        raise ValueError('invalid progression catalog build')
+    by_item = {}
+    category_count = 0
+    for item in catalog['items']:
+        if not isinstance(item, dict):
+            raise ValueError('progression catalog item must be an object')
+        if item.get('progressionCategory') != 10:
+            continue
+        item_id, mix_id = item.get('itemId'), item.get('mixId')
+        if any(type(value) is not int or not 0 < value < 2**32 for value in (item_id, mix_id)):
+            raise ValueError('invalid progression item or mix ID')
+        by_item.setdefault(item_id, set()).add(mix_id)
+        category_count += 1
+
+    matches = []
+    for row in sorted(rows, key=lambda row: row['typeId']):
+        item_id = int(row['dataIdHex'], 16)
+        if item_id in by_item:
+            matches.append({
+                'typeId': row['typeId'],
+                'internalName': row['internalName'],
+                'itemId': item_id,
+                'mixIds': sorted(by_item[item_id]),
+            })
+    return {
+        'catalogBuild': build,
+        'sameBuild': build == BUILD,
+        'category10Rows': category_count,
+        'matchedDefinitions': len(matches),
+        'matches': matches,
+    }
+
+
+def verify_table(data, progression_catalog=None):
     if hashlib.sha256(data).hexdigest() != TABLE_SHA256:
         raise ValueError(f'stratagem table SHA-256 does not match build {BUILD}')
     rows = list(_read_rows(data, GROUP_COUNT))
     if len(rows) != ROW_COUNT or {r['typeId'] for r in rows} != set(range(1, ROW_COUNT + 1)):
         raise ValueError('unexpected or duplicate stratagem type IDs')
-    return {'build': BUILD, 'tableSha256': TABLE_SHA256, **summarize(rows)}
+    report = {'build': BUILD, 'tableSha256': TABLE_SHA256, **summarize(rows)}
+    if progression_catalog is not None:
+        report['progressionComparison'] = compare_progression(rows, progression_catalog)
+    return report
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('table', type=Path)
+    parser.add_argument('--progression-catalog', type=Path,
+                        help='optional local item-catalog.json with build metadata')
     args = parser.parse_args()
     try:
-        report = verify_table(args.table.read_bytes())
+        catalog = (json.loads(args.progression_catalog.read_text(encoding='utf-8-sig'))
+                   if args.progression_catalog else None)
+        if args.progression_catalog and catalog is None:
+            raise ValueError('progression catalog must contain an items array')
+        report = verify_table(args.table.read_bytes(), catalog)
     except (OSError, ValueError) as error:
         parser.exit(2, f'{error}\n')
     print(json.dumps(report, ensure_ascii=False, indent=2))

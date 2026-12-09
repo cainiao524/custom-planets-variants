@@ -53,13 +53,13 @@ BOMBER TypeID：20/46/79/109/115/125/140/155/156。名称依据本地化库，�
 Shredder 名称 LocID：1559561860、3081508762。147（MISSIONS CLAN STATION. Nuke）和 156（BOMBER. NUKE）不是已证实的独立 Shredder。
 下一步需要真正的注册映射及完整资源依赖；无证据不伪造许可证、不宣称解锁。
 
-已从上游 [26926980 可读战备表](https://github.com/deepseekv41flash/hd2-datamined/blob/878c28aa79e93b6c1175e7e0742e6f70ca28dfe1/tables/generated_stratagem_settings.dl_bin) 独立复核 14 组、167 条记录。九条 BOMBER 的内部名、名称 LocID、次数和冷却均与既有目录相符。八条攻击各有一个可对照的实体引用，并关联 REARM 155。整表按内部名和 LocID 搜索，未找到 Shredder；147 与 156 的名称 LocID 都能读出且不同。许可、配装、独立实体表及实机仍待验证。
+已从上游 [26926980 可读战备表](https://github.com/deepseekv41flash/hd2-datamined/blob/878c28aa79e93b6c1175e7e0742e6f70ca28dfe1/tables/generated_stratagem_settings.dl_bin) 独立复核 14 组、167 条记录。九条 BOMBER 的内部名、名称 LocID、次数和冷却均与既有目录相符。八条攻击各有一个可对照的实体引用，并关联 REARM 155。整表按内部名和 LocID 搜索，未找到 Shredder；147 与 156 的名称 LocID 都能读出且不同。原生许可、配装与隔离实机结果仍待验证。
 
 ```powershell
 python research/hidden-content/verify_stratagem_table.py <可读战备表>
 ```
 
-输出见 [本版战备复核结果](stratagem-table-26926980.json)。表内 32 位数据 ID 只用于标识该条记录。
+默认输出见 [本版战备复核结果](stratagem-table-26926980.json)。可选 `--progression-catalog <本地 item-catalog.json>` 将 32 位数据 ID 与进度目录的 `itemId` 对照，并报告目录版本和所有匹配的 `mixId`。历史目录只用于对照。
 
 从 Steam build `26926980` 用 FileDiver 读取 265 份 `.strings`。按战备表的名称 LocID 精确匹配，46、79、109、125、155、156 六条同时有英文、简中、繁中文本。简中用作 CPV 显示名，繁中用作搜索别名。156 的 LocID `228043880` 对应 Buzzard Mini-Nuke Strike。20、115、140 的两种名称 LocID 在这三种语言的导出都未命中，保留内部名译名。
 
@@ -72,7 +72,8 @@ Shredder 的两个 LocID 在英文都有文本，简中有空条目，繁中未�
 ## 白天补充
 - [x] 清点当前 Steam build 九张原始 dl_bin，并记录文件指纹。
 - [x] 取得并校验当前 build 的可读星球表，生成新版地形目录。
-- [ ] 取得当前 build 可读实体表、原生物品注册及相关资源依赖。
+- [x] 取得当前 build 可读实体表并核对八条攻击的资源包。
+- [ ] 取得同版原生物品注册及独立资源依赖表。
 - [ ] 补真实、已去敏的 WarInfo 与合法可访问的物品目录资料；勿上传认证头、账号信息、证书私钥。
 - [ ] 建立当前 build 哈希与许可证索引，拒绝未知或歧义值。
 - [ ] 完成 CPV 环境 UI/配置及模拟响应测试；再在隔离游戏环境检验针叶林局内地貌、天气、名字、阵营和恢复。
