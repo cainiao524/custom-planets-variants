@@ -21,6 +21,16 @@ python -m unittest discover -s research/hidden-content -v
 旧版数据表候选：WORTHY I、PINE TAR、SUPERIORIA LV、AQUILA XXXII、FAMILY-FRIEND、NASCENCE、LYNX LYNX、CIVILITY、PENNYBRIDGE，另有基础模板。PlanetType=15，forest_coniferous_base，region_coniferous。旧版行号不能当作当前游戏索引。
 上游证据：WarInfo planetInfos 的 settingsHash 是内容身份，换地形也可能换名字及固有天气。CPV 当前只读 WarInfo 作分区参考；后续先建立真实来源目录，再做配置、UI 与离线代理 fixture 集成。不要把模拟哈希当成游戏哈希。
 
+可读表拿到后可直接生成目录、查找针叶林，并对本地 WarInfo 查看原哈希和所选来源的哈希。输入要求为 build `26926980` 的 373044 字节可读表，工具校验上游结构目录记录的 SHA-256 前缀。LocID 文件和 WarInfo 均为可选。提供 WarInfo 时，索引由其哈希关联，表行号仅用于定位原始数据。筛选结果中的「不在快照」仅表示该快照没有该哈希。
+
+```powershell
+python research/hidden-content/terrain_catalog.py <planet_data> --locids <names.json>
+python research/hidden-content/terrain_catalog.py <planet_data> --planet-type 15 --query coniferous
+python research/hidden-content/terrain_catalog.py <planet_data> --warinfo <WarInfo.json> --preview <目标索引> <来源哈希>
+```
+
+生成器和预览仅输出 JSON。当前版本的一组 438 列、632 字节行大小及 3504 字节表尾已与上游结构目录交叉核对。合成测试覆盖指纹拒绝、来源唯一性、搜索、快照索引及保留原始输入。尚需用 26926980 可读星球表生成正式目录。 [26926980 结构目录](https://github.com/deepseekv41flash/hd2-datamined/blob/master/exports/tables-map-26926980.json)
+
 ## 隐藏战备
 BOMBER TypeID：20/46/79/109/115/125/140/155/156。名称依据本地化库，未命中的英文名保持空值。TypeID、实体哈希、许可证 MixID、配装注册是不同标识。
 Shredder 名称 LocID：1559561860、3081508762。147（MISSIONS CLAN STATION. Nuke）和 156（BOMBER. NUKE）不是已证实的独立 Shredder。
