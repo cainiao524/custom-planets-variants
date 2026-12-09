@@ -1218,7 +1218,10 @@ class _CpvAppState extends State<CpvApp>
     if (result != null) {
       if (mounted) {
         note(
-          t('方案已保存；游戏刷新战况后应用', 'Saved; applies when the game refreshes status'),
+          t(
+            '方案已保存，等待下次战况刷新',
+            'Plan saved. Waiting for the next war status refresh.',
+          ),
         );
       }
     }
@@ -4391,8 +4394,8 @@ class _EffectLibraryState extends State<EffectLibrary> {
               children: [
                 Text(
                   en
-                      ? 'You can save an unlisted ID. It only applies when it appears in the current war catalog.'
-                      : '未收录的 ID 可以保存。当前战况目录包含该 ID 时才会生效。',
+                      ? 'You can save an unlisted ID. CPV only adds IDs from the current war catalog to war status. In-game availability depends on the game.'
+                      : '可以保存未收录的 ID。CPV 只会将当前目录中的 ID 写入战况，局内效果由游戏决定。',
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -4450,9 +4453,9 @@ class _EffectLibraryState extends State<EffectLibrary> {
             'englishName': 'Unlisted effect #$id',
             'groupKey': 'unknown',
             'experimental': true,
-            'description': '保存方案后将保留此 ID。仅当本次会话的战况目录包含该 ID 时才会尝试应用。',
+            'description': '保存方案后将保留此 ID。当前会话的目录包含该 ID 时，CPV 才会将它写入战况。',
             'englishDescription':
-                'Save the plan to keep this ID. CPV will only try to apply it when it appears in the current session’s war catalog.',
+                'Save the plan to keep this ID. CPV can add it to war status once it appears in the current catalog.',
           },
     ];
     final rows = allEffects

@@ -394,6 +394,57 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
+  testWidgets('open planet editor reflects a refreshed effect catalog', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 850);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final core = FakeCore()
+      ..targets = [
+        {
+          'planet': 64,
+          'effects': [1431, 90001],
+        },
+      ];
+    await tester.pumpWidget(
+      CpvApp(core: core, initial: core.initial, nativeWindow: false),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('编辑'));
+    await tester.pumpAndSettle();
+    expect(find.text('未收录效果 #90001'), findsOneWidget);
+
+    core.catalog['effects'] = [
+      ...(core.catalog['effects'] as List),
+      {
+        'id': 90001,
+        'name': '未确认效果 #90001',
+        'englishName': 'Unresolved effect #90001',
+        'groupKey': 'stratagems',
+        'effectType': 32,
+        'experimental': true,
+      },
+    ];
+    core.state['catalogUpdated'] = 1;
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('未收录效果 #90001'), findsNothing);
+    final registered = find.widgetWithText(ListTile, '未确认效果 #90001');
+    expect(registered, findsOneWidget);
+    final checkbox = find.descendant(
+      of: registered,
+      matching: find.byType(Checkbox),
+    );
+    expect(tester.widget<Checkbox>(checkbox).value, isTrue);
+
+    await tester.tap(find.text('保存方案'));
+    await tester.pumpAndSettle();
+    expect(core.targets.single['effects'], [1431, 90001]);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('direct effect ID entry shares the planet selection limit', (
     tester,
   ) async {
