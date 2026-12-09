@@ -50,6 +50,8 @@ void main() {
         home: TerrainPreviewDialog(
           english: true,
           planetName: (i) => i == 100 ? 'Entry' : 'Second',
+          catalogIdentitySha256:
+              '175556ae95276d13943da94222faac1b08100017a305d599e2379de86b67887a',
           pickJson: () async => input,
           exportPlan: (plan) async {
             saved = plan;
@@ -123,6 +125,21 @@ void main() {
     expect(find.text('Choose a complete 8.0 terrain catalog.'), findsOneWidget);
     expect(tester.widget<FilledButton>(export).onPressed, isNull);
     expect(saved, isNull);
+
+    input = {
+      ...catalog,
+      'planets': [
+        {...terrainRows[0], 'settingsHash': 789},
+        {...terrainRows[1], 'settingsHash': 123},
+        ...terrainRows.skip(2),
+      ],
+    };
+    await tester.tap(find.text('Open terrain catalog'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a complete 8.0 terrain catalog.'), findsOneWidget);
+    expect(tester.widget<FilledButton>(export).onPressed, isNull);
+    expect(saved, isNull);
+
     input = catalog;
     await tester.tap(find.text('Open terrain catalog'));
     await tester.pumpAndSettle();
