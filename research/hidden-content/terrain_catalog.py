@@ -11,8 +11,8 @@ from hidden_content_audit import BUILD, terrain_preview
 
 
 TABLE_BYTES = 373044
-# The upstream 26926980 tables-map export publishes a 16-hex-digit prefix.
-TABLE_SHA256_PREFIX = 'aaa219597075d517'
+# FileDiver commit 44ff783c26b70453b592949a099eedd9f7739699.
+TABLE_SHA256 = 'aaa219597075d517bd483bbbf531f306c9539b0d010cf4dfd4b2166449164809'
 PLANET_COUNT = 438
 PLANET_STRIDE = 632
 PLANET_TYPE_ID = 0x08C2B982
@@ -81,7 +81,7 @@ def _decode_planets(data, expected_count, names):
 
 def build_catalog(data, names=None):
     digest = sha256(data).hexdigest()
-    if len(data) != TABLE_BYTES or not digest.startswith(TABLE_SHA256_PREFIX):
+    if len(data) != TABLE_BYTES or digest != TABLE_SHA256:
         raise ValueError(f'expected the decoded planet_data for build {BUILD}')
     if names is not None and not isinstance(names, dict):
         raise ValueError('LocID names must be a JSON object')

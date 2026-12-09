@@ -18,12 +18,12 @@ python -m unittest discover -s research/hidden-content -v
 审计结果见 audit-26926980.json。64 位实体哈希保留为十进制字符串，避免 JS 精度丢失。未知许可证与地形哈希保留 null。脚本按本次已知 build 编写，输入来源和版本需人工核对。
 
 ## 隐藏地形
-FileDiver 已从 Steam 8.0 归档读取针叶林共享资源、远景关卡和环境光照。分区表的版本指纹也已匹配，星球表仍需同版可读输入。见 [FileDiver 地形复核](FILEDIVER-TERRAIN-2026-12-09.md)。
+FileDiver 已核对 Steam 8.0 归档和 26926980 可读星球表。PINE TAR 在表内绑定 `planet_277` 和 `settingsHash=2994862260`。见 [PINE TAR · Steam build 26926980](PINE-TAR-26926980.md)。
 
 旧版数据表候选：WORTHY I、PINE TAR、SUPERIORIA LV、AQUILA XXXII、FAMILY-FRIEND、NASCENCE、LYNX LYNX、CIVILITY、PENNYBRIDGE，另有基础模板。PlanetType=15，forest_coniferous_base，region_coniferous。旧版行号不能当作当前游戏索引。
 上游证据：WarInfo planetInfos 的 settingsHash 是内容身份，换地形也可能换名字及固有天气。CPV 当前只读 WarInfo 作分区参考；后续先建立真实来源目录，再做配置、UI 与离线代理 fixture 集成。不要把模拟哈希当成游戏哈希。
 
-可读表拿到后可直接生成目录、查找针叶林，并对本地 WarInfo 查看原哈希和所选来源的哈希。输入要求为 build `26926980` 的 373044 字节可读表，工具校验上游结构目录记录的 SHA-256 前缀。LocID 文件和 WarInfo 均为可选。提供 WarInfo 时，索引由其哈希关联，表行号仅用于定位原始数据。筛选结果中的「不在快照」仅表示该快照没有该哈希。
+用 FileDiver build `26926980` 的 373044 字节可读表生成目录、查找针叶林，并对本地 WarInfo 查看原哈希和候选哈希。工具校验完整 SHA-256。LocID 文件和 WarInfo 均为可选。提供 WarInfo 时，索引由其哈希关联，表行号仅用于定位原始数据。筛选结果中的「不在快照」仅表示该快照没有该哈希。
 
 ```powershell
 python research/hidden-content/terrain_catalog.py <planet_data> --locids <names.json>
@@ -31,7 +31,7 @@ python research/hidden-content/terrain_catalog.py <planet_data> --planet-type 15
 python research/hidden-content/terrain_catalog.py <planet_data> --warinfo <WarInfo.json> --preview <目标索引> <来源哈希>
 ```
 
-生成器和预览仅输出 JSON。当前版本的一组 438 列、632 字节行大小及 3504 字节表尾已与上游结构目录交叉核对。合成测试覆盖指纹拒绝、来源唯一性、搜索、快照索引及保留原始输入。尚需用 26926980 可读星球表生成正式目录。 [26926980 结构目录](https://github.com/deepseekv41flash/hd2-datamined/blob/master/exports/tables-map-26926980.json)
+生成器和预览仅输出 JSON。真实版本的 438 行、632 字节行大小及 3504 字节表尾已与上游结构目录交叉核对，并已导出完整目录。合成测试覆盖指纹拒绝、来源唯一性、搜索、快照索引及保留原始输入。 [26926980 结构目录](https://github.com/deepseekv41flash/hd2-datamined/blob/master/exports/tables-map-26926980.json)
 
 用 `--rehearse <plan.json>` 对本地 WarInfo 演练地形配置和回滚。配置的 build、warId、layoutVersion 和目标原哈希必须与输入对应。复制快照后按星图索引替换指定哈希，再回滚并比较整份快照的数据。命令输出变更记录和回滚结果。
 
@@ -71,7 +71,8 @@ Steam 8.0 归档已独立验证八条 Buzzard 攻击的音效和资源引用。�
 
 ## 白天补充
 - [x] 清点当前 Steam build 九张原始 dl_bin，并记录文件指纹。
-- [ ] 取得当前 build 的可读星球与实体表、原生物品注册及相关资源依赖。
+- [x] 取得并校验当前 build 的可读星球表，生成新版地形目录。
+- [ ] 取得当前 build 可读实体表、原生物品注册及相关资源依赖。
 - [ ] 补真实、已去敏的 WarInfo 与合法可访问的物品目录资料；勿上传认证头、账号信息、证书私钥。
 - [ ] 建立当前 build 哈希与许可证索引，拒绝未知或歧义值。
 - [ ] 完成 CPV 环境 UI/配置及模拟响应测试；再在隔离游戏环境检验针叶林局内地貌、天气、名字、阵营和恢复。
@@ -87,4 +88,4 @@ Steam 8.0 归档已独立验证八条 Buzzard 攻击的音效和资源引用。�
 - [CPV 代理](../../proxy/war_status_addon.py)
 - [CPV 军械库](../../ui/assets/armory_catalog.json)
 
-截至 2026-12-09，#2、#3、#4 与草稿 PR #1 均开放，待补当前版本的可读数据和隔离实机结果。
+截至 2026-12-09，#2、#3、#4 与草稿 PR #1 均开放，待补剩余原始表、战备注册和隔离实机结果。

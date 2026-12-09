@@ -6,6 +6,8 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
 const _build = 26926980;
+const _planetTableSha256 =
+    'aaa219597075d517bd483bbbf531f306c9539b0d010cf4dfd4b2166449164809';
 const _jsonType = XTypeGroup(label: 'JSON', extensions: ['json']);
 
 Future<Object?> _pickJson() async {
@@ -49,10 +51,7 @@ class _Terrain {
 List<_Terrain> _readCatalog(Object input) {
   if (input is! Map ||
       input['build'] != _build ||
-      input['planetTableSha256'] is! String ||
-      !RegExp(
-        r'^aaa219597075d517[0-9a-f]{48}$',
-      ).hasMatch(input['planetTableSha256'] as String) ||
+      input['planetTableSha256'] != _planetTableSha256 ||
       input['planets'] is! List ||
       (input['planets'] as List).length != 438) {
     throw const FormatException('Invalid 8.0 terrain catalog');

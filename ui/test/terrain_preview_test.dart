@@ -39,7 +39,8 @@ void main() {
     ];
     final catalog = {
       'build': 26926980,
-      'planetTableSha256': 'aaa219597075d517${'1' * 48}',
+      'planetTableSha256':
+          'aaa219597075d517bd483bbbf531f306c9539b0d010cf4dfd4b2166449164809',
       'planets': terrainRows,
     };
     Object? input;
