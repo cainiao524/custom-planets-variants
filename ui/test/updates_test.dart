@@ -37,7 +37,7 @@ void main() {
       expect(first.downloadUri(2).host, 'ghfast.top');
       expect(
         first.downloadUri(1).toString(),
-        contains('127MU/custom-planets-variants/releases/download/v2.0.1/'),
+        contains('cainiao524/custom-planets-variants/releases/download/v2.0.1/'),
       );
     },
   );

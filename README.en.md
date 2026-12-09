@@ -8,6 +8,7 @@ A standalone planet and variant configuration tool for Helldivers 2. Search plan
 ## Features
 
 - **Planet plans:** search names or IDs, add, edit, enable, import and export plans.
+- **Offline terrain preview:** in Planet Plans → Terrain preview, import the 8.0 terrain catalog from the release and a local WarInfo JSON. Choose the entry planet and terrain source, then export an offline plan.
 - **Effect library:** bilingual search, categories, multi-selection and selected-only filtering. Drag the category strip with a mouse, use the wheel or drag its horizontal scrollbar.
 - **Add effects by ID:** enter an ID in a planet plan's Effects tab. Unlisted IDs can be saved and only apply when present in the current war catalog.
 - **Operations:** campaign type, operation count, enemy faction, missing-region initialization and defense settings. City and special-planet campaigns need enough operation slots (default 20).
@@ -15,6 +16,7 @@ A standalone planet and variant configuration tool for Helldivers 2. Search plan
 - **Weather presets:** documented Exostorm effects; experimental candidates are labeled in the interface.
 - **Appearance:** custom image and video backgrounds, Wallpaper Engine video selection, Chinese / English, theme presets, colors, and frosted or solid cards.
 - **Armory:** search and select primary weapons, secondary weapons and throwables, or preview them in bulk. Saved plans apply when the game logs in again and fetches the item catalog and inventory. Missing catalog entries use a template from the same equipment category. Unnamed entries are experimental. Attachment replacements match the original attachment in existing presets. [Catalog data](https://github.com/deepseekv41flash/hd2-datamined/blob/master/docs/tables/WEAPON-CUSTOMIZATION-26251122.md) · [Unlock map](https://github.com/deepseekv41flash/hd2-network-proxy/blob/master/docs/UNLOCK-MAP-2026-11-06.md)
+- **Hidden stratagem reference:** browse the research entries for Buzzard, REARM and Shredder from the Armory.
 - **Connection management:** local certificate generation, explicitly confirmed current-user trust, Steam launch bridge and an optional upstream HTTP proxy.
 - **Diagnostics:** check profile access, application integrity, certificate and proxy state, then export a local JSON report.
 
@@ -74,7 +76,7 @@ Prepare an official-mitmproxy-based Windows Python runtime containing `python.ex
 
 ```powershell
 python tools/package-rust.py --output dist/release --proxy-runtime C:/path/to/mitmproxy-runtime --solid-payload build/cpv-payload.xz --launcher-only
-.\tools\build-rust.ps1 -Payload build/cpv-payload.xz -PayloadManifest dist/release/CPV_2.0.5/manifest.json
+.\tools\build-rust.ps1 -Payload build/cpv-payload.xz -PayloadManifest dist/release/CPV_2.0.6/manifest.json
 ```
 
 The launcher is written to `backend/target/release/cpv-launcher.exe`; copy and rename it to `自定义星球和变种.exe`. Python runtimes and generated binaries are not committed. Packaging verifies runtime hashes and required icon glyphs. If it detects missing glyphs, run `flutter clean` and rebuild.

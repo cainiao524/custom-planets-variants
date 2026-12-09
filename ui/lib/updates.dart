@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'version.dart';
 
-const projectRepository = '127MU/custom-planets-variants';
+const projectRepository = 'cainiao524/custom-planets-variants';
 final projectUri = Uri.https('github.com', '/$projectRepository');
 const updateMirrors = ['https://gh-proxy.com/', 'https://ghfast.top/'];
 /// 版本来自发行包清单；开发环境下为空，请求头退回 `dev`。
