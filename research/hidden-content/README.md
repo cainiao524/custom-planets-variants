@@ -67,7 +67,7 @@ Shredder 的两个 LocID 在英文都有文本，简中有空条目，繁中未�
 
 同版重跑时，用 FileDiver 从 Steam 游戏路径导出 `--types strings --include '*' --text-format json`。Buzzard 主名称分别来自 `0x7c7587b563f10985`（英文）、`0x95ee90e8062250a6`（简中）、`0xc77bd9f384829ca2`（繁中），Shredder 名称记录来自 `0x9524ed24479d06f5`（英文）、`0x6d37a3f038829c3c`（简中）。
 
-Steam 8.0 归档已独立验证八条 Buzzard 攻击的音效和资源引用。见 [FileDiver 战备资源复核](FILEDIVER-STRATAGEMS-2026-12-09.md)。
+八条 Buzzard 攻击已关联至 Steam 8.0 实体表中的资源包，并与归档逐一核实。见 [FileDiver 战备资源复核](FILEDIVER-STRATAGEMS-2026-12-09.md)。
 
 ## 白天补充
 - [x] 清点当前 Steam build 九张原始 dl_bin，并记录文件指纹。

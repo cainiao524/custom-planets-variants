@@ -15,6 +15,29 @@
 
 四个归档共用 `wasp_cluster` 音效，所以资源名不能单独用来识别战备。所有八行在战备表中都引用 REARM 155。归档检查证明资源存在，仍缺原生许可证、配装和实机调用证据。
 
-按 8 个实体哈希查找独立归档资源没有命中，生成的实体数据表仍需单独核对。FileDiver 的本次名称库覆盖 47.39%，按资源名搜索 Shredder 未命中。
+直接按上述实体键搜索独立归档资源未命中。下节通过生成实体表核实实体与资源包的关联。FileDiver 的本次名称库覆盖 47.39%，按资源名搜索 Shredder 未命中。
 
 复现时用 FileDiver 的 `--archives` 指定上述哈希，并按输出行尾的归档成员关系复核。枚举结果包含其他归档的文件，直接统计总行数会高估。
+
+## 8.0 实体表与资源包
+
+FileDiver 修订 `44ff783c26b70453b592949a099eedd9f7739699` 内嵌的 `generated_entities.dl_bin` 为 48,884,826 字节，SHA-256 为 `a668370512f18561f2dd20dc2d50f4b0d37972251f64a836b73f1b147d03fa97`。长度和指纹前缀与 26926980 清单一致。 [FileDiver 源码](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/datalibrary/loadout_package_component.go) · [版本清单](https://github.com/deepseekv41flash/hd2-datamined/blob/878c28aa79e93b6c1175e7e0742e6f70ca28dfe1/refs/build.json)
+
+| TypeID | 实体键 | GameObjectID | LoadoutPackage |
+| ---: | --- | --- | --- |
+| 20 | `c01bc29b92e204f2` | `503405c4` | `d9e955849d8c500e` |
+| 46 | `96e9e6ec17c750d7` | `db125e48` | `07845048e3f5b64c` |
+| 79 | `575428472b5e37f4` | `df9f610a` | `853468ecb8b2b3bd` |
+| 109 | `39974f898014ebc4` | `583acc47` | `ca0f147128f5889b` |
+| 115 | `cf16a8a87b80ceff` | `1779ab5d` | `106265968562bfab` |
+| 125 | `867e6a333846323c` | `acb9974e` | `20603956c12a6b3f` |
+| 140 | `568631a3df0cad8c` | `40458673` | `7765bd5fa929ac5d` |
+| 156 | `58249e9455fd41fc` | `7089a764` | `a32d541a12c6af80` |
+
+八条战备引用均在 `EntitySettingsHashmap` 中命中，每条均列出 22 个组件索引。FileDiver 将索引 `32` 解析为 `LoadoutPackageComponentData`，将 `326` 解析为 `EagleComponentData`。`ParseLoadoutPackageComponents()` 对八个键解析出的资源包与战备行 `+152` 和 Steam 归档一致。REARM 155 没有战备行实体引用，关联来自八条攻击的重新武装字段。
+
+`LoadoutEntryComponentData` 的 205 个有效货架键未直接引用以上八个实体键，许可证和原生战备配装映射仍待核实。复现时按当前 typelib 读取 `0x4F2CF417` 块的 410 个 16 字节槽，只收集非零键且行索引小于 205 的记录。 [上游表结构](https://github.com/deepseekv41flash/hd2-datamined/blob/878c28aa79e93b6c1175e7e0742e6f70ca28dfe1/tools/loadout_entry.py)
+
+上游 `stratagem_upgrade_settings` 的可读 CSV 只有一条 `AMMO RACK MOUNTED TURRET`。26926980 清单同样记录一组、133 字节，指纹前缀与前一版本相同。目前掌握的是上游 CSV 与清单，原始可读表和独立资源依赖表仍待取得。 [上游升级表](https://github.com/deepseekv41flash/hd2-datamined/blob/878c28aa79e93b6c1175e7e0742e6f70ca28dfe1/refs/exports/stratagem_upgrade_settings.csv)
+
+在这份 `generated_entities.dl_bin` 中搜索两个已知 Shredder LocID 的 32 位小端表示，命中数均为 0。若名称通过其他字段或注册表绑定，还需要额外证据定位其实体。

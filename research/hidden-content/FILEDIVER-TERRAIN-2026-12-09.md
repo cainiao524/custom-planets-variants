@@ -11,7 +11,7 @@
 | 针叶林远景关卡 | `6b530ee69883d7cd` | 1 个 unit 和 32 个嵌入预制体 |
 | 针叶林环境光照实体 | `6c1e90403e9c2cbe` | 可读实体 JSON |
 
-区域包列出的 77 个关卡均从当前 Steam 归档导出，输出文件名及内部哈希与包清单逐项一致。关卡顶层共记录 2,660 个 unit、589 个预制体引用、178 个内嵌预制体、167 个 SpeedTree 和 322 条材质覆盖。历史针叶林分区配置中六个不同的 stamp 关卡哈希全部命中。这确认了资源在 8.0 仍可读取，针叶林在当前星球表中的绑定仍待验证。
+区域包列出的 77 个关卡均从当前 Steam 归档导出，输出文件名及内部哈希与包清单逐项一致。关卡顶层共记录 2,660 个 unit、589 个预制体引用、178 个内嵌预制体、167 个 SpeedTree 和 322 条材质覆盖。历史针叶林分区配置中六个不同的 stamp 关卡哈希全部命中。这确认了资源在 8.0 仍可读取。
 
 ## 数据表版本
 
@@ -25,7 +25,7 @@ FileDiver 的 JSON dumper 使用编译时内嵌的可读表，再从安装目录
 | `zone_data` | 90 个区域项 | 旧版 |
 | `environment_settings` | 17 条环境设置 | 旧版 |
 
-历史表中 PINE TAR 是 `planet_277`，低地与高地均为 `region_coniferous_base`，历史 `settingsHash` 为 `2994862260`。同组还有 WORTHY I、SUPERIORIA LV、AQUILA XXXII、FAMILY-FRIEND、NASCENCE、LYNX LYNX、CIVILITY、PENNYBRIDGE 和一个基础模板。当前 8.0 归档中的资源存在，但 8.0 星球表中的 PINE TAR 绑定和 `settingsHash` 仍须用该版可读表确认。
+历史表中 PINE TAR 是 `planet_277`，低地与高地均为 `region_coniferous_base`，历史 `settingsHash` 为 `2994862260`。同组还有 WORTHY I、SUPERIORIA LV、AQUILA XXXII、FAMILY-FRIEND、NASCENCE、LYNX LYNX、CIVILITY、PENNYBRIDGE 和一个基础模板。当版星球绑定已在 [8.0 PINE TAR 核对记录](PINE-TAR-26926980.md) 中用对应可读表确认。
 
 ## 复现归档读取
 
