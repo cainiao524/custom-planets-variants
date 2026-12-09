@@ -60,7 +60,19 @@ FileDiver 修订 `44ff783c26b70453b592949a099eedd9f7739699` 内嵌的 `generated
 | 1 | `d4384ebe` | `4ca40323370fa18d` | — |
 | 1 | `8e28d6fc` | `264a87d3aed1ecb0` | — |
 
-七个 64 位值均为 FileDiver `ParseEntityDeltas` 可读取的 `ResourceID`，每个增量只修改 `ResourceDependencyComponentData`。七个值均未作为独立归档资源命中，也未直接出现在同版战备定义或实体表。保留三个被动字段的匹配证据，32 位键的触发语义和第二组四个键的所有者仍待核实。 [FileDiver 实体增量解析](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/datalibrary/entity_deltas.go) · [FileDiver 被动结构](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/datalibrary/passive_bonuses.go)
+七个 64 位值均为 FileDiver `ParseEntityDeltas` 可读取的 `ResourceID`，每个增量只修改 `ResourceDependencyComponentData`（组件索引 34）。该组件元素行宽 88 字节，`+0` 为十个 64 位值，`+80` 为独立的 64 位值。两个增量在 `+0` 写入粒子哈希；全部七个增量都在 `+80` 写入音效库哈希。FileDiver 在 Steam 8.0 归档找到九项资源。 [FileDiver 实体增量解析](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/datalibrary/entity_deltas.go)
+
+| 32 位键 | `+80` 音效库哈希 | 资源名或音效库 ID |
+| --- | --- | --- |
+| `644f8a3b` | `73c70badcb10ea0b` | `passive_armor_postmortem_explosion` |
+| `638b9586` | `bb121a2d5802cd04` | `passive_armor_constitution` |
+| `d4051c83` | `eb73b092c6bf160a` | 名称待确认 |
+| `6667bdaa` | `a8aee68881828f22` | Wwise 库 ID `2130147697`，名称待确认 |
+| `904f9ded` | `d86ffc47024214e5` | `passive_booster_hellpod_firebomb` |
+| `d4384ebe` | `dd7b8b0f9fa6a6a3` | `passive_booster_hellpod_smokepods` |
+| `8e28d6fc` | `737565290cf867c1` | `passive_booster_hellpod_stun` |
+
+上表五个名称使用 FileDiver 路径哈希或当前归档名称核对。三个已命名的空降舱音效库的 Wwise ID 可从对应名称复核；以同一读法取得第四个库的 ID。粒子 `89b5505e263b09ed` 和 `c4f07ca5bcbd52fd` 也出现在爆炸设置表，后者可解析为 `illuminate_shield_tripod_break`。七条增量和九个资源哈希在同版战备表的直接命中数均为零。32 位键的触发语义及两个音效库的名称仍待核实。 [FileDiver Wwise 读取](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/stingray/wwise/wwise.go)
 
 ## 8.0 机载弹体与挂点
 
