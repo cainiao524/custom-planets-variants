@@ -57,6 +57,12 @@ python research/hidden-content/verify_stratagem_table.py <可读战备表>
 
 输出见 [本版战备复核结果](stratagem-table-26926980.json)。表内 32 位数据 ID 只用于标识该条记录。
 
+从 Steam build `26926980` 用 FileDiver 读取 265 份 `.strings`。按战备表的名称 LocID 精确匹配，46、79、109、125、155、156 六条同时有英文、简中、繁中文本。简中用作 CPV 显示名，繁中用作搜索别名。156 的 LocID `228043880` 对应 Buzzard Mini-Nuke Strike。20、115、140 的两种名称 LocID 在这三种语言的导出都未命中，保留内部名译名。
+
+Shredder 的两个 LocID 在英文都有文本，简中有空条目，繁中未命中。CPV 将「撕裂者导弹打击」标为社区译名。目前仍只有字符串证据支持 Shredder 的名称。
+
+同版重跑时，用 FileDiver 从 Steam 游戏路径导出 `--types strings --include '*' --text-format json`。Buzzard 主名称分别来自 `0x7c7587b563f10985`（英文）、`0x95ee90e8062250a6`（简中）、`0xc77bd9f384829ca2`（繁中），Shredder 名称记录来自 `0x9524ed24479d06f5`（英文）、`0x6d37a3f038829c3c`（简中）。
+
 ## 白天补充
 - [x] 清点当前 Steam build 九张原始 dl_bin，并记录文件指纹。
 - [ ] 取得当前 build 的可读星球与实体表、原生物品注册及相关资源依赖。

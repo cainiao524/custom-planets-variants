@@ -10,7 +10,7 @@ BUILD = 26926980
 SHREDDER = {1559561860, 3081508762}
 NAMES = {1395237670: 'Buzzard Napalm Barrage', 3252041496: 'Buzzard 200kg Bombing Run',
          3480287648: 'Buzzard Heavy Strafing Run', 3454572581: 'Buzzard Pursuit Missile Strike',
-         3734166189: 'Buzzard Rearm'}
+         3734166189: 'Buzzard Rearm', 228043880: 'Buzzard Mini-Nuke Strike'}
 
 def audit(stratagem_zip, entity_csv):
     with ZipFile(stratagem_zip) as z:

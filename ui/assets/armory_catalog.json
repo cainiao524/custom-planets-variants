@@ -31,8 +31,10 @@
       "build": 26926980,
       "key": "buzzard-46",
       "name": "Buzzard Napalm Barrage",
-      "zh": "秃鹫·凝固汽油弹轰炸",
+      "zh": "“秃鹫”凝固汽油弹火力网",
       "names": [
+        "禿鷹凝固汽油彈幕",
+        "秃鹫·凝固汽油弹轰炸",
         "[dev] BOMBER. CARPET (NAPALM)",
         "BOMBER",
         "Buzzard",
@@ -57,8 +59,10 @@
       "build": 26926980,
       "key": "buzzard-79",
       "name": "Buzzard 200kg Bombing Run",
-      "zh": "秃鹫·200kg 轰炸",
+      "zh": "“秃鹫”200KG轰炸",
       "names": [
+        "禿鷹200KG轟炸",
+        "秃鹫·200kg 轰炸",
         "[dev] BOMBER. CARPET (BOMB)",
         "BOMBER",
         "Buzzard",
@@ -83,8 +87,10 @@
       "build": 26926980,
       "key": "buzzard-109",
       "name": "Buzzard Heavy Strafing Run",
-      "zh": "秃鹫·重型机炮扫射",
+      "zh": "“秃鹫”重火力扫射",
       "names": [
+        "禿鷹重型掃射",
+        "秃鹫·重型机炮扫射",
         "[dev] BOMBER. GUNPODS",
         "BOMBER",
         "Buzzard",
@@ -135,8 +141,10 @@
       "build": 26926980,
       "key": "buzzard-125",
       "name": "Buzzard Pursuit Missile Strike",
-      "zh": "秃鹫·追踪导弹打击",
+      "zh": "“秃鹫”追踪导弹打击",
       "names": [
+        "禿鷹追蹤飛彈空襲",
+        "秃鹫·追踪导弹打击",
         "[dev] BOMBER. CARPET (WASP)",
         "BOMBER",
         "Buzzard",
@@ -187,8 +195,10 @@
       "build": 26926980,
       "key": "buzzard-155",
       "name": "Buzzard Rearm",
-      "zh": "秃鹫·重新武装",
+      "zh": "重新武装“秃鹫”",
       "names": [
+        "禿鷹重新武裝",
+        "秃鹫·重新武装",
         "[dev] BOMBER. REARM",
         "BOMBER",
         "Buzzard",
@@ -210,9 +220,12 @@
       "hiddenContent": true,
       "build": 26926980,
       "key": "buzzard-156",
-      "name": "Buzzard — Nuclear Bombing (internal)",
-      "zh": "秃鹫·核弹轰炸",
+      "name": "Buzzard Mini-Nuke Strike",
+      "zh": "“秃鹫”迷你核打击",
       "names": [
+        "禿鷹迷你核彈空襲",
+        "秃鹫·核弹轰炸",
+        "Buzzard — Nuclear Bombing (internal)",
         "[dev] BOMBER. NUKE",
         "BOMBER",
         "Buzzard",
@@ -229,7 +242,7 @@
       "uses": 1,
       "cooldown": 45,
       "licenseMixId": null,
-      "nameStatus": "internal_name_translation",
+      "nameStatus": "localized",
       "status": "unverified_registration"
     },
     {
@@ -240,7 +253,8 @@
       "zh": "撕裂者导弹打击",
       "names": [
         "Shredder",
-        "撕裂者"
+        "撕裂者",
+        "撕裂者飛彈打擊"
       ],
       "stratagemTypeId": null,
       "displayNameLocIds": [
@@ -253,6 +267,7 @@
       "cooldown": null,
       "licenseMixId": null,
       "nameStatus": "localized",
+      "zhNameStatus": "community_translation",
       "status": "identity_unresolved"
     }
   ]

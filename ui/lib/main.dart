@@ -3596,6 +3596,9 @@ class _InventoryPageState extends State<_InventoryPage> {
                           'Entity ${(item['entityHashes'] as List).join(", ")}',
                         if (item['nameStatus'] == 'internal_name_translation')
                           t('内部名译名', 'Internal-name translation'),
+                        if (!widget.english &&
+                            item['zhNameStatus'] == 'community_translation')
+                          '社区译名',
                         t('许可证待确认', 'License unverified'),
                       ].join(' · ')
                     : t(

@@ -29,6 +29,11 @@ class HiddenStratagemCatalogTests(unittest.TestCase):
             self.assertEqual(entry["entityHashes"], row["entityHashes"])
             self.assertEqual(entry["extraStratagemId"], row["extraStratagemId"])
             self.assertEqual(entry["cooldown"], 300 if row["typeId"] == 155 else 45)
+            if row["englishName"]:
+                self.assertEqual(entry["name"], row["englishName"])
+                self.assertEqual(entry["nameStatus"], "localized")
+            else:
+                self.assertEqual(entry["nameStatus"], "internal_name_translation")
         self.assertEqual(sum(bool(r["entityHashes"]) for r in buzzard.values()), 8)
 
     def test_shredder_is_not_misidentified(self):
@@ -37,6 +42,7 @@ class HiddenStratagemCatalogTests(unittest.TestCase):
         self.assertEqual(row["displayNameLocIds"], self.audit["shredder"]["nameLocIds"])
         self.assertEqual(row["entityHashes"], [])
         self.assertEqual(row["status"], "identity_unresolved")
+        self.assertEqual(row["zhNameStatus"], "community_translation")
 
 if __name__ == "__main__":
     unittest.main()

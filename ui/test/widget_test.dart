@@ -309,9 +309,15 @@ void main() {
     await tester.enterText(search, 'BOMBER. GUNPODS');
     await tester.pumpAndSettle();
     expect(find.textContaining('TypeID 109'), findsOneWidget);
+    await tester.enterText(search, '禿鷹迷你核彈空襲');
+    await tester.pumpAndSettle();
+    expect(find.text('“秃鹫”迷你核打击'), findsOneWidget);
+    expect(find.textContaining('TypeID 156'), findsOneWidget);
+    expect(find.textContaining('内部名译名'), findsNothing);
     await tester.enterText(search, '1559561860');
     await tester.pumpAndSettle();
     expect(find.textContaining('类型待确认'), findsOneWidget);
+    expect(find.textContaining('社区译名'), findsOneWidget);
     expect(
       find.descendant(of: dialog, matching: find.byType(CheckboxListTile)),
       findsNothing,
