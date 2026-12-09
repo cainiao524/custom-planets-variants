@@ -113,6 +113,8 @@ TypeID 125（Buzzard Pursuit Missile Strike）的弹体 34 中，模型字段为
 
 复现时执行 `verify_stratagem_table.py <26926980 可读战备表> --progression-catalog <本地 item-catalog.json>`。报告记录目录声明的 build，区分子项和许可证，并保留同一 itemId 的所有不同子项 MixID。历史目录 SHA-256 为 `9a15d535539b942dbb81cd1af90529ffbc63350e34d9331ace43d9dad1066be4`。
 
+2026-12-09 04:38 UTC 的官方 GalacticWarEffects 有 317 条定义，九个 Buzzard 稳定数据 ID 在 `values` 的直接命中数为零。轨道电磁炮的两条类型 32 对照使用不同目录字段，`1154` 的值 `2197477188` 命中历史目录的配装子项，`1428` 的值 `201738752` 命中对应许可证父项。仍需同版目录才能核对以其他 MixID 间接注册的 Buzzard。 [官方 GalacticWarEffects](https://api.live.prod.thehelldiversgame.com/api/WarSeason/galacticwareffects)
+
 ## Shredder 的 8.0 描述 LocID
 
 从 Steam build `26926980` 的 265 份 FileDiver 字符串导出中，Shredder 的两个名称和任务描述都在英文（美国）`0x9524ed24479d06f5` 和英文（英国）`0x43fe5f173e75974d` 命中。三条记录在已核对的简中和日文包里有键但内容为空。
@@ -128,6 +130,8 @@ TypeID 125（Buzzard Pursuit Missile Strike）的弹体 34 中，模型字段为
 作为导弹名称对照，TypeID `125`（`BOMBER. CARPET (WASP)`）的名称 LocID `1753118391`、`3454572581` 和描述 LocID `1753524252` 均在同版美英及英英包命中，名称为 Buzzard Pursuit Missile Strike。该定义使用自己的本地化记录。
 
 从本机 Steam 26926980 读取上游清单的 56 张可读生成表（合计 60,319,170 字节）。逐表校验同版长度和 SHA-256 前缀后，搜索 Shredder 的两个名称 LocID 与描述 LocID 的 32 位小端原值，以及不区分大小写的 ASCII 和 UTF-16LE `shredder`。五种查找均为零命中。独立身份与注册仍需能从任务或配装映射追溯的引用。 [版本清单](https://github.com/deepseekv41flash/hd2-datamined/blob/878c28aa79e93b6c1175e7e0742e6f70ca28dfe1/refs/build.json)
+
+在 2026-12-09 04:38 UTC 取得的 317 条官方 GalacticWarEffects 中，Shredder 的两个名称 LocID、任务说明 LocID 与同包的轨道导弹说明 LocID 均无数值直接匹配。 [官方 GalacticWarEffects](https://api.live.prod.thehelldiversgame.com/api/WarSeason/galacticwareffects)
 
 ## Shredder 相似名称与资源
 
