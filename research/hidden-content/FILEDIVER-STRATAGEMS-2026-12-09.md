@@ -46,6 +46,28 @@ FileDiver 修订 `44ff783c26b70453b592949a099eedd9f7739699` 内嵌的 `generated
 
 补查该修订内嵌的全部 21 张生成表。每张表的解压长度和 SHA-256 前缀均与 26926980 清单匹配。搜索两个 LocID 的 32 位小端表示和 ASCII `shredder`，均未命中。这次范围覆盖上游清单的 21/56 张表，包含实体、实体增量、伤害及区域等表。其余表和间接引用仍待核实。
 
+## 8.0 机载弹体与挂点
+
+从同一 FileDiver 修订解压 `generated_projectile_settings.dl_bin`，得到 101,500 字节及 373 条 `ProjectileInfo`。SHA-256 为 `59fdb8e0ddb948790ad8ceb4e3178730fcebc3002c94c21ddbf06411b7e02719`，长度与指纹前缀均匹配 26926980 清单。八个攻击实体的 `EagleComponent` 与 `ProjectileWeaponComponent` 均能按 `ProjectileType` 唯一匹配该表。用同版飞鹰 500 千克炸弹（TypeID 3）验证两条字段路径。弹体显示名来自同版美英字符串。 [FileDiver 弹体武器结构](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/datalibrary/projectile_weapon_component.go) · [版本清单](https://github.com/deepseekv41flash/hd2-datamined/blob/878c28aa79e93b6c1175e7e0742e6f70ca28dfe1/refs/build.json)
+
+| 战备 TypeID | EagleComponent 弹体 | ProjectileWeaponComponent 弹体 |
+| ---: | --- | --- |
+| 3（对照） | 257 · 500kg Bomb | 17 · 23mm HE Cannon |
+| 20 | 171 · 200kg Bomb | 17 · 23mm HE Cannon |
+| 46 | 296 · 100kg Bomb | 17 · 23mm HE Cannon |
+| 79 | 137 · 200kg Bomb | 17 · 23mm HE Cannon |
+| 109 | 180 · 40mm APHE Cannon | 180 · 40mm APHE Cannon |
+| 115 | 335 · 200kg Bomb | 17 · 23mm HE Cannon |
+| 125 | 34 · 名称 LocID `3409522164` | 17 · 23mm HE Cannon |
+| 140 | 331 · 200kg Bomb | 17 · 23mm HE Cannon |
+| 156 | 105 · SEAF Artillery: Mini Nuke | 17 · 23mm HE Cannon |
+
+TypeID 109 的两个 `MountInfo.Path` 分别为 `02dbec8850dc40ea`、`bc48b948a795e350`。两者都在生成实体表有效，均有弹体为 180 的 `ProjectileWeaponComponent`，各自的 `UnitPath` 为 `b35a4eb56e10a870`、`0a9dcfe3fbf0e52a`。其余七条 Buzzard 攻击使用同一挂点实体键 `ce2a6cc6652237ff`。
+
+TypeID 125（Buzzard Pursuit Missile Strike）的弹体 34 中，模型字段为 0。该机体的 `EagleComponent +32` 字段含 `fbe953fa904e2385`，能查到同时具有 `UnitComponent` 与 `ExplosiveComponent` 的实体。该实体的 `UnitPath` 为 `71e52f800636b336`，用 FileDiver 在 Steam 8.0 的 125 归档 `20603956c12a6b3f` 中确认对应的 `content/fac_helldivers/vehicles/eagle/weapons/eagle_bomb.unit` 和同名 `.physics`。该模型也由六条其他 Buzzard 的弹体行及 500 千克炸弹对照共用。`+32` 的字段语义和实际触发条件仍待验证。 [FileDiver 实体模型结构](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/datalibrary/unit_component.go)
+
+复跑时用 `ParseTypeLib(nil)` 读取 8.0 的容器布局。每个组件先按 16 字节索引槽查实体键，再用同版行宽定位记录。`EagleComponent` 行宽 336，枚举在 `+24`。`ProjectileWeaponComponent` 行宽 616，枚举在 `+0`。`MountComponent` 行宽 128，前五个挂点在每个 24 字节 `MountInfo` 的 `+0`。`UnitComponent` 行宽 136，模型哈希在 `+0`。`ProjectileInfo` 行宽 272，枚举、名称 LocID、模型哈希分别在 `+0`、`+8`、`+128`。两个组件的弹体字段与弹体表键共用枚举类型 `0xA2B5F333`。该修订的 Go 批读会以 388 与 120 字节读取武器和挂点组件，逐行读取时须使用 typelib 的 616 与 128 字节行宽。
+
 ## 进度目录对照
 
 同版 typelib 将战备行 `+136` 定义为 `uint64` 数组。从 167 条 8.0 战备记录读取实体引用，其中 158 条非空，156 条至少命中一个 `EntitySettingsHashmap` 实体键。整组引用在 205 个 `LoadoutEntryComponentData` 有效键中全部未命中，包含已有正常配装用法的飞鹰 500 千克炸弹、飞鹰空袭和轨道电磁炮。三个对照项的 `LoadoutPackage` 也和各自战备行 `+152` 一致。
