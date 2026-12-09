@@ -85,6 +85,49 @@ void main() {
     await tester.tap(find.text('Pine Forest'));
     await tester.pumpAndSettle();
     expect(find.text('0x0000007B → 0x00000315'), findsOneWidget);
+    final export = find.widgetWithText(FilledButton, 'Export offline plan');
+    input = null;
+    await tester.tap(find.text('Replace WarInfo snapshot'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(export).onPressed, isNotNull);
+
+    input = {
+      ...snapshot,
+      'planetInfos': [
+        {'index': 100, 'settingsHash': 123},
+        {'index': 100, 'settingsHash': 555},
+      ],
+    };
+    await tester.tap(find.text('Replace WarInfo snapshot'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a valid WarInfo snapshot.'), findsOneWidget);
+    expect(tester.widget<FilledButton>(export).onPressed, isNull);
+    expect(find.byKey(const ValueKey('terrain-hash-preview')), findsNothing);
+    expect(saved, isNull);
+
+    input = snapshot;
+    await tester.tap(find.text('Open WarInfo snapshot'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButton<int>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Entry · #100').last);
+    await tester.pumpAndSettle();
+    expect(find.text('0x0000007B → 0x00000315'), findsOneWidget);
+
+    input = {
+      ...catalog,
+      'planets': [terrainRows.first, ...terrainRows.take(437)],
+    };
+    await tester.tap(find.text('Replace terrain catalog'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a complete 8.0 terrain catalog.'), findsOneWidget);
+    expect(tester.widget<FilledButton>(export).onPressed, isNull);
+    expect(saved, isNull);
+    input = catalog;
+    await tester.tap(find.text('Open terrain catalog'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pine Forest'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Export offline plan'));
     await tester.pumpAndSettle();
     expect(saved, {
@@ -103,7 +146,6 @@ void main() {
     await tester.tap(find.text('Keep original terrain'));
     await tester.pumpAndSettle();
     expect(find.text('0x0000007B → 0x0000007B'), findsOneWidget);
-    final export = find.widgetWithText(FilledButton, 'Export offline plan');
     expect(tester.widget<FilledButton>(export).onPressed, isNull);
     expect(snapshot['planetInfos'], [
       {'index': 100, 'settingsHash': 123},

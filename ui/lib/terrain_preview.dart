@@ -164,6 +164,14 @@ class _TerrainPreviewDialogState extends State<TerrainPreviewDialog> {
     } catch (_) {
       if (mounted) {
         setState(() {
+          if (terrain) {
+            catalog = const [];
+            source = null;
+          } else {
+            snapshot = null;
+            target = null;
+            absentOnly = false;
+          }
           message = terrain
               ? t('请选择完整的 8.0 地形目录。', 'Choose a complete 8.0 terrain catalog.')
               : t('请选择有效的 WarInfo 快照。', 'Choose a valid WarInfo snapshot.');
