@@ -131,3 +131,11 @@ TypeID 125（Buzzard Pursuit Missile Strike）的弹体 34 中，模型字段为
 这两笔百科记录的描述字段均为零，生成实体表也未给这两个键配装包。同包的核导弹说明 LocID `3334983283` 在 56 张表直接命中数为零。 [FileDiver 百科字段](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/datalibrary/encyclopedia_entry_component.go) · [FileDiver 模型字段](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/datalibrary/unit_component.go)
 
 再用两项具名导弹装备验证配装关联。`mini_missile_silo` 的包哈希 `2947afe42093062f` 同时命中实体 `de18775fa447a9bf` 的配装组件及 TypeID `98`（Solo Silo）战备行 `+152`。`laser_guided_missile_launcher` 的包哈希 `c0052e5b38e18c33` 命中实体 `5990123d142b16cb`，其百科名称 LocID `2008789512` 与 TypeID `6`（Commando）的名称字段一致。两项的说明都有内容相同、使用不同 LocID 的另一份本地化文本。Shredder 的任务配发身份、TypeID 和配装注册仍待确认。
+
+## 7.1.1 与 8.0 的本地化对照
+
+FileDiver 从本机留存的 7.1.1（25480438）归档导出十份同名字符串包，与 Steam 8.0（26926980）对应包对照。Shredder 的两个名称、任务配发说明和同包的轨道导弹说明 LocID `1559561860`、`3081508762`、`2659811575`、`2904636966` 均已出现在 7.1.1，美英与英英译文分别和 8.0 逐字相同。标题 `TACTICAL NUCLEAR STRIKE`（`1247830276`）出现在 8.0 已核对的配装包字符串，其 7.1.1 对应包未收录这个键。任务包的 `Nuclear Missile` 名称与说明（`4280970126`、`3334983283`）两版一致。 [7.1.1 版本记录](https://steamdb.info/patchnotes/25480438/) · [8.0 版本记录](https://steamdb.info/patchnotes/26926980/)
+
+留存的 25480438 战备表可读长度为 80,280 字节，共 11 组、149 条定义，行宽 400 字节，SHA-256 为 `6908f0cef38b7c4868a79a256dc5c846bc2c43cccacb7a4be5650df68339b808`。上述四个 Shredder 相关 LocID 的原值和 ASCII `shredder` 在旧表均为零命中。8.0 的九个 Buzzard 稳定数据 ID 在旧表的匹配数也为零。作为新增条目的对照，46、79、109、125、155、156 的英文名称及描述在 8.0 有文本，留存的 7.1.1 同名英文字串包没有相同文本。
+
+两版 `MISSIONS CLAN STATION. Nuke` 使用相同数据 ID `0x9EC3F5AA` 和五个 LocID，TypeID 从 7.1.1 的 `132` 变为 8.0 的 `147`。比对 LocID 时分别读取旧行 `+40` 与 8.0 行 `+24`。旧版只用于确认文字和编号沿革，当前配发及注册结论以 8.0 数据为准。
