@@ -9,6 +9,7 @@ A standalone planet and variant configuration tool for Helldivers 2. Search plan
 
 - **Planet plans:** search names or IDs, add, edit, enable, import and export plans.
 - **Effect library:** bilingual search, categories, multi-selection and selected-only filtering. Drag the category strip with a mouse, use the wheel or drag its horizontal scrollbar.
+- **Add effects by ID:** enter an ID in a planet plan's Effects tab. Unlisted IDs can be saved and only apply when present in the current war catalog.
 - **Operations:** campaign type, operation count, enemy faction, missing-region initialization and defense settings. City and special-planet campaigns need enough operation slots (default 20).
 - **Temporary stratagems:** select multiple temporary stratagems per planet. The game has its own limit, and extra selections may not work in-game.
 - **Weather presets:** documented Exostorm effects; experimental candidates are labeled in the interface.

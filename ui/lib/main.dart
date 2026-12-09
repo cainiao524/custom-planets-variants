@@ -1219,7 +1219,10 @@ class _CpvAppState extends State<CpvApp>
     if (result != null) {
       if (mounted) {
         note(
-          t('方案已保存；游戏刷新战况后应用', 'Saved; applies when the game refreshes status'),
+          t(
+            '方案已保存，等待下次战况刷新',
+            'Plan saved. Waiting for the next war status refresh.',
+          ),
         );
       }
     }
@@ -4391,6 +4394,9 @@ const groupHelp = {
   ],
 };
 
+const _maxPlanetEffects = 32;
+const _maxPlanetEffectId = 0x7fffffff;
+
 class EffectLibrary extends StatefulWidget {
   const EffectLibrary({
     super.key,
@@ -4410,14 +4416,122 @@ class EffectLibrary extends StatefulWidget {
 }
 
 class _EffectLibraryState extends State<EffectLibrary> {
-  String query = '', group = 'all';
+  final search = TextEditingController();
+  String group = 'all';
   bool onlySelected = false;
+
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  Future<void> addEffectById() async {
+    final en = widget.en;
+    String input = '';
+    String? error;
+    final id = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          void submit() {
+            final value = input.trim();
+            final digits = value.startsWith('#') ? value.substring(1) : value;
+            final id = RegExp(r'^\d+$').hasMatch(digits)
+                ? int.tryParse(digits)
+                : null;
+            if (id == null || id < 1 || id > _maxPlanetEffectId) {
+              setDialogState(() {
+                error = en
+                    ? 'Enter an ID from 1 to 2,147,483,647.'
+                    : '请输入 1 至 2,147,483,647 的整数 ID。';
+              });
+            } else if (widget.selected.contains(id)) {
+              setDialogState(() {
+                error = en ? 'Effect #$id is already selected.' : '已选择效果 #$id。';
+              });
+            } else {
+              Navigator.pop(dialogContext, id);
+            }
+          }
+
+          return AlertDialog(
+            scrollable: true,
+            title: Text(en ? 'Add effect by ID' : '按 ID 添加效果'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  en
+                      ? 'You can save an unlisted ID. CPV only adds IDs from the current war catalog to war status. In-game availability depends on the game.'
+                      : '可以保存未收录的 ID。CPV 只会将当前目录中的 ID 写入战况，局内效果由游戏决定。',
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  autofocus: true,
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.done,
+                  onChanged: (value) => setDialogState(() {
+                    input = value;
+                    error = null;
+                  }),
+                  onSubmitted: (_) => submit(),
+                  decoration: InputDecoration(
+                    labelText: en ? 'Effect ID' : '效果 ID',
+                    hintText: '1436',
+                    errorText: error,
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(en ? 'Cancel' : '取消'),
+              ),
+              FilledButton(onPressed: submit, child: Text(en ? 'Add' : '添加')),
+            ],
+          );
+        },
+      ),
+    );
+    if (!mounted ||
+        id == null ||
+        widget.selected.contains(id) ||
+        widget.selected.length >= _maxPlanetEffects) {
+      return;
+    }
+    widget.onToggle?.call(id);
+    setState(() {
+      search.clear();
+      group = 'all';
+      onlySelected = true;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final rows = widget.effects
+    final knownIds = widget.effects.map((row) => row['id']).toSet();
+    final allEffects = [
+      ...widget.effects,
+      for (final id in widget.selected)
+        if (!knownIds.contains(id))
+          {
+            'id': id,
+            'name': '未收录效果 #$id',
+            'englishName': 'Unlisted effect #$id',
+            'groupKey': 'unknown',
+            'experimental': true,
+            'description': '保存方案后将保留此 ID。当前会话的目录包含该 ID 时，CPV 才会将它写入战况。',
+            'englishDescription':
+                'Save the plan to keep this ID. CPV can add it to war status once it appears in the current catalog.',
+          },
+    ];
+    final rows = allEffects
         .where(
           (e) =>
-              matches(e, query) &&
+              matches(e, search.text) &&
               (group == 'all' || e['groupKey'] == group) &&
               (!onlySelected || widget.selected.contains(e['id'])),
         )
@@ -4429,14 +4543,31 @@ class _EffectLibraryState extends State<EffectLibrary> {
           widget.header!,
           const SizedBox(height: 20),
         ],
-        TextField(
-          onChanged: (v) => setState(() => query = v),
-          decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search),
-            hintText: widget.en
-                ? 'Search effect, Chinese name or ID'
-                : '搜索效果名称、英文名或 ID',
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: search,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: widget.en
+                      ? 'Search effect, Chinese name or ID'
+                      : '搜索效果名称、英文名或 ID',
+                ),
+              ),
+            ),
+            if (widget.onToggle != null) ...[
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: widget.selected.length < _maxPlanetEffects
+                    ? addEffectById
+                    : null,
+                icon: const Icon(Icons.add, size: 18),
+                label: Text(widget.en ? 'Add by ID' : '按 ID 添加'),
+              ),
+            ],
+          ],
         ),
         const SizedBox(height: 14),
         SizedBox(
@@ -4610,7 +4741,7 @@ class _PlanetEditorState extends State<PlanetEditor> {
   }
 
   void toggle(int id) {
-    if (!selected.contains(id) && selected.length >= 32) {
+    if (!selected.contains(id) && selected.length >= _maxPlanetEffects) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(t('最多选择 32 个效果', 'Maximum 32 effects'))),
       );
@@ -4747,7 +4878,7 @@ class _PlanetEditorState extends State<PlanetEditor> {
                     children: [
                       Expanded(
                         child: Text(
-                          '${selected.length} / 32  ${t('个效果', 'effects')}',
+                          '${selected.length} / $_maxPlanetEffects  ${t('个效果', 'effects')}',
                           style: const TextStyle(fontSize: 12),
                         ),
                       ),
