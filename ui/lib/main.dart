@@ -3600,6 +3600,12 @@ class _InventoryPageState extends State<_InventoryPage> {
                           ),
                         if (item['displayNameLocIds'] != null)
                           'LocID ${(item['displayNameLocIds'] as List).join(", ")}',
+                        if (item['descriptionLocIds'] case final List ids
+                            when ids.isNotEmpty)
+                          t(
+                            '描述 LocID ${ids.join(", ")}',
+                            'Description LocID ${ids.join(", ")}',
+                          ),
                         if (item['entityHashes'] is List &&
                             (item['entityHashes'] as List).isNotEmpty)
                           'Entity ${(item['entityHashes'] as List).join(", ")}',

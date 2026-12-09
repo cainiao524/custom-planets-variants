@@ -334,6 +334,9 @@ void main() {
     expect(find.textContaining('内部名译名'), findsNothing);
     await tester.enterText(search, '1559561860');
     await tester.pumpAndSettle();
+    expect(find.textContaining('2659811575'), findsOneWidget);
+    await tester.enterText(search, '2659811575');
+    await tester.pumpAndSettle();
     expect(find.textContaining('类型待确认'), findsOneWidget);
     expect(find.textContaining('社区译名'), findsOneWidget);
     expect(

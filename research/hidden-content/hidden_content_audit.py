@@ -8,6 +8,7 @@ from zipfile import ZipFile
 
 BUILD = 26926980
 SHREDDER = {1559561860, 3081508762}
+SHREDDER_DESCRIPTION_LOC_IDS = {2659811575}
 NAMES = {1395237670: 'Buzzard Napalm Barrage', 3252041496: 'Buzzard 200kg Bombing Run',
          3480287648: 'Buzzard Heavy Strafing Run', 3454572581: 'Buzzard Pursuit Missile Strike',
          3734166189: 'Buzzard Rearm', 228043880: 'Buzzard Mini-Nuke Strike'}

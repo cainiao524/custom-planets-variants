@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import struct
 
-from hidden_content_audit import BUILD, SHREDDER
+from hidden_content_audit import BUILD, SHREDDER, SHREDDER_DESCRIPTION_LOC_IDS
 
 
 TABLE_SHA256 = 'd5dae760a001ac257c04bdb65d4fd88efa9c0e6767d9e2387b9af642c759c6d6'
@@ -81,10 +81,12 @@ def summarize(rows):
                           key=lambda row: row['typeId']),
         'shredder': {
             'nameLocIds': sorted(SHREDDER),
+            'descriptionLocIds': sorted(SHREDDER_DESCRIPTION_LOC_IDS),
             'directMatches': [
                 r for r in rows
                 if 'shredder' in r['internalName'].casefold() or
-                SHREDDER.intersection((*r['nameLocIds'], r['descriptionLocId'], *r['relatedLocIds']))
+                (SHREDDER | SHREDDER_DESCRIPTION_LOC_IDS).intersection(
+                    (*r['nameLocIds'], r['descriptionLocId'], *r['relatedLocIds']))
             ],
             'otherNuclearRows': sorted((
                 {k: r[k] for k in ('typeId', 'internalName', 'nameLocIds')}

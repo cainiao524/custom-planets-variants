@@ -59,3 +59,17 @@ FileDiver 修订 `44ff783c26b70453b592949a099eedd9f7739699` 内嵌的 `generated
 同一历史目录中，TypeID 126 的 `itemId=2265180087` 对应两个 `mixId`（1247082912、2265180087）。九条 Buzzard 的数据 ID 在该历史目录中的直接命中数为 0。CPV 继续将九条的许可证 MixID 留空。核实 8.0 的注册关系需要同版进度目录和可核验的配装映射。
 
 复现时执行 `verify_stratagem_table.py <26926980 可读战备表> --progression-catalog <本地 item-catalog.json>`。报告记录目录声明的 build，并保留同一 itemId 的所有不同 mixId。本次历史目录 SHA-256 为 `9a15d535539b942dbb81cd1af90529ffbc63350e34d9331ace43d9dad1066be4`。
+
+## Shredder 的 8.0 描述 LocID
+
+从 Steam build `26926980` 的 265 份 FileDiver 字符串导出中，Shredder 的两个名称和任务描述都在英文（美国）`0x9524ed24479d06f5` 和英文（英国）`0x43fe5f173e75974d` 命中。三条记录在已核对的简中和日文包里有键但内容为空。
+
+| LocID | 本地化用途 |
+| ---: | --- |
+| `1559561860` | Shredder Missile Strike |
+| `3081508762` | SHREDDER MISSILE STRIKE |
+| `2659811575` | 描述任务期间配发 Tactical Micro-Nuclear Tracking 导弹战备 |
+
+新描述 LocID 在 167 条同版战备定义、21 张经版本校验的 FileDiver 内嵌表和 315 条历史 GalacticWarEffects 快照中均没有直接引用。第三个 LocID 可在 CPV 军械库用于筛选只读条目。独立 TypeID、实体键、当版词条注册和配装仍待核实。
+
+作为导弹名称对照，TypeID `125`（`BOMBER. CARPET (WASP)`）的名称 LocID `1753118391`、`3454572581` 和描述 LocID `1753524252` 均在同版美英及英英包命中，名称为 Buzzard Pursuit Missile Strike。该定义使用自己的本地化记录。

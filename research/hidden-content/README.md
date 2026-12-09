@@ -50,7 +50,7 @@ CPV 的「星球方案 → 地形预览」可分开导入完整目录 JSON 和�
 
 ## 隐藏战备
 BOMBER TypeID：20/46/79/109/115/125/140/155/156。名称依据本地化库，未命中的英文名保持空值。TypeID、实体哈希、许可证 MixID、配装注册是不同标识。
-Shredder 名称 LocID：1559561860、3081508762。147（MISSIONS CLAN STATION. Nuke）和 156（BOMBER. NUKE）不是已证实的独立 Shredder。
+Shredder 名称 LocID 为 1559561860、3081508762，任务描述 LocID 为 2659811575。147（MISSIONS CLAN STATION. Nuke）和 156（BOMBER. NUKE）不是已证实的独立 Shredder。
 下一步需要真正的注册映射及完整资源依赖；无证据不伪造许可证、不宣称解锁。
 
 已从上游 [26926980 可读战备表](https://github.com/deepseekv41flash/hd2-datamined/blob/878c28aa79e93b6c1175e7e0742e6f70ca28dfe1/tables/generated_stratagem_settings.dl_bin) 独立复核 14 组、167 条记录。九条 BOMBER 的内部名、名称 LocID、次数和冷却均与既有目录相符。八条攻击各有一个可对照的实体引用，并关联 REARM 155。整表按内部名和 LocID 搜索，未找到 Shredder；147 与 156 的名称 LocID 都能读出且不同。原生许可、配装与隔离实机结果仍待验证。
@@ -63,7 +63,7 @@ python research/hidden-content/verify_stratagem_table.py <可读战备表>
 
 从 Steam build `26926980` 用 FileDiver 读取 265 份 `.strings`。按战备表的名称 LocID 精确匹配，46、79、109、125、155、156 六条同时有英文、简中、繁中文本。简中用作 CPV 显示名，繁中用作搜索别名。156 的 LocID `228043880` 对应 Buzzard Mini-Nuke Strike。20、115、140 的两种名称 LocID 在这三种语言的导出都未命中，保留内部名译名。
 
-Shredder 的两个 LocID 在英文都有文本，简中有空条目，繁中未命中。CPV 将「撕裂者导弹打击」标为社区译名。目前仍只有字符串证据支持 Shredder 的名称。
+Shredder 的两个 LocID 在英文都有文本，简中有空条目，繁中未命中。CPV 将「撕裂者导弹打击」标为社区译名。8.0 美英与英英还包含任务配发描述。该名称与描述目前仅在本地化证据中直接匹配。
 
 同版重跑时，用 FileDiver 从 Steam 游戏路径导出 `--types strings --include '*' --text-format json`。Buzzard 主名称分别来自 `0x7c7587b563f10985`（英文）、`0x95ee90e8062250a6`（简中）、`0xc77bd9f384829ca2`（繁中），Shredder 名称记录来自 `0x9524ed24479d06f5`（英文）、`0x6d37a3f038829c3c`（简中）。
 

@@ -9,13 +9,13 @@ from verify_stratagem_table import (
 )
 
 
-def fixture(internal_name, *, name_loc_id=42):
+def fixture(internal_name, *, name_loc_id=42, description_loc_id=38):
     encoded_name = internal_name.encode() + b'\0'
     names_offset = ROW_SIZE + 16
     ref_offset = names_offset + len(encoded_name)
     row = bytearray(ROW_SIZE)
     struct.pack_into('<IIQ', row, 0, 46, 0x324A1CE2, 0)
-    struct.pack_into('<Q5I', row, 16, names_offset, 37, name_loc_id, 38, 39, 40)
+    struct.pack_into('<Q5I', row, 16, names_offset, 37, name_loc_id, description_loc_id, 39, 40)
     struct.pack_into('<i', row, 64, 2)
     struct.pack_into('<f', row, 88, 45)
     struct.pack_into('<QI', row, 136, ref_offset, 1)
@@ -36,7 +36,9 @@ class ReadableStratagemTests(unittest.TestCase):
     def test_shredder_can_match_localization_or_internal_name(self):
         by_name = list(_read_rows(fixture('SHREDDER MISSILE STRIKE'), 1))
         by_locid = list(_read_rows(fixture('HIDDEN', name_loc_id=3081508762), 1))
-        self.assertEqual(summarize(by_name + by_locid)['shredder']['directMatches'], by_name + by_locid)
+        by_description = list(_read_rows(fixture('HIDDEN', description_loc_id=2659811575), 1))
+        rows = by_name + by_locid + by_description
+        self.assertEqual(summarize(rows)['shredder']['directMatches'], rows)
 
     def test_progression_comparison_keeps_distinct_matches_from_older_catalog(self):
         rows = list(_read_rows(fixture('BOMBER. CARPET (NAPALM)'), 1))
@@ -71,6 +73,8 @@ class ReadableStratagemTests(unittest.TestCase):
         self.assertEqual(report['tableSha256'], TABLE_SHA256)
         self.assertEqual(len(report['buzzard']), 9)
         self.assertEqual(report['shredder']['directMatches'], [])
+        shredder = next(r for r in catalog['hiddenStratagems'] if r['key'] == 'shredder')
+        self.assertEqual(shredder['descriptionLocIds'], report['shredder']['descriptionLocIds'])
         for row in report['buzzard']:
             with self.subTest(typeId=row['typeId']):
                 entry = by_type[row['typeId']]
