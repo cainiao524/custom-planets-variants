@@ -41,3 +41,5 @@ FileDiver 修订 `44ff783c26b70453b592949a099eedd9f7739699` 内嵌的 `generated
 上游 `stratagem_upgrade_settings` 的可读 CSV 只有一条 `AMMO RACK MOUNTED TURRET`。26926980 清单同样记录一组、133 字节，指纹前缀与前一版本相同。目前掌握的是上游 CSV 与清单，原始可读表和独立资源依赖表仍待取得。 [上游升级表](https://github.com/deepseekv41flash/hd2-datamined/blob/878c28aa79e93b6c1175e7e0742e6f70ca28dfe1/refs/exports/stratagem_upgrade_settings.csv)
 
 在这份 `generated_entities.dl_bin` 中搜索两个已知 Shredder LocID 的 32 位小端表示，命中数均为 0。若名称通过其他字段或注册表绑定，还需要额外证据定位其实体。
+
+补查该修订内嵌的全部 21 张生成表。每张表的解压长度和 SHA-256 前缀均与 26926980 清单匹配。搜索两个 LocID 的 32 位小端表示和 ASCII `shredder`，均未命中。这次范围覆盖上游清单的 21/56 张表，包含实体、实体增量、伤害及区域等表。其余表和间接引用仍待核实。
