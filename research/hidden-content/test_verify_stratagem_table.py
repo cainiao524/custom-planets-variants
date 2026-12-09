@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 import struct
@@ -5,7 +6,7 @@ import unittest
 
 from verify_stratagem_table import (
     HEADER, ROW_SIZE, STRATAGEM_GROUP_TYPE, TABLE_SHA256,
-    _read_rows, compare_progression, summarize, verify_table,
+    _read_rows, compare_progression, reconstruct_upgrade_table, summarize, verify_table,
 )
 
 
@@ -56,6 +57,19 @@ class ReadableStratagemTests(unittest.TestCase):
         self.assertEqual(report['matches'][0]['mixIds'], [64, 128])
         with self.assertRaisesRegex(ValueError, 'invalid progression item'):
             compare_progression(rows, {'items': [dict(item, mixId=True)]})
+
+    def test_upgrade_csv_reproduces_the_published_table_fingerprint(self):
+        export = (
+            'row,name,+0,+8,+12,+16,+20,+24,+32,+36,+40,+44,+48,+56\n'
+            '0,AMMO RACK MOUNTED TURRET,"0x0000000000000050 / 1.12104e-43,0",'
+            '0x188c40a6,0x0,0x0,0x0,0x0,0x5,0x0,0x0,0x0,0x0,0x414054d365acdf30\n'
+        )
+        data = reconstruct_upgrade_table(export)
+        self.assertEqual(len(data), 133)
+        self.assertEqual(hashlib.sha256(data).hexdigest(),
+                         '6632186bd3f3407422d20f63a0faecbaee3641aaffaf24d37b6080e38e6489a9')
+        with self.assertRaisesRegex(ValueError, 'fingerprint'):
+            reconstruct_upgrade_table(export.replace('0x188c40a6', '0x188c40a7'))
 
     def test_rejects_unverified_input_and_corrupt_pointers(self):
         data = bytearray(fixture('BOMBER. CARPET (NAPALM)'))

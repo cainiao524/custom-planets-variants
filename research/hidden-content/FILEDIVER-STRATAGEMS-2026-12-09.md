@@ -38,7 +38,9 @@ FileDiver 修订 `44ff783c26b70453b592949a099eedd9f7739699` 内嵌的 `generated
 
 `LoadoutEntryComponentData` 的 205 个有效货架键未直接引用以上八个实体键，许可证和原生战备配装映射仍待核实。复现时按当前 typelib 读取 `0x4F2CF417` 块的 410 个 16 字节槽，只收集非零键且行索引小于 205 的记录。 [上游表结构](https://github.com/deepseekv41flash/hd2-datamined/blob/878c28aa79e93b6c1175e7e0742e6f70ca28dfe1/tools/loadout_entry.py)
 
-上游 `stratagem_upgrade_settings` 的可读 CSV 只有一条 `AMMO RACK MOUNTED TURRET`。26926980 清单同样记录一组、133 字节，指纹前缀与前一版本相同。目前掌握的是上游 CSV 与清单，原始可读表和独立资源依赖表仍待取得。 [上游升级表](https://github.com/deepseekv41flash/hd2-datamined/blob/878c28aa79e93b6c1175e7e0742e6f70ca28dfe1/refs/exports/stratagem_upgrade_settings.csv)
+用公开升级 CSV 的 12 个十六进制字段、行名及 FileDiver 8.0 typelib 重建 `generated_stratagem_upgrade_settings` 的可读字节。容器 `0x56E1C594` 有一组，元素 `0x6F0A448D` 行宽 64 字节。重建结果为 133 字节，SHA-256 为 `6632186bd3f3407422d20f63a0faecbaee3641aaffaf24d37b6080e38e6489a9`，前 16 个十六进制字符与 26926980 上游版本清单一致。唯一记录为 `AMMO RACK MOUNTED TURRET`，同表无 Buzzard 条目。 [升级字段导出](https://github.com/deepseekv41flash/hd2-datamined/blob/878c28aa79e93b6c1175e7e0742e6f70ca28dfe1/refs/exports/stratagem_upgrade_settings.md) · [版本清单](https://github.com/deepseekv41flash/hd2-datamined/blob/878c28aa79e93b6c1175e7e0742e6f70ca28dfe1/refs/build.json)
+
+升级表来源处的原始可读文件仍待取得。独立的 `generated_add_resource_dependencies` 已有 8.0 的长度与结构记录（196 字节、两组、七行），各行的资源引用仍待核实。
 
 在这份 `generated_entities.dl_bin` 中搜索两个已知 Shredder LocID 的 32 位小端表示，命中数均为 0。若名称通过其他字段或注册表绑定，还需要额外证据定位其实体。
 

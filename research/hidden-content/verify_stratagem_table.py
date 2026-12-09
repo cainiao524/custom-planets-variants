@@ -1,7 +1,9 @@
 """Check the published, readable 26926980 stratagem table against the research catalog."""
 
 import argparse
+import csv
 import hashlib
+import io
 import json
 from pathlib import Path
 import struct
@@ -15,6 +17,10 @@ ROW_COUNT = 167
 STRATAGEM_GROUP_TYPE = 0x30EB6399
 ROW_SIZE = 392
 HEADER = struct.Struct('<4s5I')
+UPGRADE_GROUP_TYPE = 0x56E1C594
+UPGRADE_SHA256_PREFIX = '6632186bd3f34074'
+UPGRADE_ROW_OFFSETS = (0, 8, 12, 16, 20, 24, 32, 36, 40, 44, 48, 56)
+UPGRADE_ROW = struct.Struct('<QIIIIQIIIII4xQ')
 
 
 def _read_rows(data, group_count):
@@ -149,18 +155,56 @@ def verify_table(data, progression_catalog=None):
     return report
 
 
+def reconstruct_upgrade_table(export):
+    """Rebuild the one-row 26926980 table from the published hex and name fields."""
+    rows = list(csv.DictReader(io.StringIO(export)))
+    if len(rows) != 1 or rows[0].get('row') != '0':
+        raise ValueError('expected one stratagem upgrade row')
+    row = rows[0]
+    try:
+        fields = [int(row[f'+{offset}'].partition(' / ')[0], 16)
+                  for offset in UPGRADE_ROW_OFFSETS]
+        name = row['name'].encode('ascii')
+        encoded = UPGRADE_ROW.pack(*fields)
+    except (AttributeError, KeyError, ValueError, struct.error) as error:
+        raise ValueError('invalid stratagem upgrade CSV') from error
+    if not name or b'\0' in name or fields[0] != 16 + UPGRADE_ROW.size:
+        raise ValueError('invalid stratagem upgrade name pointer')
+    payload = struct.pack('<QQ', 16, 1) + encoded + name + b'\0'
+    header = HEADER.pack(b'LDLD', 1, UPGRADE_GROUP_TYPE, len(payload), 1, 0)
+    data = struct.pack('<I', 1) + header + payload
+    if len(data) != 133 or not hashlib.sha256(data).hexdigest().startswith(UPGRADE_SHA256_PREFIX):
+        raise ValueError(f'stratagem upgrade table fingerprint does not match build {BUILD}')
+    return data
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('table', type=Path)
     parser.add_argument('--progression-catalog', type=Path,
                         help='optional local item-catalog.json with build metadata')
+    parser.add_argument('--upgrade-csv', type=Path,
+                        help='optional whole-table stratagem_upgrade_settings.csv export')
+    parser.add_argument('--upgrade-out', type=Path,
+                        help='optional output path for the reconstructed upgrade table')
     args = parser.parse_args()
+    if args.upgrade_out and not args.upgrade_csv:
+        parser.error('--upgrade-out requires --upgrade-csv')
     try:
         catalog = (json.loads(args.progression_catalog.read_text(encoding='utf-8-sig'))
                    if args.progression_catalog else None)
         if args.progression_catalog and catalog is None:
             raise ValueError('progression catalog must contain an items array')
         report = verify_table(args.table.read_bytes(), catalog)
+        if args.upgrade_csv:
+            upgrade = reconstruct_upgrade_table(args.upgrade_csv.read_text(encoding='utf-8-sig'))
+            report['upgradeTable'] = {
+                'bytes': len(upgrade),
+                'sha256': hashlib.sha256(upgrade).hexdigest(),
+                'rowCount': 1,
+            }
+            if args.upgrade_out:
+                args.upgrade_out.write_bytes(upgrade)
     except (OSError, ValueError) as error:
         parser.exit(2, f'{error}\n')
     print(json.dumps(report, ensure_ascii=False, indent=2))

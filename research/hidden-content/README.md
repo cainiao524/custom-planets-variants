@@ -61,6 +61,8 @@ python research/hidden-content/verify_stratagem_table.py <可读战备表>
 
 默认输出见 [本版战备复核结果](stratagem-table-26926980.json)。可选 `--progression-catalog <本地 item-catalog.json>` 将 32 位数据 ID 与进度目录的 `itemId` 对照，并报告目录版本和所有匹配的 `mixId`。历史目录只用于对照。
 
+可选 `--upgrade-csv <上游 stratagem_upgrade_settings.csv>` 按 8.0 typelib 重建升级表并核对上游指纹。需要本地二进制副本时同时传入 `--upgrade-out <本地输出路径>`。
+
 从 Steam build `26926980` 用 FileDiver 读取 265 份 `.strings`。按战备表的名称 LocID 精确匹配，46、79、109、125、155、156 六条同时有英文、简中、繁中文本。简中用作 CPV 显示名，繁中用作搜索别名。156 的 LocID `228043880` 对应 Buzzard Mini-Nuke Strike。20、115、140 的两种名称 LocID 在这三种语言的导出都未命中，保留内部名译名。
 
 Shredder 的两个 LocID 在英文都有文本，简中有空条目，繁中未命中。CPV 将「撕裂者导弹打击」标为社区译名。8.0 美英与英英还包含任务配发描述。该名称与描述目前仅在本地化证据中直接匹配。
