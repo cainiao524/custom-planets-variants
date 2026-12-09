@@ -113,7 +113,11 @@ TypeID 125（Buzzard Pursuit Missile Strike）的弹体 34 中，模型字段为
 
 复现时执行 `verify_stratagem_table.py <26926980 可读战备表> --progression-catalog <本地 item-catalog.json>`。报告记录目录声明的 build，区分子项和许可证，并保留同一 itemId 的所有不同子项 MixID。历史目录 SHA-256 为 `9a15d535539b942dbb81cd1af90529ffbc63350e34d9331ace43d9dad1066be4`。
 
-2026-12-09 04:38 UTC 的官方 GalacticWarEffects 有 317 条定义，九个 Buzzard 稳定数据 ID 在 `values` 的直接命中数为零。轨道电磁炮的两条类型 32 对照使用不同目录字段，`1154` 的值 `2197477188` 命中历史目录的配装子项，`1428` 的值 `201738752` 命中对应许可证父项。仍需同版目录才能核对以其他 MixID 间接注册的 Buzzard。 [官方 GalacticWarEffects](https://api.live.prod.thehelldiversgame.com/api/WarSeason/galacticwareffects)
+2026-12-09 04:38:27 UTC 的官方 GalacticWarEffects 有 317 条定义，其中 88 条为类型 32，在 `valueType == 4` 的字段有 64 个不同引用，62 个直接命中历史目录。九个 Buzzard 稳定数据 ID 在 `values` 的直接命中数为零。 [官方 GalacticWarEffects](https://api.live.prod.thehelldiversgame.com/api/WarSeason/galacticwareffects)
+
+用 HellForge 的 `WeaponChild` 计算验证历史目录中 102 对已有的配装子项和许可证父项，全部一致。以 8.0 的 167 个战备数据 ID 逐个核对官方词条中可同时找到的父子引用，只有 TypeID `63`（`0xA39552A5`）配成一对。官方 `1154` 引用其配装子项 `2197477188`，`1428` 引用其许可证父项 `201738752`。CPV 将 `1428` 显示为轨道炮攻击的许可证引用。`1426` 和 `1427` 的引用仍缺进度目录对应项，关联装备留待核实。 [HellForge 战备目录实现](https://github.com/SkyeShade/HellForge/blob/a4dd089eb56cdd5cd96c3cefe6e80eba5848d6fa/src/HellForge.LocalBackend/RegisteredItems.cs)
+
+同批官方 Status 中只有 `1279` 这条类型 32 词条处于生效列表，位于星球 `82`。其配装子项与 8.0 的 M-102 快速侦察载具（TypeID `116`）对应。九个 Buzzard 均未配成官方词条父子对。只出现一端的父子关系与其他原生注册仍需同版进度目录核对。
 
 ## Shredder 的 8.0 描述 LocID
 

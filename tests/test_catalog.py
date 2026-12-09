@@ -23,6 +23,21 @@ class Catalog(unittest.TestCase):
         self.assertNotIn(1184, self.rows)
         self.assertNotIn(1185, self.rows)
 
+    def test_stratagem_license_and_unconfirmed_references(self):
+        child = self.rows[1154]
+        license_row = self.rows[1428]
+        self.assertEqual(child['englishName'], 'Temporary stratagem: Orbital Railcannon Strike')
+        self.assertEqual(license_row['englishName'], child['englishName'] + ' (license reference)')
+        self.assertEqual(license_row['name'], child['name'] + '（许可证引用）')
+        self.assertIn('MixID 0x0C064A00', license_row['aliases'])
+        for effect_id, mix_id in ((1426, '0x8DFA4622'), (1427, '0x166D0C91')):
+            with self.subTest(effect_id=effect_id):
+                row = self.rows[effect_id]
+                self.assertEqual(row['effectType'], 32)
+                self.assertIn('equipment unconfirmed', row['englishName'])
+                self.assertIn('装备待核实', row['name'])
+                self.assertIn(f'MixID {mix_id}', row['aliases'])
+
     def test_verified_presence_and_companion_tags(self):
         refs = self.catalog['effect_reference']
         for effect_id, native, thin_hash, group in (
