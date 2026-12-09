@@ -1,12 +1,13 @@
 # 隐藏内容研究交接 · 26926980
 
-目标：CPV 隐藏生态（先针叶林）、Buzzard 秃鹫轰炸机、Shredder Missile Strike 撕裂者。此分支是只读研究原型，不是已实现的解锁功能，不改代理运行路径、游戏文件或账号。
+目标是调查 CPV 隐藏生态（先针叶林）、Buzzard 秃鹫轰炸机和 Shredder Missile Strike 撕裂者。军械库的隐藏战备入口只供浏览。
 
 ## 已完成
 - 核对 CPV 主分支的 WarInfo 处理、现有战备许可证目录与库存预览机制。
 - 核对上游生态替换研究：绿洲、红色落叶林已由上游实机确认；针叶林未验证。
 - 用上传的 SavedStratagem.csv 和新增实体哈希 CSV 运行审计：9 项 BOMBER、8 项有匹配实体、8 项关联 REARM 155；撕裂者两个 LocID 无直接命中。
 - 5 个离线地形预览测试通过（合成样本，并非实机）：保持输入不变、拒绝错误 build、拒绝缺失哈希、拒绝歧义来源、拒绝缺失目标。
+- Windows Steam 安装的 buildId 为 `26926980`，已找到并记录所需九张原始表的 SHA-256。当前星球表的可读版本仍待核验。见 [Windows 复核记录](WINDOWS-REVIEW-2026-12-09.md)。
 
 ## 复现
 在仓库根目录运行：
@@ -26,7 +27,8 @@ Shredder 名称 LocID：1559561860、3081508762。147（MISSIONS CLAN STATION. N
 下一步需要真正的注册映射及完整资源依赖；无证据不伪造许可证、不宣称解锁。
 
 ## 白天补充
-- [ ] FileDiver 提取当前 build 原始 dl_bin、strings 及清单；尤其 planet_data、planet_region_settings、region_settings、zone_data、generation_settings、environment_settings、stratagem_settings、stratagem_upgrade_settings、entities 和物品注册相关表。
+- [x] 清点当前 Steam build 九张原始 dl_bin，并记录文件指纹。
+- [ ] 取得当前 build 的可读星球与实体表、原生物品注册及相关资源依赖。
 - [ ] 补真实、已去敏的 WarInfo 与合法可访问的物品目录资料；勿上传认证头、账号信息、证书私钥。
 - [ ] 建立当前 build 哈希与许可证索引，拒绝未知或歧义值。
 - [ ] 完成 CPV 环境 UI/配置及模拟响应测试；再在隔离游戏环境检验针叶林局内地貌、天气、名字、阵营和恢复。
@@ -42,4 +44,4 @@ Shredder 名称 LocID：1559561860、3081508762。147（MISSIONS CLAN STATION. N
 - [CPV 代理](../../proxy/war_status_addon.py)
 - [CPV 军械库](../../ui/assets/armory_catalog.json)
 
-2026-12-09：当前 build 原始星球表与隐藏战备注册映射仍缺；无 Windows 实机结果。Issues 已关闭（创建返回 410），故以此文档和草稿 PR 接续。
+截至 2026-12-09，#2、#3、#4 与草稿 PR #1 均开放，待补当前版本的可读数据和隔离实机结果。

@@ -266,6 +266,62 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+  testWidgets('hidden stratagems can be searched without changing inventory', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final core = FakeCore();
+    final original = Map<String, dynamic>.of(core.inventory);
+    await tester.runAsync(
+      () => rootBundle.loadString('assets/armory_catalog.json'),
+    );
+    await tester.pumpWidget(
+      CpvApp(core: core, initial: core.initial, nativeWindow: false),
+    );
+    await tester.tap(find.byIcon(Icons.inventory_2_outlined));
+    await tester.pumpAndSettle();
+    final button = find.ancestor(
+      of: find.textContaining('浏览隐藏战备'),
+      matching: find.byType(OutlinedButton),
+    );
+    for (
+      var attempt = 0;
+      attempt < 20 && tester.widget<OutlinedButton>(button).onPressed == null;
+      attempt++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await tester.pump();
+    }
+    expect(find.text('浏览隐藏战备（10）'), findsOneWidget);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    final dialog = find.byType(AlertDialog);
+    final search = find.descendant(
+      of: dialog,
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(search, 'BOMBER. GUNPODS');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('TypeID 109'), findsOneWidget);
+    await tester.enterText(search, '1559561860');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('类型待确认'), findsOneWidget);
+    expect(
+      find.descendant(of: dialog, matching: find.byType(CheckboxListTile)),
+      findsNothing,
+    );
+    await tester.tap(find.text('关闭'));
+    await tester.pumpAndSettle();
+    expect(core.inventory, original);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
   test('heartbeat alone does not rebuild the workspace', () {
     expect(
       stateFingerprint({

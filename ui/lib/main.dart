@@ -3557,48 +3557,61 @@ class _InventoryPageState extends State<_InventoryPage> {
                     as String,
             };
             final hidden = item['hiddenContent'] == true;
-            final id = hidden ? 0 : item['id'] as int;
+            final id = item['id'] as int?;
             final detail = switch (kind) {
               _ArmoryCatalogKind.weapon => [
                 weaponKind(item),
-                if (id != 0) hexId(id) else item['entity'],
+                if (id != null && id != 0) hexId(id) else item['entity'],
                 if (item['kind'] == 'support')
                   t('仅查看，需通过战略配备使用', 'Browse only. Use as a stratagem.')
                 else if (!hasInventoryId(item))
                   t('仅查看，缺少库存 ID', 'Browse only. No inventory ID.'),
               ].join(' · '),
               _ArmoryCatalogKind.attachment => [
-                hexId(id),
+                hexId(id!),
                 ...(item['slots'] as List).cast<int>().map(slotName),
               ].join(' · '),
-              _ArmoryCatalogKind.stratagem => hidden
-                  ? [
-                      t('隐藏战备 · 仅查看', 'Hidden stratagem · Browse only'),
-                      if (item['stratagemTypeId'] != null)
-                        'TypeID ${item['stratagemTypeId']}'
-                      else
-                        t('类型待确认', 'Type pending'),
-                      if (item['uses'] != null)
-                        t('次数 ${item['uses'] == -1 ? "不限" : item['uses']}', 'Uses ${item['uses'] == -1 ? "unlimited" : item['uses']}'),
-                      if (item['cooldown'] != null)
-                        t('冷却 ${item['cooldown']} 秒', 'Cooldown ${item['cooldown']} s'),
-                      if (item['displayNameLocIds'] != null)
-                        'LocID ${(item['displayNameLocIds'] as List).join(", ")}',
-                      if (item['entityHashes'] is List && (item['entityHashes'] as List).isNotEmpty)
-                        'Entity ${(item['entityHashes'] as List).join(", ")}',
-                      if (item['nameStatus'] == 'internal_name_translation')
-                        t('内部名译名', 'Internal-name translation'),
-                      t('许可证待确认', 'License unverified'),
-                    ].join(' · ')
-                  : t(
-                      '战备数据 ID ${hexId(id)}',
-                      'Stratagem data ID ${hexId(id)}',
-                    ),
+              _ArmoryCatalogKind.stratagem =>
+                hidden
+                    ? [
+                        t('隐藏战备 · 仅查看', 'Hidden stratagem · Browse only'),
+                        if (item['stratagemTypeId'] != null)
+                          'TypeID ${item['stratagemTypeId']}'
+                        else
+                          t('类型待确认', 'Type pending'),
+                        if (item['uses'] != null)
+                          t(
+                            '次数 ${item['uses'] == -1 ? "不限" : item['uses']}',
+                            'Uses ${item['uses'] == -1 ? "unlimited" : item['uses']}',
+                          ),
+                        if (item['cooldown'] != null)
+                          t(
+                            '冷却 ${item['cooldown']} 秒',
+                            'Cooldown ${item['cooldown']} s',
+                          ),
+                        if (item['displayNameLocIds'] != null)
+                          'LocID ${(item['displayNameLocIds'] as List).join(", ")}',
+                        if (item['entityHashes'] is List &&
+                            (item['entityHashes'] as List).isNotEmpty)
+                          'Entity ${(item['entityHashes'] as List).join(", ")}',
+                        if (item['nameStatus'] == 'internal_name_translation')
+                          t('内部名译名', 'Internal-name translation'),
+                        t('许可证待确认', 'License unverified'),
+                      ].join(' · ')
+                    : t(
+                        '战备数据 ID ${hexId(id!)}',
+                        'Stratagem data ID ${hexId(id)}',
+                      ),
             };
             final aliases = (item['names'] as List?)?.join(' ') ?? '';
-            final searchable =
-                '$name $detail $id ${item['name'] ?? ''} ${item['zh'] ?? ''} $aliases'
-                    .toLowerCase();
+            final searchable = [
+              name,
+              detail,
+              id,
+              item['name'],
+              item['zh'],
+              aliases,
+            ].nonNulls.join(' ').toLowerCase();
             final compact = searchable.replaceAll(RegExp(r'\s+'), '');
             if (query
                 .trim()
@@ -4048,10 +4061,12 @@ class _InventoryPageState extends State<_InventoryPage> {
                         hiddenStratagems,
                         kind: _ArmoryCatalogKind.stratagem,
                       ),
-                child: Text(t(
-                  '浏览隐藏战备（${hiddenStratagems.length}）',
-                  'Browse hidden stratagems (${hiddenStratagems.length})',
-                )),
+                child: Text(
+                  t(
+                    '浏览隐藏战备（${hiddenStratagems.length}）',
+                    'Browse hidden stratagems (${hiddenStratagems.length})',
+                  ),
+                ),
               ),
             ),
             ExpansionTile(
