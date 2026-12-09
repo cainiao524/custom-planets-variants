@@ -88,17 +88,18 @@ TypeID 125（Buzzard Pursuit Missile Strike）的弹体 34 中，模型字段为
 
 同版 typelib 将战备行 `+136` 定义为 `uint64` 数组。从 167 条 8.0 战备记录读取实体引用，其中 158 条非空，156 条至少命中一个 `EntitySettingsHashmap` 实体键。整组引用在 205 个 `LoadoutEntryComponentData` 有效键中全部未命中，包含已有正常配装用法的飞鹰 500 千克炸弹、飞鹰空袭和轨道电磁炮。三个对照项的 `LoadoutPackage` 也和各自战备行 `+152` 一致。
 
-战备行 `+4` 的 32 位数据 ID 可与进度目录 `progressionCategory=10` 的 `itemId` 对照。用 8.0 战备表对照本机 HellForge 的 **25480438 历史进度目录**，旧目录的类别 10 有 105 行，共命中 99 条 8.0 战备定义。三个对照项如下。
+战备行 `+4` 的 32 位数据 ID 可与进度目录 `progressionCategory=10` 子项的 `itemId` 对照。子项的 `parentId` 等于类别 11 许可证的 `mixId` 时，报告列出这条父子关联。用 8.0 战备表对照本机 HellForge 的 **25480438 历史进度目录**，105 个子项与 102 个许可证中，99 条 8.0 战备有子项命中，其中 97 条有明确的许可证父项。 [HellForge 战备目录实现](https://github.com/SkyeShade/HellForge/blob/a4dd089eb56cdd5cd96c3cefe6e80eba5848d6fa/src/HellForge.LocalBackend/RegisteredItems.cs)
 
-| TypeID | 战备 | 数据 ID／目录 itemId | 历史 mixId |
-| ---: | --- | --- | ---: |
-| 3 | 飞鹰 500 千克炸弹 | `0xF583B70B` | 1982351727 |
-| 19 | 飞鹰空袭 | `0x49CFDA04` | 700547364 |
-| 63 | 轨道电磁炮 | `0xA39552A5` | 2197477188 |
+| TypeID | 战备 | 数据 ID／目录 itemId | 历史子项 MixID | 历史许可证 MixID |
+| ---: | --- | --- | ---: | ---: |
+| 3 | 飞鹰 500 千克炸弹 | `0xF583B70B` | 1982351727 | 3977158988 |
+| 19 | 飞鹰空袭 | `0x49CFDA04` | 700547364 | 2474408748 |
+| 63 | 轨道电磁炮 | `0xA39552A5` | 2197477188 | 201738752 |
+| 126 | 战旗 | `0x8703E7B7` | 1247082912 | 240614143 |
 
-同一历史目录中，TypeID 126 的 `itemId=2265180087` 对应两个 `mixId`（1247082912、2265180087）。九条 Buzzard 的数据 ID 在该历史目录中的直接命中数为 0。CPV 继续将九条的许可证 MixID 留空。核实 8.0 的注册关系需要同版进度目录和可核验的配装映射。
+战旗另有一个无父项的子项 `mixId=2265180087`。报告保留这两个子项，只在 `licenseLinks` 列出有明确第 11 类父项的关联。已检查本机安装与归档会话的 20 份目录文件，内容共有两种。带 build 的是上述 25480438，随附目录没有 build 字段。两份都无九条 Buzzard 的直接匹配。CPV 的许可证字段继续留空，8.0 原生注册需要同版目录及可核验的配装映射。
 
-复现时执行 `verify_stratagem_table.py <26926980 可读战备表> --progression-catalog <本地 item-catalog.json>`。报告记录目录声明的 build，并保留同一 itemId 的所有不同 mixId。本次历史目录 SHA-256 为 `9a15d535539b942dbb81cd1af90529ffbc63350e34d9331ace43d9dad1066be4`。
+复现时执行 `verify_stratagem_table.py <26926980 可读战备表> --progression-catalog <本地 item-catalog.json>`。报告记录目录声明的 build，区分子项和许可证，并保留同一 itemId 的所有不同子项 MixID。历史目录 SHA-256 为 `9a15d535539b942dbb81cd1af90529ffbc63350e34d9331ace43d9dad1066be4`。
 
 ## Shredder 的 8.0 描述 LocID
 

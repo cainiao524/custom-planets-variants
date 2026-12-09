@@ -103,7 +103,7 @@ def summarize(rows):
 
 
 def compare_progression(rows, catalog):
-    """Join data IDs to category-10 item IDs and retain every distinct mix ID."""
+    """Join data IDs to category-10 items and resolve explicit category-11 parents."""
     if not isinstance(catalog, dict) or not isinstance(catalog.get('items'), list):
         raise ValueError('progression catalog must contain an items array')
     build = catalog.get('build')
@@ -112,33 +112,50 @@ def compare_progression(rows, catalog):
     if build is not None and (type(build) is not int or build <= 0):
         raise ValueError('invalid progression catalog build')
     by_item = {}
-    category_count = 0
+    licenses = set()
+    child_count = 0
+    license_count = 0
     for item in catalog['items']:
         if not isinstance(item, dict):
             raise ValueError('progression catalog item must be an object')
-        if item.get('progressionCategory') != 10:
+        category = item.get('progressionCategory')
+        if category not in (10, 11):
             continue
         item_id, mix_id = item.get('itemId'), item.get('mixId')
         if any(type(value) is not int or not 0 < value < 2**32 for value in (item_id, mix_id)):
             raise ValueError('invalid progression item or mix ID')
-        by_item.setdefault(item_id, set()).add(mix_id)
-        category_count += 1
+        if category == 11:
+            licenses.add(mix_id)
+            license_count += 1
+            continue
+        parent_id = item.get('parentId')
+        if parent_id is not None and (type(parent_id) is not int or not 0 <= parent_id < 2**32):
+            raise ValueError('invalid progression parent ID')
+        by_item.setdefault(item_id, set()).add((mix_id, parent_id))
+        child_count += 1
 
     matches = []
     for row in sorted(rows, key=lambda row: row['typeId']):
         item_id = int(row['dataIdHex'], 16)
         if item_id in by_item:
+            children = by_item[item_id]
+            licenses_for_item = sorted((mix, parent) for mix, parent in children if parent in licenses)
             matches.append({
                 'typeId': row['typeId'],
                 'internalName': row['internalName'],
                 'itemId': item_id,
-                'mixIds': sorted(by_item[item_id]),
+                'mixIds': sorted({mix for mix, _ in children}),
+                'licenseLinks': [
+                    {'childMixId': mix, 'licenseMixId': parent} for mix, parent in licenses_for_item
+                ],
             })
     return {
         'catalogBuild': build,
         'sameBuild': build == BUILD,
-        'category10Rows': category_count,
+        'category10Rows': child_count,
+        'category11Rows': license_count,
         'matchedDefinitions': len(matches),
+        'matchedDefinitionsWithLicenseLinks': sum(bool(match['licenseLinks']) for match in matches),
         'matches': matches,
     }
 

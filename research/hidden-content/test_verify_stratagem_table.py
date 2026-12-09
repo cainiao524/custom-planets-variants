@@ -55,8 +55,32 @@ class ReadableStratagemTests(unittest.TestCase):
         self.assertEqual(report['matchedDefinitions'], 1)
         self.assertEqual(report['matches'][0]['itemId'], item_id)
         self.assertEqual(report['matches'][0]['mixIds'], [64, 128])
+        self.assertEqual(report['matches'][0]['licenseLinks'], [])
         with self.assertRaisesRegex(ValueError, 'invalid progression item'):
             compare_progression(rows, {'items': [dict(item, mixId=True)]})
+
+    def test_progression_links_only_explicit_category_11_parents(self):
+        rows = list(_read_rows(fixture('BOMBER. CARPET (NAPALM)'), 1))
+        item_id = 0x324A1CE2
+        child = {'itemId': item_id, 'mixId': 128, 'progressionCategory': 10}
+        catalog = {'build': 26926980, 'items': [
+            dict(child, parentId=512),
+            dict(child, mixId=item_id),
+            dict(child, mixId=256, parentId=1024),
+            dict(child, mixId=384, parentId=2048),
+            {'itemId': 42, 'mixId': 512, 'progressionCategory': 11},
+            {'itemId': 43, 'mixId': 1024, 'progressionCategory': 1},
+        ]}
+        report = compare_progression(rows, catalog)
+        self.assertTrue(report['sameBuild'])
+        self.assertEqual(report['category11Rows'], 1)
+        self.assertEqual(report['matchedDefinitionsWithLicenseLinks'], 1)
+        self.assertEqual(report['matches'][0]['mixIds'], [128, 256, 384, item_id])
+        self.assertEqual(report['matches'][0]['licenseLinks'], [
+            {'childMixId': 128, 'licenseMixId': 512},
+        ])
+        with self.assertRaisesRegex(ValueError, 'invalid progression parent'):
+            compare_progression(rows, {'items': [dict(child, parentId=True)]})
 
     def test_upgrade_csv_reproduces_the_published_table_fingerprint(self):
         export = (
