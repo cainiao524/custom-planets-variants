@@ -66,13 +66,17 @@ FileDiver 修订 `44ff783c26b70453b592949a099eedd9f7739699` 内嵌的 `generated
 | --- | --- | --- |
 | `644f8a3b` | `73c70badcb10ea0b` | `passive_armor_postmortem_explosion` |
 | `638b9586` | `bb121a2d5802cd04` | `passive_armor_constitution` |
-| `d4051c83` | `eb73b092c6bf160a` | 名称待确认 |
+| `d4051c83` | `eb73b092c6bf160a` | Wwise 库 ID `2405633414`，文件名待确认 |
 | `6667bdaa` | `a8aee68881828f22` | Wwise 库 ID `2130147697`，名称待确认 |
 | `904f9ded` | `d86ffc47024214e5` | `passive_booster_hellpod_firebomb` |
 | `d4384ebe` | `dd7b8b0f9fa6a6a3` | `passive_booster_hellpod_smokepods` |
 | `8e28d6fc` | `737565290cf867c1` | `passive_booster_hellpod_stun` |
 
 上表五个名称使用 FileDiver 路径哈希或当前归档名称核对。三个已命名的空降舱音效库的 Wwise ID 可从对应名称复核；以同一读法取得第四个库的 ID。粒子 `89b5505e263b09ed` 和 `c4f07ca5bcbd52fd` 也出现在爆炸设置表，后者可解析为 `illuminate_shield_tripod_break`。七条增量和九个资源哈希在同版战备表的直接命中数均为零。32 位键的触发语义及两个音效库的名称仍待核实。 [FileDiver Wwise 读取](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/stingray/wwise/wwise.go)
+
+从 Steam 8.0 的 3,597 个归档读取七个 `wwise_bank` 原始头，解出的版本均为 154。Personal Shield 对应增量 `08d993a66e16c02f` 写入的库 `2405633414` 位于归档 `e555687b0adbadd1`，有 13 个 HIRC Event。第二组未命名的库 `2130147697` 位于归档 `1a9e1e280e0112d8`，有两个 HIRC Event（`1626303972`、`3755055384`）。FileDiver 读取的 504 个 `wwise_dep` 路径均未给出这七个库的文件名。五个已确认名称的 Wwise ID 均可按库名复算。 [FileDiver 音效路径读取](https://github.com/xypwn/filediver/blob/44ff783c26b70453b592949a099eedd9f7739699/hashes/generate/wwise/deps/deps.go) · [Audiokinetic 名称哈希](https://github.com/audiokinetic/WwiseIncludes/blob/master/SDK/include/AK/SoundEngine/Common/AkSoundEngine.h)
+
+对已校验的 56 张 8.0 生成表搜索第二组四个键的 32 位小端值，四个键各只命中独立资源依赖表。`d4051c83` 另有一个被动表命中，对应 Personal Shield。`6667bdaa` 的装备归属与触发条件继续等待可追溯的引用。
 
 ## 8.0 机载弹体与挂点
 
