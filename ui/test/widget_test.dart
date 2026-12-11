@@ -81,6 +81,27 @@ class DelayedCertificateCore extends FakeCore {
       : super.call(method, args);
 }
 
+const sporeGroup = {
+  'key': 'variant-1244',
+  'faction': 2,
+  'nameZhHans': '孢裂变种',
+  'nameZhHant': '孢裂變種',
+  'nameEn': 'Spore Burst Strain',
+  'effectIds': [1244, 1386],
+  'aliases': ['bugs_gloom'],
+  'basis': 'hostops-menu',
+};
+
+const invasionGroup = {
+  'key': 'variant-1413',
+  'faction': 4,
+  'nameZhHans': '入侵舰队',
+  'nameZhHant': '入侵艦隊',
+  'nameEn': 'Invasion Fleet',
+  'effectIds': [1413],
+  'basis': 'hostops-menu',
+};
+
 void main() {
   testWidgets('color picker synchronizes HEX, RGB and transparency', (
     tester,
@@ -527,6 +548,114 @@ void main() {
     expect(core.targets.single['effects'], [1431, 90001]);
     await tester.pumpWidget(const SizedBox());
   });
+  testWidgets(
+    'variant groups fill missing IDs, toggle as a group and save exact IDs',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 850);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final core = FakeCore()
+        ..targets = [
+          {
+            'planet': 64,
+            'effects': [1386, 987654],
+          },
+        ];
+      core.catalog['variantGroups'] = [sporeGroup, invasionGroup];
+      await tester.pumpWidget(
+        CpvApp(core: core, initial: core.initial, nativeWindow: false),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('编辑'));
+      await tester.pumpAndSettle();
+      final editor = find.byType(PlanetEditor);
+      final search = find.descendant(
+        of: editor,
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(search, '孢裂變種');
+      await tester.pumpAndSettle();
+      final group = find.byKey(const ValueKey('variant-1244'));
+      final checkbox = find.descendant(
+        of: group,
+        matching: find.byType(Checkbox),
+      );
+      expect(tester.widget<Checkbox>(checkbox).value, isNull);
+      expect(find.textContaining('1/2'), findsOneWidget);
+      await tester.tap(checkbox);
+      await tester.pumpAndSettle();
+      expect(tester.widget<Checkbox>(checkbox).value, isTrue);
+      expect(find.textContaining('3 / 32'), findsOneWidget);
+      await tester.tap(group);
+      await tester.pumpAndSettle();
+      expect(tester.widget<Checkbox>(checkbox).value, isFalse);
+      expect(find.textContaining('1 / 32'), findsOneWidget);
+      await tester.tap(group);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('变种组合'));
+      await tester.pumpAndSettle();
+      await tester.enterText(search, '#1413');
+      await tester.pumpAndSettle();
+      final invasion = find.byKey(const ValueKey('variant-1413'));
+      await tester.tap(invasion);
+      await tester.pumpAndSettle();
+      expect(find.text('按 ID 添加'), findsOneWidget);
+      await tester.tap(find.text('保存方案'));
+      await tester.pumpAndSettle();
+      final target = core.targets.single;
+      expect(target['effects'], [987654, 1244, 1386, 1413]);
+      expect(target['explicit_effects'], isTrue);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'group overflow changes nothing and a one-ID group can fill slot 32',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 850);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final original = List.generate(31, (index) => 90000 + index);
+      final core = FakeCore()
+        ..targets = [
+          {'planet': 64, 'effects': original},
+        ];
+      core.catalog['variantGroups'] = [sporeGroup, invasionGroup];
+      core.catalog['referenceEffects'] = [
+        {'id': 1386, 'name': '孢裂图标', 'catalogMissing': true},
+      ];
+      await tester.pumpWidget(
+        CpvApp(core: core, initial: core.initial, nativeWindow: false),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('编辑'));
+      await tester.pumpAndSettle();
+      final group = find.byKey(const ValueKey('variant-1244'));
+      final checkbox = find.descendant(
+        of: group,
+        matching: find.byType(Checkbox),
+      );
+      expect(find.textContaining('当前目录缺少 #1386'), findsOneWidget);
+      await tester.tap(checkbox);
+      await tester.pumpAndSettle();
+      expect(find.text('最多选择 32 个效果'), findsOneWidget);
+      expect(tester.widget<Checkbox>(checkbox).value, isFalse);
+      expect(find.textContaining('31 / 32'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('variant-1413')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('32 / 32'), findsOneWidget);
+      await tester.tap(find.text('保存方案'));
+      await tester.pumpAndSettle();
+      expect(core.targets.single['effects'], [...original, 1413]);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets('direct effect ID entry shares the planet selection limit', (
     tester,

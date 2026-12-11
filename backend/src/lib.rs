@@ -3,6 +3,7 @@ use serde_json::{Value, json};
 use std::{collections::BTreeSet, fs, io::Write, path::Path};
 
 pub const CATALOG: &str = include_str!("../../assets/war_catalog.json");
+const HOSTOPS_EFFECTS: &str = include_str!("../../assets/hostops_planet_effects.json");
 pub const ADDON_SHA256: &str = env!("CPV_ADDON_SHA256");
 
 pub fn verified_addon(path: &Path) -> Result<Vec<u8>> {
@@ -59,6 +60,13 @@ pub fn validate_targets(input: &Value) -> Result<Value> {
             }
         }
         let mut t = json!({"planet": planet, "effects": effects});
+        if let Some(explicit) = row.get("explicit_effects") {
+            ensure!(
+                explicit.is_boolean(),
+                "词条选择模式必须是布尔值 / Invalid explicit effect selection"
+            );
+            t["explicit_effects"] = explicit.clone();
+        }
         for (key, default) in [
             ("enabled", true),
             ("campaign", false),
@@ -177,6 +185,26 @@ pub fn import_document(value: Value) -> Result<Value> {
 
 pub fn catalog(profile: &Path) -> Result<Value> {
     let mut meta: Value = serde_json::from_str(CATALOG)?;
+    let hostops: Value = serde_json::from_str(HOSTOPS_EFFECTS)?;
+    for row in meta["effects"].as_array_mut().unwrap() {
+        let Some(fields) = hostops["effectMetadata"][row["id"].to_string()].as_object() else {
+            continue;
+        };
+        for (key, value) in fields {
+            if key == "aliases" {
+                let mut aliases = row[key].as_array().cloned().unwrap_or_default();
+                for alias in value.as_array().unwrap() {
+                    if !aliases.contains(alias) {
+                        aliases.push(alias.clone());
+                    }
+                }
+                row[key] = json!(aliases);
+            } else {
+                row[key] = value.clone();
+            }
+        }
+    }
+    let mut reference_effects = Vec::new();
     if let Ok(live) = read_json(&profile.join("war-proxy/catalog.json")) {
         if let Some(rows) = live["effects"].as_array().filter(|rows| !rows.is_empty()) {
             let mut merged = Vec::new();
@@ -239,9 +267,32 @@ pub fn catalog(profile: &Path) -> Result<Value> {
                 merged.push(e);
             }
             if !merged.is_empty() {
+                reference_effects.extend(
+                    meta["effects"].as_array().unwrap().iter().filter_map(|e| {
+                        if seen.contains(&e["id"].as_i64().unwrap()) {
+                            return None;
+                        }
+                        let mut e = e.clone();
+                        e["catalogMissing"] = json!(true);
+                        Some(e)
+                    }),
+                );
                 meta["effects"] = json!(merged);
             }
         }
+    }
+    // Community records are searchable references, never authoritative definitions.
+    let listed = meta["effects"].as_array().unwrap();
+    for id in [1184, 1185] {
+        if listed.iter().any(|row| row["id"] == id) {
+            continue;
+        }
+        let mut row = hostops["effectMetadata"][id.to_string()].clone();
+        row["id"] = json!(id);
+        row["experimental"] = json!(true);
+        row["catalogMissing"] = json!(true);
+        row["communityReference"] = json!(true);
+        reference_effects.push(row);
     }
     for path in ["planet-catalog.json", "war-proxy/planets.json"] {
         let Ok(live) = read_json(&profile.join(path)) else {
@@ -276,7 +327,11 @@ pub fn catalog(profile: &Path) -> Result<Value> {
     }
     // Large game string dictionary stays inside the core; UI only receives display records.
     Ok(
-        json!({"effects":meta["effects"],"planets":meta["planets"],"revision":meta["catalog_revision"]}),
+        json!({
+            "effects":meta["effects"],"referenceEffects":reference_effects,
+            "variantGroups":hostops["variantGroups"],
+            "planets":meta["planets"],"revision":meta["catalog_revision"]
+        }),
     )
 }
 
@@ -378,6 +433,48 @@ mod tests {
         }
     }
     #[test]
+    fn hostops_catalog_groups_reference_verified_ids_without_granting_definitions() {
+        let root = std::env::temp_dir().join(format!("cpv-hostops-catalog-{}", std::process::id()));
+        let cached = catalog(&root).unwrap();
+        let effects = cached["effects"].as_array().unwrap();
+        let groups = cached["variantGroups"].as_array().unwrap();
+        assert_eq!(effects.len(), 317);
+        assert_eq!(groups.len(), 19);
+        assert_eq!(groups.iter().filter(|g| g["basis"] == "hostops-menu").count(), 18);
+        assert!(groups.iter().all(|g| {
+            let ids = g["effectIds"].as_array().unwrap();
+            !ids.is_empty() && ids.iter().all(|id| effects.iter().any(|e| &e["id"] == id))
+        }));
+        for (key, ids) in [
+            ("variant-1244", json!([1244, 1386])),
+            ("variant-1433", json!([1433, 1434])),
+            ("variant-1413", json!([1413])),
+            ("variant-1435", json!([1435, 1436])),
+        ] {
+            assert_eq!(groups.iter().find(|g| g["key"] == key).unwrap()["effectIds"], ids);
+        }
+        assert_eq!(cached["referenceEffects"][0]["id"], 1184);
+        assert_eq!(cached["referenceEffects"][1]["id"], 1185);
+        for row in cached["referenceEffects"].as_array().unwrap() {
+            assert_eq!(row["catalogMissing"], true);
+            assert!(row.get("effectType").is_none());
+        }
+    }
+    #[test]
+    fn explicit_effect_selection_round_trips_and_legacy_plans_stay_legacy() {
+        let targets = json!([
+            {"planet": 182, "effects": [1413, 1413], "explicit_effects": true},
+            {"planet": 183, "effects": [1414]},
+        ]);
+        let imported = import_document(json!({"schema": 2, "targets": targets})).unwrap();
+        assert_eq!(imported[0]["explicit_effects"], true);
+        assert_eq!(imported[0]["effects"], json!([1413]));
+        assert!(imported[1].get("explicit_effects").is_none());
+        assert!(validate_targets(&json!([
+            {"planet": 182, "effects": [1413], "explicit_effects": 1}
+        ])).is_err());
+    }
+    #[test]
     fn live_catalog_drops_stale_ids_and_does_not_reuse_changed_names() {
         let root = std::env::temp_dir().join(format!("cpv-live-catalog-{}", std::process::id()));
         fs::create_dir_all(root.join("war-proxy")).unwrap();
@@ -389,6 +486,10 @@ mod tests {
         .unwrap();
         let live = catalog(&root).unwrap();
         assert_eq!(live["effects"].as_array().unwrap().len(), 1);
+        assert!(live["referenceEffects"].as_array().unwrap().iter()
+            .any(|e| e["id"] == 1430 && e["catalogMissing"] == true));
+        assert!(!live["referenceEffects"].as_array().unwrap().iter()
+            .any(|e| e["id"] == 1431));
         assert_eq!(live["effects"][0]["groupKey"], "variants");
         assert_eq!(live["effects"][0]["experimental"], true);
         assert_ne!(live["effects"][0]["name"], "强酸变种（暂译）");

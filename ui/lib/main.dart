@@ -10,14 +10,17 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+
 import 'expressive_theme.dart';
 import 'interaction_motion.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player_win/video_player_win.dart';
+
 import 'updates.dart';
 import 'core.dart';
 import 'diagnostics.dart';
@@ -179,7 +182,10 @@ class CpvApp extends StatefulWidget {
 class _CpvAppState extends State<CpvApp>
     with WidgetsBindingObserver, WindowListener, TickerProviderStateMixin {
   late Json settings, state;
-  late List<Json> targets, effects;
+  late List<Json> targets;
+  late final ValueNotifier<List<Json>> effectCatalog;
+  late final List<Json> variantGroups;
+  List<Json> get effects => effectCatalog.value;
   late final ValueNotifier<List<Json>> planetCatalog;
   List<Json> get planets => planetCatalog.value;
   late final String currentVersion;
@@ -304,7 +310,9 @@ class _CpvAppState extends State<CpvApp>
     Diagnostics.enabled = settings['diagnostics'] == true;
     state = Json.from(widget.initial['state']);
     targets = rows(widget.initial['targets']);
-    effects = rows(widget.initial['catalog']['effects']);
+    final catalog = widget.initial['catalog'] as Map;
+    effectCatalog = ValueNotifier(effectRows(catalog));
+    variantGroups = rows(catalog['variantGroups'] ?? []);
     planetCatalog = ValueNotifier(rows(widget.initial['catalog']['planets']));
     timer = Timer.periodic(const Duration(seconds: 1), (_) => poll());
     appearanceTimer = Timer.periodic(const Duration(seconds: 10), (_) {
@@ -321,6 +329,10 @@ class _CpvAppState extends State<CpvApp>
 
   static List<Json> rows(dynamic v) =>
       (v as List).map((e) => Json.from(e)).toList();
+  static List<Json> effectRows(Map catalog) => [
+    ...rows(catalog['effects']),
+    ...rows(catalog['referenceEffects'] ?? []),
+  ];
   @override
   void didChangePlatformBrightness() {
     if (settings['theme'] == 'system') setState(() {});
@@ -375,6 +387,7 @@ class _CpvAppState extends State<CpvApp>
     wallpaperReveal.dispose();
     unawaited(outgoingVideo?.dispose() ?? Future<void>.value());
     previousTheme?.dispose();
+    effectCatalog.dispose();
     planetCatalog.dispose();
     WidgetsBinding.instance.removeObserver(this);
     if (widget.nativeWindow && Platform.isWindows) {
@@ -445,7 +458,7 @@ class _CpvAppState extends State<CpvApp>
         final catalog = await widget.core.call('catalog');
         if (mounted) {
           setState(() {
-            effects = rows(catalog['effects']);
+            effectCatalog.value = effectRows(catalog);
             planetCatalog.value = rows(catalog['planets']);
           });
         }
@@ -1153,6 +1166,7 @@ class _CpvAppState extends State<CpvApp>
             : {
                 'planet': p['id'],
                 'effects': <int>[],
+                'explicit_effects': true,
                 'enabled': true,
                 'owner': 0,
                 'campaign': false,
@@ -1186,24 +1200,28 @@ class _CpvAppState extends State<CpvApp>
           padding: const EdgeInsets.all(14),
           child: SizedBox(
             width: math.min(MediaQuery.sizeOf(context).width - 28, 780),
-            child: PlanetEditor(
-              frosted:
-                  settings['material'] != 'solid' &&
-                  (backgroundImage != null || backgroundVideo != null),
-              frostOpacity:
-                  (frostPreview ??
-                          (settings['opacity'] as num? ?? .76).toDouble())
-                      .clamp(.2, 1),
-              target: target,
-              effects: effects,
-              planets: planets,
-              en: en,
-              onSave: (draft) async {
-                final data = await widget.core.call('save_target', {
-                  'target': draft,
-                });
-                if (mounted) setState(() => targets = rows(data));
-              },
+            child: ValueListenableBuilder(
+              valueListenable: effectCatalog,
+              builder: (context, currentEffects, _) => PlanetEditor(
+                frosted:
+                    settings['material'] != 'solid' &&
+                    (backgroundImage != null || backgroundVideo != null),
+                frostOpacity:
+                    (frostPreview ??
+                            (settings['opacity'] as num? ?? .76).toDouble())
+                        .clamp(.2, 1),
+                target: target,
+                effects: currentEffects,
+                variantGroups: variantGroups,
+                planets: planets,
+                en: en,
+                onSave: (draft) async {
+                  final data = await widget.core.call('save_target', {
+                    'target': draft,
+                  });
+                  if (mounted) setState(() => targets = rows(data));
+                },
+              ),
             ),
           ),
         ),
@@ -2121,6 +2139,7 @@ class _CpvAppState extends State<CpvApp>
 
   Widget catalogPage() => EffectLibrary(
     effects: effects,
+    variantGroups: variantGroups,
     en: en,
     selected: const {},
     onToggle: null,
@@ -4396,6 +4415,13 @@ const groupHelp = {
 
 const _maxPlanetEffects = 32;
 const _maxPlanetEffectId = 0x7fffffff;
+const _effectGroupFilter = 'variant-groups';
+const _variantFactions = {
+  0: ['通用组合', 'Shared'],
+  2: ['虫族', 'Terminid'],
+  3: ['机器人', 'Automaton'],
+  4: ['光能族', 'Illuminate'],
+};
 
 class EffectLibrary extends StatefulWidget {
   const EffectLibrary({
@@ -4404,12 +4430,16 @@ class EffectLibrary extends StatefulWidget {
     required this.en,
     required this.selected,
     required this.onToggle,
+    this.onToggleGroup,
+    this.variantGroups = const [],
     this.header,
   });
   final List<Json> effects;
   final bool en;
   final Set<int> selected;
   final void Function(int)? onToggle;
+  final void Function(List<int>)? onToggleGroup;
+  final List<Json> variantGroups;
   final Widget? header;
   @override
   State<EffectLibrary> createState() => _EffectLibraryState();
@@ -4419,6 +4449,12 @@ class _EffectLibraryState extends State<EffectLibrary> {
   final search = TextEditingController();
   String group = 'all';
   bool onlySelected = false;
+  String t(String zh, String en) => widget.en ? en : zh;
+  String groupName(Json group) =>
+      group[widget.en ? 'nameEn' : 'nameZhHans'] as String;
+  String factionName(Json group) =>
+      _variantFactions[group['faction']]![widget.en ? 1 : 0];
+  List<int> groupIds(Json group) => (group['effectIds'] as List).cast<int>();
 
   @override
   void dispose() {
@@ -4512,11 +4548,11 @@ class _EffectLibraryState extends State<EffectLibrary> {
 
   @override
   Widget build(BuildContext context) {
-    final knownIds = widget.effects.map((row) => row['id']).toSet();
+    final byId = {for (final row in widget.effects) row['id']: row};
     final allEffects = [
       ...widget.effects,
       for (final id in widget.selected)
-        if (!knownIds.contains(id))
+        if (!byId.containsKey(id))
           {
             'id': id,
             'name': '未收录效果 #$id',
@@ -4528,14 +4564,33 @@ class _EffectLibraryState extends State<EffectLibrary> {
                 'Save the plan to keep this ID. CPV can add it to war status once it appears in the current catalog.',
           },
     ];
+    final query = search.text.trim().toLowerCase();
+    final singleQuery = RegExp(r'^#\d+$').hasMatch(query)
+        ? query.substring(1)
+        : query;
     final rows = allEffects
         .where(
           (e) =>
-              matches(e, search.text) &&
+              matches(e, singleQuery) &&
               (group == 'all' || e['groupKey'] == group) &&
               (!onlySelected || widget.selected.contains(e['id'])),
         )
         .toList();
+    final variantRows = (group == 'all' || group == _effectGroupFilter)
+        ? widget.variantGroups.where((variant) {
+            final ids = groupIds(variant);
+            final key = [
+              variant['nameZhHans'],
+              variant['nameZhHant'],
+              variant['nameEn'],
+              variant['aliases'],
+              factionName(variant),
+              for (final id in ids) '#$id',
+            ].join(' ').toLowerCase();
+            return key.contains(query) &&
+                (!onlySelected || ids.any(widget.selected.contains));
+          }).toList()
+        : <Json>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -4552,8 +4607,8 @@ class _EffectLibraryState extends State<EffectLibrary> {
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.search),
                   hintText: widget.en
-                      ? 'Search effect, Chinese name or ID'
-                      : '搜索效果名称、英文名或 ID',
+                      ? 'Search effects, variant groups or IDs'
+                      : '搜索词条、变种组合或 ID',
                 ),
               ),
             ),
@@ -4574,17 +4629,28 @@ class _EffectLibraryState extends State<EffectLibrary> {
           height: 54,
           child: HorizontalCategoryBar(
             children: [
-              for (final key in ['all', ...groups.keys])
+              for (final key in [
+                'all',
+                if (widget.variantGroups.isNotEmpty) _effectGroupFilter,
+                ...groups.keys,
+              ])
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: Tooltip(
                     message: key == 'all'
                         ? (widget.en ? 'Browse all effects.' : '显示全部类别的效果。')
+                        : key == _effectGroupFilter
+                        ? t(
+                            '同一组词条一起添加，已选 ID 不重复计算。',
+                            'Add all IDs in a group without duplicating existing selections.',
+                          )
                         : groupHelp[key]![widget.en ? 1 : 0],
                     child: ChoiceChip(
                       label: Text(
                         key == 'all'
                             ? (widget.en ? 'All' : '全部')
+                            : key == _effectGroupFilter
+                            ? t('变种组合', 'Variant groups')
                             : groups[key]![widget.en ? 1 : 0],
                       ),
                       selected: group == key,
@@ -4598,7 +4664,13 @@ class _EffectLibraryState extends State<EffectLibrary> {
         Row(
           children: [
             Text(
-              '${rows.length} ${widget.en ? 'effects' : '项效果'}',
+              t('${rows.length} 项词条', '${rows.length} effects') +
+                  (variantRows.isEmpty
+                      ? ''
+                      : t(
+                          ' · ${variantRows.length} 组变种',
+                          ' · ${variantRows.length} variant groups',
+                        )),
               style: const TextStyle(fontSize: 12),
             ),
             const Spacer(),
@@ -4613,9 +4685,12 @@ class _EffectLibraryState extends State<EffectLibrary> {
         const SizedBox(height: 8),
         Expanded(
           child: ListView.builder(
-            itemCount: rows.length,
+            itemCount: variantRows.length + rows.length,
             itemBuilder: (context, i) {
-              final row = rows[i];
+              if (i < variantRows.length) {
+                return variantTile(variantRows[i], byId);
+              }
+              final row = rows[i - variantRows.length];
               final id = row['id'] as int;
               return Padding(
                 padding: const EdgeInsets.only(bottom: 8),
@@ -4643,7 +4718,17 @@ class _EffectLibraryState extends State<EffectLibrary> {
                       style: const TextStyle(fontWeight: FontWeight.w500),
                     ),
                     subtitle: Text(
-                      '#$id  ·  ${groups[row['groupKey']]?[widget.en ? 1 : 0] ?? row['groupKey']}${row['experimental'] == true ? '  ·  ${widget.en ? 'Experimental' : '实验性'}' : ''}',
+                      [
+                        '#$id',
+                        groups[row['groupKey']]?[widget.en ? 1 : 0] ??
+                            row['groupKey'],
+                        if (row['catalogMissing'] == true)
+                          t('当前目录未收录', 'Not in current catalog'),
+                        if (row['stopsMissions'] == true)
+                          t('可能不出任务', 'May prevent missions'),
+                        if (row['experimental'] == true)
+                          t('实验性', 'Experimental'),
+                      ].join('  ·  '),
                       style: const TextStyle(fontSize: 12),
                     ),
                     trailing: IconButton(
@@ -4664,6 +4749,63 @@ class _EffectLibraryState extends State<EffectLibrary> {
     );
   }
 
+  Widget variantTile(Json variant, Map<dynamic, Json> byId) {
+    final ids = groupIds(variant);
+    final selected = ids.where(widget.selected.contains).length;
+    final allSelected = selected == ids.length;
+    final missing = ids.where((id) => byId[id]?['catalogMissing'] == true);
+    final subtitle = [
+      factionName(variant),
+      ids.map((id) => '#$id').join(' + '),
+      if (widget.onToggleGroup != null) '$selected/${ids.length}',
+      if (variant['basis'] == 'cpv-addition-candidate')
+        t('CPV 候选', 'CPV candidate'),
+      if (missing.isNotEmpty)
+        t(
+          '当前目录缺少 ${missing.map((id) => '#$id').join(', ')}',
+          'Missing from current catalog: ${missing.map((id) => '#$id').join(', ')}',
+        ),
+    ].join('  ·  ');
+    final toggle = widget.onToggleGroup;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: selected > 0
+            ? Theme.of(context).colorScheme.secondaryContainer
+            : Theme.of(context).colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+        child: ListTile(
+          key: ValueKey<String>(variant['key'] as String),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 7,
+          ),
+          leading: toggle == null
+              ? const Icon(Icons.layers_outlined)
+              : Checkbox(
+                  tristate: true,
+                  value: allSelected
+                      ? true
+                      : selected == 0
+                      ? false
+                      : null,
+                  semanticLabel: groupName(variant),
+                  onChanged: (_) => toggle(ids),
+                ),
+          title: Text(
+            groupName(variant),
+            style: const TextStyle(fontWeight: FontWeight.w500),
+          ),
+          subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
+          onTap: toggle == null ? null : () => toggle(ids),
+        ),
+      ),
+    );
+  }
+
   Future<void> showEffectDetails(Json row) {
     final en = widget.en;
     final temporary = row['effectType'] == 32;
@@ -4674,6 +4816,16 @@ class _EffectLibraryState extends State<EffectLibrary> {
             : row['description'] ?? row['reference_note']);
     final paragraphs = [
       '#${row['id']}',
+      if (row['catalogMissing'] == true)
+        t(
+          '此 ID 只供保存或查阅。当前战况目录收录后，CPV 才会将它写入战况。',
+          'This ID can be saved or browsed. CPV can only apply it once the current war catalog contains it.',
+        ),
+      if (row['stopsMissions'] == true)
+        t(
+          'HostOps 将此词条标记为可能不出任务。',
+          'HostOps marks this effect as potentially preventing missions.',
+        ),
       if (description is String && description.trim().isNotEmpty) description,
       if (temporary) ...[
         en
@@ -4710,6 +4862,7 @@ class PlanetEditor extends StatefulWidget {
     super.key,
     required this.target,
     required this.effects,
+    this.variantGroups = const [],
     required this.planets,
     required this.en,
     this.frosted = false,
@@ -4718,6 +4871,7 @@ class PlanetEditor extends StatefulWidget {
   });
   final Json target;
   final List<Json> effects, planets;
+  final List<Json> variantGroups;
   final bool en;
   final bool frosted;
   final double frostOpacity;
@@ -4741,15 +4895,23 @@ class _PlanetEditorState extends State<PlanetEditor> {
   }
 
   void toggle(int id) {
-    if (!selected.contains(id) && selected.length >= _maxPlanetEffects) {
+    toggleGroup([id]);
+  }
+
+  void toggleGroup(List<int> ids) {
+    final next = {...selected};
+    if (ids.every(next.contains)) {
+      next.removeAll(ids);
+    } else {
+      next.addAll(ids);
+    }
+    if (next.length > _maxPlanetEffects) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(t('最多选择 32 个效果', 'Maximum 32 effects'))),
       );
       return;
     }
-    setState(
-      () => selected.contains(id) ? selected.remove(id) : selected.add(id),
-    );
+    setState(() => selected = next);
   }
 
   @override
@@ -4830,9 +4992,11 @@ class _PlanetEditorState extends State<PlanetEditor> {
                       child: switch (tab) {
                         0 => EffectLibrary(
                           effects: widget.effects,
+                          variantGroups: widget.variantGroups,
                           en: widget.en,
                           selected: selected,
                           onToggle: toggle,
+                          onToggleGroup: toggleGroup,
                         ),
                         1 => operations(),
                         _ => weather(),
@@ -4903,6 +5067,13 @@ class _PlanetEditorState extends State<PlanetEditor> {
                                   return;
                                 }
                                 draft['effects'] = selected.toList();
+                                final original = Set<int>.from(
+                                  widget.target['effects'],
+                                );
+                                if (original.length != selected.length ||
+                                    !original.containsAll(selected)) {
+                                  draft['explicit_effects'] = true;
+                                }
                                 setState(() {
                                   saving = true;
                                   saveError = null;

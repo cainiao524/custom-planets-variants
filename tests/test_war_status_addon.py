@@ -636,6 +636,26 @@ class TestWarStatusAddon(unittest.TestCase):
             result,_=addon.rewrite_status(BASE,plan,allowed,effect_types=types)
             self.assertEqual(result['planetActiveEffects'],[{'index':182,'galacticEffectId':1308}])
 
+    def test_explicit_effects_use_exact_ids_without_hidden_pair_expansion(self):
+        types = {1413: 40, 1414: 71, 1432: 71, 1433: 71, 1434: 40, 1386: 71}
+        plan = {"targets": [{"planet": 182, "effects": [1413, 1433, 1434, 1386],
+                             "explicit_effects": True}]}
+        result, _ = addon.rewrite_status(BASE, plan, set(types), effect_types=types)
+        self.assertEqual([e['galacticEffectId'] for e in result['planetActiveEffects']],
+                         [1413, 1433, 1434, 1386])
+
+        recovery = {}
+        result, _ = addon.rewrite_status(BASE, plan, set(types) - {1434},
+                                         effect_types=types, recovery=recovery)
+        self.assertEqual([e['galacticEffectId'] for e in result['planetActiveEffects']],
+                         [1413, 1433, 1386])
+        self.assertEqual(recovery['unavailable_effects'], {182: [1434]})
+        self.assertEqual(plan['targets'][0]['effects'], [1413, 1433, 1434, 1386])
+
+        with self.assertRaises(ValueError):
+            addon.normalize_targets({"targets": [{"planet": 182, "effects": [],
+                                                  "explicit_effects": "true"}]})
+
     def test_opening_zero_count_campaign(self):
         plan={'targets':[{'planet':182,'effects':[],'campaign':True}]}
         original=dict(BASE,campaigns=[{'id':10,'planetIndex':182,'type':0,'count':0}])

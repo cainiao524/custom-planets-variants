@@ -1,0 +1,1828 @@
+{
+  "schema": 1,
+  "hostOpsCommit": "6c0951268804eb4cb011ccba06935858b38e91d5",
+  "gweSource": {
+    "capturedUtc": "2026-12-09T04:38:27Z",
+    "sha256": "f884e54651ded50f8d68b3874b1577fae4dd98e74d0c2fab3fe6197f39257f2d",
+    "effectCount": 317
+  },
+  "effectMetadata": {
+    "1": {
+      "aliases": [
+        "未解效果 #1"
+      ]
+    },
+    "13": {
+      "aliases": [
+        "未解效果 #13"
+      ]
+    },
+    "87": {
+      "aliases": [
+        "战场弹药增加",
+        "增加戰場彈藥"
+      ]
+    },
+    "1126": {
+      "aliases": [
+        "未解效果 #1126"
+      ]
+    },
+    "1127": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: EAGLE 500KG BOMB",
+        "Temporary stratagem: Unresolved effect #1127 #1127"
+      ]
+    },
+    "1128": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: EAGLE 500KG BOMB",
+        "Temporary stratagem: Unresolved effect #1128 #1128"
+      ]
+    },
+    "1129": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: SH-32 SHIELD GENERATOR PACK",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1129"
+      ]
+    },
+    "1130": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: A/ARC-3 TESLA TOWER",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1130"
+      ]
+    },
+    "1131": {
+      "aliases": [
+        "未解效果 #1131",
+        "指向未识别战备 0xE5545B40（作用未确认）"
+      ]
+    },
+    "1132": {
+      "aliases": [
+        "未解效果 #1132",
+        "指向 A/M-23 电磁冲击波迫击哨戒炮（作用未确认）"
+      ]
+    },
+    "1133": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: A/M-12 MORTAR SENTRY",
+        "Temporary stratagem: Unresolved effect #1133 #1133"
+      ]
+    },
+    "1135": {
+      "aliases": [
+        "Temporary equipment #1135"
+      ]
+    },
+    "1136": {
+      "aliases": [
+        "未解效果 #1136"
+      ]
+    },
+    "1137": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: RS-422 RAILGUN",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1137"
+      ]
+    },
+    "1139": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: EAGLE NAPALM AIRSTRIKE",
+        "Temporary stratagem: Unresolved effect #1139 #1139"
+      ]
+    },
+    "1141": {
+      "aliases": [
+        "未解效果 #1141"
+      ]
+    },
+    "1142": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: EAGLE 500KG BOMB",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1142"
+      ]
+    },
+    "1143": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: MG-43 MACHINE GUN",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1143"
+      ]
+    },
+    "1144": {
+      "aliases": [
+        "弹药短缺",
+        "彈藥短缺"
+      ]
+    },
+    "1145": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: ORBITAL LASER",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1145"
+      ]
+    },
+    "1147": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: ORBITAL EMS STRIKE",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1147"
+      ]
+    },
+    "1148": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: EXO-45 PATRIOT EXOSUIT",
+        "Temporary stratagem: Unresolved effect #1148 #1148"
+      ]
+    },
+    "1149": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: LIFT-850 JUMP PACK",
+        "Temporary stratagem: EQUIPMENT TESTING #1149"
+      ]
+    },
+    "1150": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: B-1 SUPPLY PACK",
+        "Temporary stratagem: EQUIPMENT TESTING #1150",
+        "补给包",
+        "B-1 补给背包",
+        "补给背包"
+      ]
+    },
+    "1152": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: APW-1 ANTI-MATERIEL RIFLE",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1152"
+      ]
+    },
+    "1153": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: RS-422 RAILGUN",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1153"
+      ]
+    },
+    "1154": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: ORBITAL RAILCANNON STRIKE",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1154"
+      ]
+    },
+    "1155": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: AC-8 AUTOCANNON",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1155"
+      ]
+    },
+    "1156": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: EAGLE 110MM ROCKET PODS",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1156"
+      ]
+    },
+    "1159": {
+      "aliases": [
+        "核算修正"
+      ]
+    },
+    "1160": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: ORBITAL EMS STRIKE",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1160"
+      ]
+    },
+    "1161": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: EAGLE NAPALM AIRSTRIKE",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1161"
+      ]
+    },
+    "1162": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: EXO-45 PATRIOT EXOSUIT",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1162"
+      ]
+    },
+    "1163": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: EAGLE 110MM ROCKET PODS",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1163"
+      ]
+    },
+    "1165": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: LIFT-850 JUMP PACK",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1165"
+      ]
+    },
+    "1166": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: EAGLE 500KG BOMB",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1166"
+      ]
+    },
+    "1167": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: FLAM-40 FLAMETHROWER",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1167",
+        "火焰喷射器",
+        "喷火器",
+        "FLAM-40"
+      ]
+    },
+    "1168": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: LAS-98 LASER CANNON",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1168"
+      ]
+    },
+    "1169": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: EAT-17 EXPENDABLE ANTI-TANK",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1169"
+      ]
+    },
+    "1170": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: RL-77 AIRBURST ROCKET LAUNCHER",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1170"
+      ]
+    },
+    "1171": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: MD-17 ANTI-TANK MINES",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1171"
+      ]
+    },
+    "1172": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: ORBITAL GAS STRIKE",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1172",
+        "毒气打击",
+        "轨道毒气",
+        "毒气空袭"
+      ]
+    },
+    "1173": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: EXO-49 EMANCIPATOR EXOSUIT",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1173"
+      ]
+    },
+    "1174": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: A/M-12 MORTAR SENTRY",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1174"
+      ]
+    },
+    "1175": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: A/G-16 GATLING SENTRY",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1175"
+      ]
+    },
+    "1176": {
+      "aliases": [
+        "未解效果 #1176"
+      ]
+    },
+    "1177": {
+      "aliases": [
+        "黑洞",
+        "未解效果 #1177",
+        "Black Hole"
+      ]
+    },
+    "1178": {
+      "aliases": [
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1178"
+      ]
+    },
+    "1179": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: AC-8 AUTOCANNON",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1179"
+      ]
+    },
+    "1181": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: MLS-4X COMMANDO",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1181"
+      ]
+    },
+    "1184": {
+      "aliases": [
+        "MD-I4 燃烧地雷",
+        "ARSENAL AUGMENTATION: MD-I4 INCENDIARY MINES",
+        "MD-14 燃烧地雷",
+        "MD-I4 INCENDIARY MINES"
+      ],
+      "name": "MD-I4 燃烧地雷",
+      "englishName": "Armory addition: MD-I4 Incendiary Mines",
+      "groupKey": "stratagems"
+    },
+    "1185": {
+      "aliases": [
+        "MD-6 反步兵雷区",
+        "ARSENAL AUGMENTATION: MD-6 ANTI-PERSONNEL MINEFIELD",
+        "MD-6 ANTI-PERSONNEL MINEFIELD"
+      ],
+      "name": "MD-6 反步兵雷区",
+      "englishName": "Armory addition: MD-6 Anti-Personnel Minefield",
+      "groupKey": "stratagems"
+    },
+    "1188": {
+      "aliases": [
+        "浓重阴霾"
+      ]
+    },
+    "1190": {
+      "aliases": [
+        "无法抵达",
+        "Unreachable"
+      ]
+    },
+    "1193": {
+      "aliases": [
+        "阴霾边缘",
+        "Gloom Border"
+      ]
+    },
+    "1194": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: ORBITAL NAPALM BARRAGE",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1194"
+      ]
+    },
+    "1195": {
+      "aliases": [
+        "DSS建筑工地 - 第1阶段",
+        "DSS建築工地：第一階段",
+        "DSS Construction Site- Phase 1"
+      ]
+    },
+    "1196": {
+      "aliases": [
+        "DSS物流中心",
+        "DSS後勤中心"
+      ]
+    },
+    "1197": {
+      "aliases": [
+        "异星昆虫学研究中心",
+        "異化昆蟲中心"
+      ]
+    },
+    "1198": {
+      "aliases": [
+        "深部地幔铸造复合体",
+        "深地函鍛造複合廠區"
+      ]
+    },
+    "1199": {
+      "aliases": [
+        "DSS建筑工地 - 第2阶段",
+        "DSS建築工地：第二階段",
+        "DSS Construction Site- Phase 2"
+      ]
+    },
+    "1200": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: A/ARC-3 TESLA TOWER",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1200"
+      ]
+    },
+    "1201": {
+      "aliases": [
+        "未解效果 #1201"
+      ]
+    },
+    "1202": {
+      "aliases": [
+        "喷射旅（敌人）",
+        "THE JET BRIGADE (Enemies)"
+      ]
+    },
+    "1203": {
+      "aliases": [
+        "喷射旅"
+      ]
+    },
+    "1204": {
+      "aliases": [
+        "自由日",
+        "LIBERTY DAY"
+      ]
+    },
+    "1205": {
+      "aliases": [
+        "DSS建筑工地 - 第3阶段",
+        "DSS建築工地：第三階段"
+      ]
+    },
+    "1206": {
+      "aliases": [
+        "终结族研究保护区",
+        "蟲族研究保護區"
+      ]
+    },
+    "1207": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: E/MG-101 HMG EMPLACEMENT",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1207"
+      ]
+    },
+    "1209": {
+      "aliases": [
+        "鹰式风暴",
+        "飞鹰毒气空袭",
+        "飞鹰风暴毒气"
+      ]
+    },
+    "1210": {
+      "aliases": [
+        "轨道封锁（优化空投）"
+      ]
+    },
+    "1211": {
+      "aliases": [
+        "行星轰炸"
+      ]
+    },
+    "1212": {
+      "aliases": [
+        "飞鹰风暴（星图标记）",
+        "EAGLE STORM (Marker)"
+      ]
+    },
+    "1213": {
+      "aliases": [
+        "轨道封锁（星图标记）",
+        "ORBITAL BLOCKADE (Marker)"
+      ]
+    },
+    "1214": {
+      "aliases": [
+        "行星轰炸：解放增益",
+        "BOMBARDMENT LIBERATION BOOST"
+      ]
+    },
+    "1215": {
+      "aliases": [
+        "轨道封锁（阻断进攻）"
+      ]
+    },
+    "1216": {
+      "aliases": [
+        "飞鹰风暴（防御增益）"
+      ]
+    },
+    "1217": {
+      "aliases": [
+        "民主太空站"
+      ]
+    },
+    "1218": {
+      "aliases": [
+        "未解效果 #1218"
+      ]
+    },
+    "1222": {
+      "aliases": [
+        "恢复速度覆盖",
+        "Regen Override"
+      ]
+    },
+    "1225": {
+      "aliases": [
+        "未解效果 #1225"
+      ]
+    },
+    "1226": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: FAF-14 SPEAR",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1226"
+      ]
+    },
+    "1227": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: MG-43 MACHINE GUN",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1227"
+      ]
+    },
+    "1228": {
+      "aliases": [
+        "梅里迪亚黑洞（旧星图标记）",
+        "MERIDIAN BLACK HOLE (old map marker)"
+      ],
+      "stopsMissions": true
+    },
+    "1229": {
+      "aliases": [
+        "梅里迪亚黑洞"
+      ],
+      "stopsMissions": true
+    },
+    "1230": {
+      "aliases": [
+        "梅里迪亚黑洞（另一效果）"
+      ],
+      "stopsMissions": true
+    },
+    "1231": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: MD-8 GAS MINES",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1231"
+      ]
+    },
+    "1232": {
+      "aliases": [
+        "工廠中心"
+      ]
+    },
+    "1233": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: STA-X3 W.A.S.P. LAUNCHER",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1233"
+      ]
+    },
+    "1234": {
+      "aliases": [
+        "科學中心"
+      ]
+    },
+    "1235": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: MD-17 ANTI-TANK MINES",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1235"
+      ]
+    },
+    "1236": {
+      "aliases": [
+        "公民监控和安全中心",
+        "公民監控及安全中心"
+      ]
+    },
+    "1237": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: ORBITAL 380MM HE BARRAGE",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1237"
+      ]
+    },
+    "1238": {
+      "aliases": [
+        "行动支持",
+        "行動支持"
+      ]
+    },
+    "1239": {
+      "aliases": [
+        "噴射隊工廠"
+      ]
+    },
+    "1240": {
+      "aliases": [
+        "濒临毁灭",
+        "VERGE OF DESTRUCTION"
+      ]
+    },
+    "1241": {
+      "aliases": [
+        "破碎星球"
+      ],
+      "stopsMissions": true
+    },
+    "1242": {
+      "aliases": [
+        "移动中的星球",
+        "MOVING PLANET"
+      ]
+    },
+    "1243": {
+      "aliases": [
+        "掠食者变种（敌人）",
+        "PREDATOR STRAIN (Enemies)"
+      ]
+    },
+    "1244": {
+      "aliases": [
+        "孢子爆裂变种（敌人）",
+        "Spore Burst Strain (Enemies)",
+        "孢裂变种（星图标签）"
+      ]
+    },
+    "1245": {
+      "aliases": [
+        "掠食者变种"
+      ]
+    },
+    "1246": {
+      "aliases": [
+        "禁止战役",
+        "CAMPAIGN BLOCKER"
+      ]
+    },
+    "1247": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: MD-8 GAS MINES",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1247"
+      ]
+    },
+    "1248": {
+      "aliases": [
+        "焚烧军团（敌人）",
+        "THE INCINERATION CORPS (Enemies)"
+      ]
+    },
+    "1249": {
+      "aliases": [
+        "焚烧军团"
+      ]
+    },
+    "1252": {
+      "aliases": [
+        "破碎星球（另一效果）"
+      ],
+      "stopsMissions": true
+    },
+    "1254": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: MG-206 HEAVY MACHINE GUN",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1254"
+      ]
+    },
+    "1256": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: E/GL-21 GRENADIER BATTLEMENT",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1256"
+      ]
+    },
+    "1261": {
+      "aliases": [
+        "机甲储备：爱国者",
+        "Temporary equipment #1261"
+      ]
+    },
+    "1262": {
+      "aliases": [
+        "机甲储备：解放者",
+        "EXOSUIT RESERVES",
+        "Temporary equipment #1262"
+      ]
+    },
+    "1263": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: M-105 STALWART",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1263"
+      ]
+    },
+    "1265": {
+      "aliases": [
+        "Temporary equipment #1265"
+      ]
+    },
+    "1267": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: ORBITAL GAS STRIKE",
+        "Temporary stratagem: Unresolved effect #1267 #1267",
+        "毒气打击",
+        "轨道毒气",
+        "毒气空袭"
+      ]
+    },
+    "1268": {
+      "aliases": [
+        "負面能量實驗室"
+      ]
+    },
+    "1269": {
+      "aliases": [
+        "大軍"
+      ]
+    },
+    "1270": {
+      "aliases": [
+        "未解效果 #1270"
+      ]
+    },
+    "1271": {
+      "aliases": [
+        "未解效果 #1271",
+        "未确认效果 #1271（社区记录见于超级地球）"
+      ]
+    },
+    "1274": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: M-105 STALWART",
+        "Temporary stratagem: Unresolved effect #1274 #1274"
+      ]
+    },
+    "1275": {
+      "aliases": [
+        "Temporary equipment #1275"
+      ]
+    },
+    "1276": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: FX-12 SHIELD GENERATOR RELAY",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1276"
+      ]
+    },
+    "1277": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: ORBITAL NAPALM BARRAGE",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1277"
+      ]
+    },
+    "1279": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: M-102 FAST RECONNAISSANCE VEHICLE",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1279"
+      ]
+    },
+    "1280": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: ORBITAL SMOKE STRIKE",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1280"
+      ]
+    },
+    "1281": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: EAGLE SMOKE STRIKE",
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1281"
+      ]
+    },
+    "1282": {
+      "aliases": [
+        "绝地潜兵训练基地",
+        "絕地戰兵訓練設施"
+      ]
+    },
+    "1283": {
+      "aliases": [
+        "工厂巨型步行机激增",
+        "FACTORY STRIDER SURGE"
+      ]
+    },
+    "1284": {
+      "aliases": [
+        "ARSENAL AUGMENTATION: GR-8 RECOILLESS RIFLE",
+        "Temporary stratagem: Unresolved effect #1284 #1284"
+      ]
+    },
+    "1285": {
+      "aliases": [
+        "穿刺者暴走",
+        "IMPALER RAMPAGE"
+      ]
+    },
+    "1286": {
+      "aliases": [
+        "希望新城建造区",
+        "希望新城建設地"
+      ]
+    },
+    "1287": {
+      "aliases": [
+        "希望新城"
+      ]
+    },
+    "1288": {
+      "aliases": [
+        "孢子爆裂拾荒虫激增",
+        "SPORE BURST SCAVENGER RAMPAGE"
+      ]
+    },
+    "1289": {
+      "aliases": [
+        "Temporary equipment #1289"
+      ]
+    },
+    "1291": {
+      "aliases": [
+        "志向新城",
+        "抱負新城"
+      ]
+    },
+    "1292": {
+      "aliases": [
+        "盛盼新城",
+        "嚮往新城"
+      ]
+    },
+    "1293": {
+      "aliases": [
+        "冲锋虫暴走",
+        "CHARGER RAMPAGE"
+      ]
+    },
+    "1295": {
+      "aliases": [
+        "第二代暴政公园",
+        "暴政公園2"
+      ]
+    },
+    "1298": {
+      "aliases": [
+        "Temporary equipment #1298"
+      ]
+    },
+    "1301": {
+      "aliases": [
+        "Temporary stratagem: Unresolved effect #1301 #1301"
+      ]
+    },
+    "1302": {
+      "aliases": [
+        "Temporary stratagem: Unresolved effect #1302 #1302"
+      ]
+    },
+    "1303": {
+      "aliases": [
+        "破地变种（敌人）",
+        "RUPTURE STRAIN (ENEMIES)",
+        "爆裂变种（星图标签）"
+      ]
+    },
+    "1304": {
+      "aliases": [
+        "阿尔法哨站",
+        "阿爾法哨站",
+        "OUTPOST ALPHA",
+        "未解效果 #1304"
+      ]
+    },
+    "1306": {
+      "aliases": [
+        "龙蟑（敌人）",
+        "DRAGONROACHES (Enemies)"
+      ]
+    },
+    "1307": {
+      "aliases": [
+        "虫巢领主（敌人）",
+        "HIVE LORDS (Enemies)"
+      ]
+    },
+    "1308": {
+      "aliases": [
+        "虫巢领主"
+      ]
+    },
+    "1309": {
+      "aliases": [
+        "龙蟑"
+      ]
+    },
+    "1310": {
+      "aliases": [
+        "破地变种",
+        "爆裂变种（局内效果）"
+      ]
+    },
+    "1311": {
+      "aliases": [
+        "虫窝世界",
+        "巢穴世界",
+        "HIVE WORLD"
+      ]
+    },
+    "1312": {
+      "aliases": [
+        "轻度“阴霾”笼罩",
+        "輕度憂霾覆蓋"
+      ]
+    },
+    "1313": {
+      "aliases": [
+        "中度“阴霾”笼罩",
+        "中度憂霾覆蓋"
+      ]
+    },
+    "1315": {
+      "aliases": [
+        "重度“阴霾”笼罩",
+        "重度憂霾籠罩"
+      ]
+    },
+    "1318": {
+      "aliases": [
+        "“阴霾”源头",
+        "憂霾源頭"
+      ]
+    },
+    "1324": {
+      "aliases": [
+        "超镁铁矿井",
+        "超基性岩礦場"
+      ]
+    },
+    "1328": {
+      "aliases": [
+        "Temporary stratagem: Unresolved effect #1328 #1328"
+      ]
+    },
+    "1329": {
+      "aliases": [
+        "自由日庆典"
+      ]
+    },
+    "1331": {
+      "aliases": [
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1331"
+      ]
+    },
+    "1332": {
+      "aliases": [
+        "Temporary stratagem: Unresolved effect #1332 #1332"
+      ]
+    },
+    "1334": {
+      "aliases": [
+        "Temporary stratagem: Unresolved effect #1334 #1334"
+      ]
+    },
+    "1335": {
+      "aliases": [
+        "Temporary stratagem: Unresolved effect #1335 #1335"
+      ]
+    },
+    "1336": {
+      "aliases": [
+        "未解效果 #1336"
+      ]
+    },
+    "1337": {
+      "aliases": [
+        "Temporary equipment #1337"
+      ]
+    },
+    "1338": {
+      "aliases": [
+        "Temporary equipment #1338"
+      ]
+    },
+    "1339": {
+      "aliases": [
+        "Temporary equipment #1339"
+      ]
+    },
+    "1340": {
+      "aliases": [
+        "Temporary equipment #1340"
+      ]
+    },
+    "1341": {
+      "aliases": [
+        "未解效果 #1341"
+      ]
+    },
+    "1342": {
+      "aliases": [
+        "异见监禁中心 (CECOD)",
+        "異議分子收容中心（CECOD）"
+      ]
+    },
+    "1343": {
+      "aliases": [
+        "Temporary stratagem: Unresolved effect #1343 #1343"
+      ]
+    },
+    "1344": {
+      "aliases": [
+        "潘朵拉基地"
+      ]
+    },
+    "1345": {
+      "aliases": [
+        "轨道120MM高爆/电磁弹火力网",
+        "軌道120MM高爆彈/電磁炮彈幕"
+      ]
+    },
+    "1346": {
+      "aliases": [
+        "燃烧加特林火力网",
+        "燃燒彈格林機槍彈幕"
+      ]
+    },
+    "1347": {
+      "aliases": [
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1347"
+      ]
+    },
+    "1348": {
+      "aliases": [
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1348"
+      ]
+    },
+    "1349": {
+      "aliases": [
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1349"
+      ]
+    },
+    "1350": {
+      "aliases": [
+        "烟幕增强型游走火力网",
+        "煙霧強化軌道步行者彈幕"
+      ]
+    },
+    "1351": {
+      "aliases": [
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1351"
+      ]
+    },
+    "1352": {
+      "aliases": [
+        "常规黑洞",
+        "常規黑洞"
+      ],
+      "stopsMissions": true
+    },
+    "1353": {
+      "aliases": [
+        "数据中心",
+        "資料中心"
+      ]
+    },
+    "1355": {
+      "aliases": [
+        "重甲敌人激增"
+      ]
+    },
+    "1357": {
+      "aliases": [
+        "浩克激增"
+      ]
+    },
+    "1359": {
+      "aliases": [
+        "毁灭者激增"
+      ]
+    },
+    "1360": {
+      "aliases": [
+        "生化人（敌人）",
+        "CYBORGS (Enemies)"
+      ]
+    },
+    "1361": {
+      "aliases": [
+        "生化人"
+      ]
+    },
+    "1363": {
+      "aliases": [
+        "驾驶员短缺",
+        "駕駛員短缺"
+      ]
+    },
+    "1365": {
+      "aliases": [
+        "轨道波动",
+        "軌道震盪",
+        "Temporary equipment #1365"
+      ]
+    },
+    "1367": {
+      "aliases": [
+        "医疗补给紧张",
+        "醫療補給吃緊"
+      ]
+    },
+    "1368": {
+      "aliases": [
+        "未解效果 #1368"
+      ]
+    },
+    "1370": {
+      "aliases": [
+        "飞鹰时间减慢",
+        "飛鷹重新武裝減速"
+      ]
+    },
+    "1373": {
+      "aliases": [
+        "1级异界风暴",
+        "1級外層風暴"
+      ]
+    },
+    "1374": {
+      "aliases": [
+        "2级异界风暴",
+        "2級外層風暴"
+      ]
+    },
+    "1375": {
+      "aliases": [
+        "3级异界风暴",
+        "3級外層風暴"
+      ]
+    },
+    "1376": {
+      "aliases": [
+        "寂域",
+        "虛無",
+        "THE VOID",
+        "The Void"
+      ]
+    },
+    "1377": {
+      "aliases": [
+        "无智者大军（敌人）",
+        "MINDLESS MASSES (Enemies)"
+      ]
+    },
+    "1378": {
+      "aliases": [
+        "无智者大军"
+      ]
+    },
+    "1379": {
+      "aliases": [
+        "征用者"
+      ]
+    },
+    "1380": {
+      "aliases": [
+        "征用者（敌人）",
+        "APPROPRIATORS (Enemies)"
+      ]
+    },
+    "1381": {
+      "aliases": [
+        "未解效果 #1381"
+      ]
+    },
+    "1382": {
+      "aliases": [
+        "未解效果 #1382"
+      ]
+    },
+    "1383": {
+      "aliases": [
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1383"
+      ]
+    },
+    "1384": {
+      "aliases": [
+        "Temporary equipment #1384"
+      ]
+    },
+    "1385": {
+      "aliases": [
+        "Temporary equipment #1385"
+      ]
+    },
+    "1386": {
+      "aliases": [
+        "孢子爆裂变种",
+        "孢裂变种（局内效果）"
+      ]
+    },
+    "1387": {
+      "aliases": [
+        "通信阵列",
+        "通訊陣列"
+      ]
+    },
+    "1388": {
+      "aliases": [
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1388"
+      ]
+    },
+    "1389": {
+      "aliases": [
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1389"
+      ]
+    },
+    "1390": {
+      "aliases": [
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1390"
+      ]
+    },
+    "1392": {
+      "aliases": [
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1392"
+      ]
+    },
+    "1393": {
+      "aliases": [
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1393"
+      ]
+    },
+    "1394": {
+      "aliases": [
+        "Temporary equipment #1394"
+      ]
+    },
+    "1395": {
+      "aliases": [
+        "终结族遏制体系+",
+        "蟲族控制系統+"
+      ]
+    },
+    "1397": {
+      "aliases": [
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1397"
+      ]
+    },
+    "1398": {
+      "aliases": [
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1398"
+      ]
+    },
+    "1399": {
+      "aliases": [
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1399"
+      ]
+    },
+    "1400": {
+      "aliases": [
+        "超级地球武装部队大量驻扎"
+      ]
+    },
+    "1401": {
+      "aliases": [
+        "超级地球武装部队",
+        "SEAF",
+        "Heavy SEAF Presence (Enemies)"
+      ]
+    },
+    "1402": {
+      "aliases": [
+        "选票掠夺者（敌人）",
+        "VOTE SNATCHERS (Enemies)"
+      ]
+    },
+    "1403": {
+      "aliases": [
+        "选票掠夺者"
+      ]
+    },
+    "1404": {
+      "aliases": [
+        "未解效果 #1404"
+      ]
+    },
+    "1405": {
+      "aliases": [
+        "未解效果 #1405"
+      ]
+    },
+    "1406": {
+      "aliases": [
+        "寂域侧边星图区域",
+        "未解效果 #1406",
+        "SIDEBOARD VOID",
+        "寂域内部星球"
+      ]
+    },
+    "1407": {
+      "aliases": [
+        "寂域通路",
+        "虛無通道"
+      ]
+    },
+    "1408": {
+      "aliases": [
+        "寂域（特殊 BGM）"
+      ]
+    },
+    "1412": {
+      "aliases": [
+        "异常地点",
+        "異常地點",
+        "ANOMALY LOCATION"
+      ]
+    },
+    "1413": {
+      "aliases": [
+        "光能者入侵舰队（敌人）",
+        "INVASION FLEET (Enemies)"
+      ]
+    },
+    "1414": {
+      "aliases": [
+        "光能者入侵舰队"
+      ]
+    },
+    "1415": {
+      "aliases": [
+        "未解效果 #1415",
+        "监视者刷怪 -70%"
+      ]
+    },
+    "1416": {
+      "aliases": [
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1416"
+      ]
+    },
+    "1418": {
+      "aliases": [
+        "强制撤离",
+        "Force Evacuation"
+      ],
+      "stopsMissions": true
+    },
+    "1419": {
+      "aliases": [
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1419"
+      ]
+    },
+    "1420": {
+      "aliases": [
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1420"
+      ]
+    },
+    "1421": {
+      "aliases": [
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1421"
+      ]
+    },
+    "1422": {
+      "aliases": [
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1422"
+      ]
+    },
+    "1423": {
+      "aliases": [
+        "Temporary stratagem: WEAPONS EXPERIMENTATION #1423"
+      ]
+    },
+    "1424": {
+      "aliases": [
+        "Temporary equipment #1424"
+      ]
+    },
+    "1426": {
+      "aliases": [
+        "飞鹰掠过",
+        "飛鷹掠空秀",
+        "Eagle Fly By",
+        "EAGLE FLY BY",
+        "武器實驗",
+        "武器试验",
+        "type32 values=[2381989410, 4]；mixId=0x8DFA4622 → itemId=0x0443BC93（EAGLE FLY BY）",
+        "未发布战备 #1426（本地资源未确认）"
+      ],
+      "name": "临时配发：飞鹰掠过",
+      "englishName": "Temporary stratagem: Eagle Fly By",
+      "translation_source": "HostOps 三语目录与官方 GWE 装备引用",
+      "reference_note": "类型 32，MixID 0x8DFA4622 对应飞鹰掠过。实际配发仍待实机验证。",
+      "stratagemDetails": {
+        "zh": "类型 32，MixID 0x8DFA4622 对应飞鹰掠过。实际配发仍待实机验证。",
+        "en": "Type 32, MixID 0x8DFA4622 refers to Eagle Fly By. In-game availability is unverified."
+      }
+    },
+    "1427": {
+      "aliases": [
+        "轨道彩纸秀",
+        "軌道彩紙秀",
+        "ORBITAL CONFETTI",
+        "武器實驗",
+        "武器试验",
+        "type32 values=[376245393, 0]；mixId=0x166D0C91 → itemId=0xFE5DC262（ORBITAL CONFETTI）",
+        "未发布战备 #1427（本地资源未确认）"
+      ],
+      "name": "临时配发：轨道彩纸秀",
+      "englishName": "Temporary stratagem: ORBITAL CONFETTI",
+      "translation_source": "HostOps 三语目录与官方 GWE 装备引用",
+      "reference_note": "类型 32，MixID 0x166D0C91 对应轨道彩纸秀。实际配发仍待实机验证。",
+      "stratagemDetails": {
+        "zh": "类型 32，MixID 0x166D0C91 对应轨道彩纸秀。实际配发仍待实机验证。",
+        "en": "Type 32, MixID 0x166D0C91 refers to Orbital Confetti. In-game availability is unverified."
+      }
+    },
+    "1428": {
+      "aliases": [
+        "轨道炮攻击",
+        "軌道電磁炮攻擊",
+        "ORBITAL RAILCANNON STRIKE",
+        "武器實驗",
+        "武器试验",
+        "type32 values=[201738752, 0]；父物品 0x0C064A00 → 子项 itemId=0xA39552A5，mixId=0x82FAD744（与 GWE 1154 相同）",
+        "未发布战备 #1428（本地资源未确认）"
+      ]
+    },
+    "1429": {
+      "aliases": [
+        "未解效果 #1429",
+        "食腐虫/扑袭虫刷怪 +3000%"
+      ]
+    },
+    "1430": {
+      "aliases": [
+        "腐蚀性变种（敌人）",
+        "未解效果 #1430",
+        "CAUSTIC STRAIN (Enemies)"
+      ]
+    },
+    "1431": {
+      "aliases": [
+        "腐蚀性变种",
+        "强酸变种（暂译）",
+        "CAUSTIC STRAIN (experimental)"
+      ]
+    },
+    "1432": {
+      "aliases": [
+        "新增敌情 #1432（未识别）",
+        "New enemy presence #1432"
+      ]
+    },
+    "1433": {
+      "aliases": [
+        "毒瘴变种（候选战斗效果）",
+        "Noxious Strain (candidate enemy presence)"
+      ]
+    },
+    "1434": {
+      "aliases": [
+        "毒瘴变种（候选星图词条）",
+        "Noxious Strain (candidate map tag)"
+      ]
+    }
+  },
+  "variantGroups": [
+    {
+      "key": "variant-1243",
+      "faction": 2,
+      "nameZhHant": "掠食變種",
+      "nameZhHans": "掠食变种",
+      "nameEn": "Predator Strain",
+      "effectIds": [
+        1243,
+        1245
+      ],
+      "aliases": [
+        "掠食",
+        "bugs_super_predator",
+        "掠食者变种（敌人）",
+        "PREDATOR STRAIN (Enemies)",
+        "PREDATOR STRAIN",
+        "presence:bugs_super_predator",
+        "掠食者变种"
+      ],
+      "basis": "hostops-menu"
+    },
+    {
+      "key": "variant-1244",
+      "faction": 2,
+      "nameZhHant": "孢裂變種",
+      "nameZhHans": "孢裂变种",
+      "nameEn": "Spore Burst Strain",
+      "effectIds": [
+        1244,
+        1386
+      ],
+      "aliases": [
+        "阴霾",
+        "bugs_gloom",
+        "孢子爆裂变种（敌人）",
+        "Spore Burst Strain (Enemies)",
+        "SPORE BURST STRAIN",
+        "presence:bugs_gloom",
+        "孢子爆裂变种"
+      ],
+      "basis": "hostops-menu"
+    },
+    {
+      "key": "variant-1303",
+      "faction": 2,
+      "nameZhHant": "爆裂變種",
+      "nameZhHans": "爆裂变种",
+      "nameEn": "Rupture Strain",
+      "effectIds": [
+        1303,
+        1310
+      ],
+      "aliases": [
+        "掘地",
+        "bugs_burrower",
+        "破地变种（敌人）",
+        "RUPTURE STRAIN (ENEMIES)",
+        "RUPTURE STRAIN",
+        "presence:bugs_burrower",
+        "破地变种"
+      ],
+      "basis": "hostops-menu"
+    },
+    {
+      "key": "variant-1306",
+      "faction": 2,
+      "nameZhHant": "蟑龍",
+      "nameZhHans": "蟑龙",
+      "nameEn": "Dragonroaches",
+      "effectIds": [
+        1306,
+        1309
+      ],
+      "aliases": [
+        "bugs_dragon",
+        "龙蟑（敌人）",
+        "DRAGONROACHES (Enemies)",
+        "DRAGONROACHES",
+        "presence:bugs_dragon",
+        "龙蟑"
+      ],
+      "basis": "hostops-menu"
+    },
+    {
+      "key": "variant-1307",
+      "faction": 2,
+      "nameZhHant": "霸王蟲",
+      "nameZhHans": "霸王虫",
+      "nameEn": "Hive Lords",
+      "effectIds": [
+        1307,
+        1308
+      ],
+      "aliases": [
+        "bugs_hive_lord",
+        "虫巢领主（敌人）",
+        "HIVE LORDS (Enemies)",
+        "HIVE LORDS",
+        "presence:bugs_hive_lord",
+        "虫巢领主"
+      ],
+      "basis": "hostops-menu"
+    },
+    {
+      "key": "variant-1430",
+      "faction": 2,
+      "nameZhHant": "腐蝕變種",
+      "nameZhHans": "腐蚀变种",
+      "nameEn": "Caustic Strain",
+      "effectIds": [
+        1430,
+        1431
+      ],
+      "aliases": [
+        "腐蚀",
+        "Corrosive",
+        "Corrosive Strain",
+        "corrosive_strain_observed",
+        "腐蚀性变种（敌人）",
+        "CAUSTIC STRAIN (Enemies)",
+        "CAUSTIC STRAIN (experimental)",
+        "bugs_acid",
+        "CAUSTIC STRAIN",
+        "presence:bugs_acid",
+        "腐蚀性变种"
+      ],
+      "basis": "hostops-menu"
+    },
+    {
+      "key": "variant-1433",
+      "faction": 2,
+      "nameZhHant": "毒瘴變種",
+      "nameZhHans": "毒瘴变种",
+      "nameEn": "Noxious Strain",
+      "effectIds": [
+        1433,
+        1434
+      ],
+      "aliases": [
+        "毒瘴",
+        "Noxious",
+        "Noxious Strain",
+        "noxious_strain",
+        "Noxious Strain (candidate enemy presence)",
+        "Noxious Strain (candidate map tag)"
+      ],
+      "basis": "hostops-menu"
+    },
+    {
+      "key": "variant-1360",
+      "faction": 3,
+      "nameZhHant": "生化人",
+      "nameZhHans": "生化人",
+      "nameEn": "Cyborgs",
+      "effectIds": [
+        1360,
+        1361
+      ],
+      "aliases": [
+        "bots_cyborgs",
+        "生化人（敌人）",
+        "CYBORGS (Enemies)",
+        "CYBORGS",
+        "presence:bots_cyborgs"
+      ],
+      "basis": "hostops-menu"
+    },
+    {
+      "key": "variant-1248",
+      "faction": 3,
+      "nameZhHant": "灼熱部隊",
+      "nameZhHans": "灼热部队",
+      "nameEn": "The Incineration Corps",
+      "effectIds": [
+        1248,
+        1249
+      ],
+      "aliases": [
+        "象牙军团",
+        "bots_ivory_legion",
+        "焚烧军团（敌人）",
+        "THE INCINERATION CORPS (Enemies)",
+        "THE INCINERATION CORPS",
+        "presence:bots_ivory_legion",
+        "焚烧军团"
+      ],
+      "basis": "hostops-menu"
+    },
+    {
+      "key": "variant-1202",
+      "faction": 3,
+      "nameZhHant": "噴氣部隊",
+      "nameZhHans": "喷气部队",
+      "nameEn": "The Jet Brigade",
+      "effectIds": [
+        1202,
+        1203
+      ],
+      "aliases": [
+        "喷气旅",
+        "elite_bot_jumpattack",
+        "喷射旅（敌人）",
+        "THE JET BRIGADE (Enemies)",
+        "THE JET BRIGADE",
+        "presence:elite_bot_jumpattack",
+        "喷射旅"
+      ],
+      "basis": "hostops-menu"
+    },
+    {
+      "key": "variant-1413",
+      "faction": 4,
+      "nameZhHant": "入侵艦隊",
+      "nameZhHans": "入侵舰队",
+      "nameEn": "Invasion Fleet",
+      "effectIds": [
+        1413
+      ],
+      "aliases": [
+        "illuminate_invading",
+        "光能者入侵舰队（敌人）",
+        "INVASION FLEET (Enemies)",
+        "INVASION FLEET",
+        "presence:illuminate_invading",
+        "光能者入侵舰队"
+      ],
+      "basis": "hostops-menu"
+    },
+    {
+      "key": "variant-1377",
+      "faction": 4,
+      "nameZhHant": "無票者大軍",
+      "nameZhHans": "无票者大军",
+      "nameEn": "Mindless Masses",
+      "effectIds": [
+        1377,
+        1378
+      ],
+      "aliases": [
+        "收割者",
+        "illuminate_harvester",
+        "无智者大军（敌人）",
+        "MINDLESS MASSES (Enemies)",
+        "MINDLESS MASSES",
+        "presence:illuminate_harvester",
+        "无智者大军"
+      ],
+      "basis": "hostops-menu"
+    },
+    {
+      "key": "variant-1380",
+      "faction": 4,
+      "nameZhHant": "入侵者",
+      "nameZhHans": "入侵者",
+      "nameEn": "Appropriators",
+      "effectIds": [
+        1380,
+        1379
+      ],
+      "aliases": [
+        "工程师",
+        "illuminate_engineer",
+        "征用者（敌人）",
+        "APPROPRIATORS (Enemies)",
+        "APPROPRIATORS",
+        "presence:illuminate_engineer",
+        "征用者"
+      ],
+      "basis": "hostops-menu"
+    },
+    {
+      "key": "variant-1402",
+      "faction": 4,
+      "nameZhHant": "竊票者",
+      "nameZhHans": "窃票者",
+      "nameEn": "Vote Snatchers",
+      "effectIds": [
+        1402,
+        1403
+      ],
+      "aliases": [
+        "恐怖体",
+        "illuminate_bodyhorror",
+        "选票掠夺者（敌人）",
+        "VOTE SNATCHERS (Enemies)",
+        "VOTE SNATCHERS",
+        "presence:illuminate_bodyhorror",
+        "选票掠夺者"
+      ],
+      "basis": "hostops-menu"
+    },
+    {
+      "key": "variant-1401",
+      "faction": 0,
+      "nameZhHant": "重兵部署",
+      "nameZhHans": "重兵部署",
+      "nameEn": "Heavy SEAF Presence",
+      "effectIds": [
+        1401,
+        1400
+      ],
+      "aliases": [
+        "SEAF",
+        "seaf",
+        "超级地球武装部队大量驻扎（敌人）",
+        "Heavy SEAF Presence (Enemies)",
+        "Heavy SEAF Presence",
+        "presence:seaf",
+        "超级地球武装部队大量驻扎"
+      ],
+      "basis": "hostops-menu"
+    },
+    {
+      "key": "variant-1355",
+      "faction": 3,
+      "nameZhHant": "重甲激增",
+      "nameZhHans": "重甲激增",
+      "nameEn": "Heavy Armor Surge",
+      "effectIds": [
+        1355
+      ],
+      "aliases": [
+        "增兵-战车",
+        "bots_increased_warstriders",
+        "HEAVY ARMOR SURGE",
+        "presence:bots_increased_warstriders",
+        "重甲敌人激增"
+      ],
+      "basis": "hostops-menu"
+    },
+    {
+      "key": "variant-1357",
+      "faction": 3,
+      "nameZhHant": "巨型者激增",
+      "nameZhHans": "巨型者激增",
+      "nameEn": "Hulk Surge",
+      "effectIds": [
+        1357
+      ],
+      "aliases": [
+        "增兵-巨兽",
+        "bots_increased_hulks",
+        "HULK SURGE",
+        "presence:bots_increased_hulks",
+        "浩克激增"
+      ],
+      "basis": "hostops-menu"
+    },
+    {
+      "key": "variant-1359",
+      "faction": 3,
+      "nameZhHant": "蹂躪者激增",
+      "nameZhHans": "蹂躏者激增",
+      "nameEn": "Devastator Surge",
+      "effectIds": [
+        1359
+      ],
+      "aliases": [
+        "增兵-毁灭者",
+        "bots_increased_devastators",
+        "DEVASTATOR SURGE",
+        "presence:bots_increased_devastators",
+        "毁灭者激增"
+      ],
+      "basis": "hostops-menu"
+    },
+    {
+      "key": "variant-1435",
+      "faction": 3,
+      "nameZhHant": "機器人網路中隊",
+      "nameZhHans": "机器人网络中队",
+      "nameEn": "Botnet Squadron",
+      "effectIds": [
+        1435,
+        1436
+      ],
+      "aliases": [
+        "bots_armadas",
+        "钢铁围城"
+      ],
+      "basis": "cpv-addition-candidate"
+    }
+  ]
+}

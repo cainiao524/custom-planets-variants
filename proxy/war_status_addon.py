@@ -347,6 +347,9 @@ def normalize_targets(plan):
             effects = plan.get("variants", {}).get(raw.get("variant"), [])
         if not isinstance(effects, list) or len(effects) > 32 or any(type(e) is not int or e <= 0 for e in effects):
             raise ValueError("效果配置无效")
+        explicit_effects = raw.get("explicit_effects", False)
+        if type(explicit_effects) is not bool:
+            raise ValueError("词条选择模式必须是布尔值")
         owner, campaign_type = raw.get("owner", 0), raw.get("campaign_type", 0)
         campaign_race = raw.get("campaign_race", 0)
         if type(campaign_race) is not int or campaign_race not in (0, 1, 2, 3, 4):
@@ -381,7 +384,7 @@ def normalize_targets(plan):
                 raise ValueError('防守战役需要开启战役、超级地球归属和明确的敌人阵营')
             if defense['defense_source'] < 0 or defense['defense_source'] == planet:
                 raise ValueError('请选择另一颗敌方星球作为进攻来源')
-        result.append(dict(planet=planet, effects=list(dict.fromkeys(effects)), owner=owner, campaign=campaign, force_open=force_open, campaign_type=campaign_type, campaign_race=campaign_race,open_regions=open_regions,initialize_regions=initialize_regions,campaign_count=campaign_count, **defense))
+        result.append(dict(planet=planet, effects=list(dict.fromkeys(effects)), explicit_effects=explicit_effects, owner=owner, campaign=campaign, force_open=force_open, campaign_type=campaign_type, campaign_race=campaign_race,open_regions=open_regions,initialize_regions=initialize_regions,campaign_count=campaign_count, **defense))
     return result
 
 
@@ -562,10 +565,12 @@ def rewrite_status(document, plan, allowed, campaign_ids=None, effect_types=None
         for target in targets:
             if target['campaign_type'] == 4 and target['defense_source'] in target_owners and target_owners[target['defense_source']] != target['campaign_race']:
                 raise ValueError('进攻来源的另一份方案会改变其阵营，请先解决冲突')
-    # Both members must be present in this session's authoritative catalog and
-    # retain their verified types. Cached display data never grants permission.
+    # Old plans inferred partners from single IDs. Explicit plans already store
+    # the IDs the user selected, and must not silently pick additional effects.
     if effect_types and allowed is not None:
         for target in targets:
+            if target['explicit_effects']:
+                continue
             for tag, presence in EFFECT_PAIRS:
                 if (tag in target['effects'] or presence in target['effects']) and effect_types.get(tag)==40 and effect_types.get(presence)==71 and tag in allowed and presence in allowed:
                     for eid in (tag, presence):
