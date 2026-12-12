@@ -20,6 +20,7 @@ class FakeCore implements CpvApi {
   };
   final Json state = {'active': false, 'ready': false, 'status': 'Ready'};
   Json inventory = {'enabled': true, 'items': [], 'customization': []};
+  Json trial = {'enabled': false, 'planet': null, 'types': []};
   final Json catalog = {
     'planets': [
       {'id': 64, 'name': '生化斯坦', 'englishName': 'CYBERSTAN'},
@@ -57,6 +58,9 @@ class FakeCore implements CpvApi {
       case 'settings':
         settings.addAll(args);
         return settings;
+      case 'buzzard_trial':
+        if (args.isNotEmpty) trial = args;
+        return trial;
       case 'inventory_preview':
         if (args.isNotEmpty) inventory = args;
         return inventory;
@@ -287,6 +291,111 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+  testWidgets('Buzzard trial is local, separate and reversible', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final core = FakeCore();
+    final inventory = core.inventory;
+    Future<void> openTrial() async {
+      await tester.tap(find.byIcon(Icons.science_outlined));
+      final loaded = find.byKey(const ValueKey('trial-planet'));
+      for (
+        var attempt = 0;
+        attempt < 20 && loaded.evaluate().isEmpty;
+        attempt++
+      ) {
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 25)),
+        );
+      }
+      expect(loaded, findsOneWidget);
+      await tester.pumpAndSettle();
+    }
+
+    core.settings['animations'] = false;
+    await tester.pumpWidget(
+      CpvApp(core: core, initial: core.initial, nativeWindow: false),
+    );
+    await tester.pumpAndSettle();
+    await openTrial();
+    expect(find.textContaining('只对自己有效'), findsOneWidget);
+    expect(find.byKey(const ValueKey('buzzard-155')), findsNothing);
+    expect(find.textContaining('共用重新武装 #155'), findsOneWidget);
+    final apply = find.byKey(const ValueKey('trial-apply'));
+    expect(tester.widget<FilledButton>(apply).onPressed, isNull);
+    await tester.tap(find.byKey(const ValueKey('trial-planet')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('生化斯坦'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('全选'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('8 / 8'), findsOneWidget);
+    await tester.tap(find.text('清空'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(apply).onPressed, isNull);
+    await tester.tap(find.byKey(const ValueKey('buzzard-20')));
+    await tester.pumpAndSettle();
+    await tester.tap(apply);
+    await tester.pumpAndSettle();
+    expect(core.trial, {
+      'enabled': true,
+      'planet': 64,
+      'types': [20],
+    });
+    await tester.tap(find.byIcon(Icons.dashboard_outlined));
+    await tester.pumpAndSettle();
+    await openTrial();
+    expect(find.textContaining('生化斯坦 · #64'), findsOneWidget);
+    expect(
+      tester
+          .widget<CheckboxListTile>(find.byKey(const ValueKey('buzzard-20')))
+          .value,
+      isTrue,
+    );
+    core.state['active'] = true;
+    core.state['health'] = {
+      'buzzard_trial': {
+        'planet': 64,
+        'types': [20],
+        'items': 'ready',
+        'effects': 'ready',
+        'status': 'local_response',
+      },
+    };
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('已加入本机战况'), findsOneWidget);
+    await tester.runAsync(
+      () => precacheImage(
+        const AssetImage('assets/cpv.png'),
+        tester.element(find.byType(Image).first),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('previews/03-buzzard-trial.png'),
+    );
+    tester.view.physicalSize = const Size(900, 650);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('trial-disable')));
+    await tester.pumpAndSettle();
+    expect(core.trial, {
+      'enabled': false,
+      'planet': 64,
+      'types': [20],
+    });
+    expect(core.targets, isEmpty);
+    expect(core.inventory, same(inventory));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('planet plans open the offline terrain preview', (tester) async {
     final core = FakeCore();
     await tester.pumpWidget(

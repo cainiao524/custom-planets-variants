@@ -20,6 +20,42 @@ fn now() -> f64 {
         .as_secs_f64()
 }
 
+// This is client-local state. Never import or export it with shared planet plans.
+fn buzzard_trial(root: &Path, args: Value) -> Result<Value> {
+    let path = root.join("buzzard-trial.json");
+    let saving = args.get("enabled").is_some();
+    let plan = if saving {
+        args
+    } else if path.exists() {
+        read_json(&path)?
+    } else {
+        return Ok(json!({"enabled": false, "planet": null, "types": []}));
+    };
+    let enabled = plan["enabled"].as_bool().context("Invalid trial switch")?;
+    let planet = if !enabled && plan["planet"].is_null() {
+        None
+    } else {
+        Some(integer(&plan["planet"], 0, 10000)?)
+    };
+    let choices = plan["types"].as_array().context("Missing trial selection")?;
+    let mut types = std::collections::BTreeSet::new();
+    for value in choices {
+        let id = integer(value, 1, 255)?;
+        // REARM (155) belongs to the selected entries, never a separate choice.
+        ensure!(
+            matches!(id, 20 | 46 | 79 | 109 | 115 | 125 | 140 | 156),
+            "未知秃鹫试验项 / Unknown Buzzard trial"
+        );
+        types.insert(id);
+    }
+    ensure!(!enabled || !types.is_empty(), "请选择战备 / Select a stratagem");
+    let clean = json!({"enabled": enabled, "planet": planet, "types": types});
+    if saving {
+        write_json(&path, &clean)?;
+    }
+    Ok(clean)
+}
+
 fn validate_inventory_preview(plan: &Value) -> Result<()> {
     ensure!(
         serde_json::to_vec_pretty(plan)?.len() <= 65536,
@@ -609,6 +645,7 @@ impl Host {
                 let v = read_json(&self.profile.join("war-targets.backup.json"))?;
                 self.persist(import_document(v)?)
             }
+            "buzzard_trial" => buzzard_trial(&self.root(), args),
             "inventory_preview" => {
                 let path = self.root().join("inventory-preview.json");
                 let saving = args.get("enabled").is_some();
@@ -903,6 +940,36 @@ mod tests {
             ));
         fs::create_dir_all(&p).unwrap();
         p.canonicalize().unwrap()
+    }
+    #[test]
+    fn local_trial_is_independent_of_plan_backups_and_inventory() {
+        let p = profile("buzzard");
+        let mut h = Host::new(p.clone()).unwrap();
+        let initial = h.request("buzzard_trial", json!({})).unwrap();
+        assert_eq!(initial, json!({"enabled": false, "planet": null, "types": []}));
+        let active = json!({"enabled": true, "planet": 198, "types": [20, 156]});
+        let saved = h.request("buzzard_trial", json!({
+            "enabled": true, "planet": 198, "types": [156, 20, 156], "effects": [123]
+        })).unwrap();
+        assert_eq!(saved, active);
+        for bad in [json!([]), json!([155]), json!([999]), json!(["156"])] {
+            let mut invalid = active.clone();
+            invalid["types"] = bad;
+            assert!(h.request("buzzard_trial", invalid).is_err());
+        }
+        assert!(h.request("buzzard_trial", json!({"enabled":true,"types":[20]})).is_err());
+        assert!(!h.root().join("inventory-preview.json").exists());
+        assert!(!p.join("war-targets.json").exists());
+        h.persist(json!([{"planet":198, "effects":[1413]}])).unwrap();
+        h.plan(false).unwrap();
+        let plan = read_json(&h.root().join("plan.json")).unwrap();
+        assert_eq!(plan["targets"][0]["effects"], json!([1413]));
+        assert!(plan.get("buzzard_trial").is_none());
+        drop(h);
+        let mut h = Host::new(p).unwrap();
+        assert_eq!(h.request("buzzard_trial", json!({})).unwrap(), active);
+        h.request("buzzard_trial", initial.clone()).unwrap();
+        assert_eq!(h.request("buzzard_trial", json!({})).unwrap(), initial);
     }
     #[test]
     fn variant_plan_keeps_keys_and_uses_embedded_member_definitions() {

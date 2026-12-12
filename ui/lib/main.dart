@@ -6,7 +6,7 @@ import 'dart:ui' as ui;
 import 'dart:ui' show AppExitResponse;
 
 import 'package:file_selector/file_selector.dart';
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart' show ValueListenable, setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
@@ -29,6 +29,8 @@ import 'version.dart';
 import 'wallpaper_library.dart';
 import 'theme_preferences.dart';
 import 'terrain_preview.dart';
+
+part 'buzzard_trial.dart';
 
 typedef Json = Map<String, dynamic>;
 int stablePlanColumns(double width, int? previous) {
@@ -1496,6 +1498,20 @@ class _CpvAppState extends State<CpvApp>
                                                   1 => catalogPage(),
                                                   2 => connectionPage(),
                                                   4 => inventoryPage(),
+                                                  5 => _BuzzardTrialPage(
+                                                    core: widget.core,
+                                                    en: en,
+                                                    planets: planetCatalog,
+                                                    proxy: state,
+                                                    surface: (child) => glass(
+                                                      child,
+                                                      padding:
+                                                          const EdgeInsets.all(
+                                                            18,
+                                                          ),
+                                                    ),
+                                                    heading: heading,
+                                                  ),
                                                   _ => settingsPage(),
                                                 },
                                               ),
@@ -1564,6 +1580,7 @@ class _CpvAppState extends State<CpvApp>
       (t('连接游戏', 'Connect game'), Icons.cable_rounded, Icons.cable),
       (t('软件设置', 'App settings'), Icons.tune_rounded, Icons.tune),
       (t('军械库', 'Armory'), Icons.inventory_2_outlined, Icons.inventory_2),
+      (t('战备试验', 'Stratagem trial'), Icons.science_outlined, Icons.science),
     ];
     return glass(
       Padding(
@@ -1619,7 +1636,7 @@ class _CpvAppState extends State<CpvApp>
               child: ListView(
                 padding: EdgeInsets.zero,
                 children: [
-                  for (final index in [0, 1, 4, 2, 3])
+                  for (final index in [0, 1, 4, 5, 2, 3])
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
                       child: Builder(
@@ -1756,7 +1773,7 @@ class _CpvAppState extends State<CpvApp>
       Expanded(
         child: windowDrag(
           Text(
-            '${t('工作台', 'Workspace')}  /  ${[t('星球方案', 'Planet plans'), t('效果列表', 'Effect library'), t('连接游戏', 'Connect game'), t('软件设置', 'App settings'), t('军械库', 'Armory')][page]}',
+            '${t('工作台', 'Workspace')}  /  ${[t('星球方案', 'Planet plans'), t('效果列表', 'Effect library'), t('连接游戏', 'Connect game'), t('软件设置', 'App settings'), t('军械库', 'Armory'), t('战备试验', 'Stratagem trial')][page]}',
             style: const TextStyle(fontSize: 13),
           ),
           key: const ValueKey('window-header-drag-zone'),

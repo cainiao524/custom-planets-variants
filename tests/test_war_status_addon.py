@@ -21,6 +21,124 @@ def flow(path, document, host=addon.HOST, method="GET"):
                            response=SimpleNamespace(status_code=200, content=json.dumps(document).encode(), headers={"etag": "old"}))
 
 
+class BuzzardTrialTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.hook = addon.WarStatusAddon()
+        self.hook.plan_path = self.root / "plan.json"
+        self.hook.plan_path.write_text(json.dumps({"targets": []}), "utf8")
+        self.hook.health_path = str(self.root / "health.json")
+        self.hook.reload_plan()
+        self.config = self.root / "buzzard-trial.json"
+        self.plan = {"enabled": True, "planet": 182, "types": [20, 156]}
+        self.config.write_text(json.dumps(self.plan), "utf8")
+        self.items = [{"mixId": 2474408748, "itemId": 2474408748, "progressionCategory": 11},
+                      {"mixId": 700547364, "itemId": 1238358532, "parentId": 2474408748,
+                       "progressionCategory": 10}]
+        self.effects = [{"id": 1279, "effectType": 32, "valueTypes": [4, 1], "values": [2074801524, 0]}]
+        self.gwe = "/api/WarSeason/GalacticWarEffects"
+        self.status = "/api/WarSeason/801/Status"
+
+    def send(self, path, doc, code=200):
+        f = flow(path, doc)
+        f.response.status_code = code
+        self.hook.process_response(f)
+        return json.loads(f.response.content)
+
+    def test_all_ui_choices_resolve_to_distinct_local_entries(self):
+        asset = Path(__file__).resolve().parents[1] / "ui/assets/armory_catalog.json"
+        rows = json.loads(asset.read_text("utf8"))["hiddenStratagems"]
+        selected = sorted(r["stratagemTypeId"] for r in rows
+                          if r["key"].startswith("buzzard-") and r["extraStratagemId"] == 155)
+        self.assertEqual(len(selected), 8)
+        self.assertEqual(selected, sorted(addon.BUZZARD_TYPES))
+        self.config.write_text(json.dumps({**self.plan, "types": selected}), "utf8")
+        items = self.send(addon.ITEM_CATALOG, self.items)
+        effects = self.send(self.gwe, self.effects)
+        active = self.send(self.status, BASE)["planetActiveEffects"]
+        self.assertEqual(len(active), 8)
+        self.assertEqual(len({r["mixId"] for r in items}), len(self.items) + 16)
+        for tid, row in zip(selected, active):
+            effect, = [e for e in effects if e["id"] == row["galacticEffectId"]]
+            child, = [i for i in items if i["mixId"] == effect["values"][0]]
+            parent, = [i for i in items if i["mixId"] == child["parentId"]]
+            self.assertEqual(child["itemId"], addon.BUZZARD_TYPES[tid][0])
+            self.assertEqual((child["progressionCategory"], parent["progressionCategory"]), (10, 11))
+
+    def test_local_only_preserves_inventory_and_published_catalog(self):
+        items = self.send(addon.ITEM_CATALOG, {"items": self.items, "other": 1})
+        self.assertEqual(items["other"], 1)
+        self.assertEqual(items["items"][:2], self.items)
+        self.assertEqual(len(items["items"]), 6)
+        self.assertEqual(self.send(self.status, BASE), BASE)
+        result = self.send(self.gwe, {"galacticEffects": self.effects})["galacticEffects"]
+        self.assertEqual([e["id"] for e in result], [1279, 1129316372, 1129316508])
+        self.assertEqual([e["values"][0] for e in result[1:]], [1196545305, 4205282621])
+        self.assertEqual(self.hook.allowed, {1279})
+        cached = json.loads((self.root / "catalog.json").read_text("utf8"))
+        self.assertEqual([r["id"] for r in cached["effects"]], [1279])
+        doc = dict(BASE, planetStatus=[{"index": 182}, {"index": 198}])
+        local = self.send(self.status, doc)
+        self.assertEqual(local["planetActiveEffects"], [
+            {"index": 182, "galacticEffectId": 1129316372},
+            {"index": 182, "galacticEffectId": 1129316508}])
+        self.assertEqual(self.send(self.status, local), local)
+        self.assertEqual(self.hook.rewrites, 1)
+        health = json.loads((self.root / "health.json").read_text("utf8"))
+        self.assertEqual(health["buzzard_trial"]["status"], "local_response")
+        inventory = {"items": [], "customization": []}
+        self.assertEqual(self.send(addon.INVENTORY, inventory), inventory)
+        self.assertFalse((self.root / "inventory-preview.json").exists())
+        for request in [flow(self.status, doc, method="POST"), flow(self.status, doc, host="example.org")]:
+            self.hook.process_response(request)
+            self.assertEqual(json.loads(request.response.content), doc)
+        self.config.write_text(json.dumps({**self.plan, "enabled": False}), "utf8")
+        self.assertEqual(self.send(self.status, doc), doc)
+        self.assertEqual(self.send(addon.ITEM_CATALOG, self.items), self.items)
+        self.assertEqual(self.send(self.gwe, self.effects), self.effects)
+
+    def test_catalog_order_collisions_and_stale_selection(self):
+        self.send(self.gwe, self.effects)
+        self.assertEqual(self.send(self.status, BASE), BASE)
+        self.send(addon.ITEM_CATALOG, self.items)
+        self.assertEqual(len(self.send(self.status, BASE)["planetActiveEffects"]), 2)
+        collision = self.items + [{"mixId": 4205282621, "itemId": 9}]
+        self.assertEqual(self.send(addon.ITEM_CATALOG, collision), collision)
+        self.assertEqual(self.hook.buzzard.report["items"], "collision")
+        self.assertEqual(self.send(self.status, BASE), BASE)
+        self.send(addon.ITEM_CATALOG, self.items)
+        self.send(self.gwe, self.effects, code=503)
+        self.assertEqual(self.send(self.status, BASE), BASE)
+        self.send(self.gwe, self.effects)
+        self.config.write_text(json.dumps({**self.plan, "types": [20]}), "utf8")
+        self.assertEqual(self.send(self.status, BASE), BASE)
+        self.send(addon.ITEM_CATALOG, self.items)
+        self.send(self.gwe, self.effects)
+        self.assertEqual(len(self.send(self.status, BASE)["planetActiveEffects"]), 1)
+        for invalid in ["{", json.dumps({**self.plan, "types": [155]})]:
+            self.config.write_text(invalid, "utf8")
+            self.assertEqual(self.send(self.status, BASE), BASE)
+            self.assertEqual(self.hook.buzzard.report["status"], "invalid")
+
+    def test_plan_effects_have_priority_and_no_other_planet_can_borrow_trial_ids(self):
+        plan = {"targets": [{"planet": 182, "effects": [1279]},
+                            {"planet": 198, "effects": [1129316508]}]}
+        self.hook.plan_path.write_text(json.dumps(plan), "utf8")
+        self.send(self.gwe, self.effects)
+        self.send(addon.ITEM_CATALOG, self.items)
+        original = [{"index": 182, "galacticEffectId": i} for i in range(1, 31)]
+        doc = dict(BASE, planetActiveEffects=original, planetStatus=[{"index": 182}, {"index": 198}])
+        result = self.send(self.status, doc)
+        self.assertEqual(result["planetActiveEffects"], original + [{"index": 182, "galacticEffectId": 1279}])
+        self.assertEqual(self.hook.buzzard.report["status"], "full")
+        self.assertEqual(self.hook.effect_report["unavailable_effects"], {198: [1129316508]})
+        self.config.write_text(json.dumps({**self.plan, "planet": 99}), "utf8")
+        self.assertEqual(self.send(self.status, doc), result)
+        self.assertEqual(self.hook.buzzard.report["status"], "missing_planet")
+
+
 class TestWarStatusAddon(unittest.TestCase):
     def test_weapons_appear_in_both_armory_responses_for_manual_and_bulk_modes(self):
         shear_id, scythe_id = 0x7DE53646, 0xE673DCC8

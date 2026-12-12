@@ -29,6 +29,125 @@ EFFECT_PAIRS = ((1202,1203),(1243,1245),(1244,1386),(1248,1249),(1303,1310),
 NATIVE_ENEMY_EFFECTS = {1361: 3}
 
 
+# Client trial from the 26926980 replay. Type -> (stable data ID, local child).
+# 155 is the shared REARM reference in the game table, not a selectable item.
+BUZZARD_TYPES = {
+    20: (3281702796, 1196545305), 46: (843717858, 2199419675),
+    79: (4092289539, 2757595605), 109: (4057060964, 3496120179),
+    115: (363224733, 3375810997), 125: (1595311067, 1186647966),
+    140: (1790243961, 1055305134), 156: (2428534546, 4205282621),
+}
+
+
+class BuzzardTrial:
+    """Local response overlay, separate from inventory and normal effect IDs."""
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self, status="off"):
+        self.planet = None
+        self.types = ()
+        self.report = {"status": status}
+
+    def refresh(self, plan_path):
+        try:
+            if not plan_path:
+                self.reset()
+                return
+            with plan_path.with_name("buzzard-trial.json").open("rb") as file:
+                raw = file.read(4097)
+            if len(raw) > 4096:
+                raise ValueError()
+            plan = json.loads(raw)
+            if not isinstance(plan, dict) or plan.get("enabled") is not True:
+                self.reset()
+                return
+            planet, selected = plan["planet"], plan["types"]
+            if (type(planet) is not int or not 0 <= planet <= 10000 or
+                    not isinstance(selected, list) or not 1 <= len(selected) <= 8 or
+                    any(type(t) is not int or t not in BUZZARD_TYPES for t in selected)):
+                raise ValueError()
+            types = tuple(sorted(set(selected)))
+        except FileNotFoundError:
+            self.reset()
+            return
+        except (KeyError, ValueError, OSError):
+            self.reset("invalid")
+            return
+        if self.types != types:
+            self.report = {"items": "waiting", "effects": "waiting"}
+        if self.planet != planet or self.types != types:
+            self.planet, self.types = planet, types
+            self.report.update(planet=planet, types=list(types), status="waiting")
+
+    def catalog(self, response, key):
+        if not self.types:
+            return
+        self.report.update(status="waiting")
+        self.report[key] = "incompatible"
+        if response.status_code != 200 or not response.content or len(response.content) > MAX_BODY:
+            return
+        try:
+            document = json.loads(response.content)
+            field = "items" if key == "items" else "galacticEffects"
+            rows = document.get(field) if isinstance(document, dict) else document
+            if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+                return
+            if key == "items":
+                template, = [r for r in rows if r.get("itemId") == 1238358532
+                             and r.get("progressionCategory") == 10 and r.get("mixId") == 700547364]
+                parent, = [r for r in rows if r.get("mixId") == template["parentId"] == 2474408748
+                           and r.get("progressionCategory") == 11 and r.get("mixId") == r.get("itemId")]
+                occupied = {r.get(k) for r in rows for k in ("mixId", "itemId")}
+            else:
+                template, = [r for r in rows if r.get("id") == 1279 and r.get("effectType") == 32
+                             and r.get("valueTypes") == [4, 1] and r.get("values") == [2074801524, 0]]
+                occupied = {r.get("id") for r in rows}
+            additions = []
+            for tid in self.types:
+                stable, child = BUZZARD_TYPES[tid]
+                if key == "items":
+                    local_parent = 0x43505600 + tid
+                    ids = {stable, child, local_parent}
+                    records = [{**parent, "mixId": local_parent, "itemId": local_parent},
+                               {**template, "parentId": local_parent, "mixId": child, "itemId": stable}]
+                else:
+                    eid = 0x43500000 + tid
+                    ids = {eid}
+                    records = [{**template, "id": eid, "values": [child, 0]}]
+                if ids & occupied:
+                    self.report[key] = "collision"
+                    return
+                additions.extend(records)
+            result = rows + additions
+            if isinstance(document, dict):
+                result = {**document, field: result}
+            response.content = json.dumps(result, separators=(",", ":")).encode()
+            for header in ("etag", "last-modified", "content-md5", "digest"):
+                response.headers.pop(header, None)
+            response.headers["cache-control"] = "no-store"
+            self.report[key] = "ready"
+        except (KeyError, ValueError, TypeError):
+            return
+
+    def overlay(self, document):
+        if not self.types or any(self.report[k] != "ready" for k in ("items", "effects")):
+            return document, 0
+        if not any(row["index"] == self.planet for row in document["planetStatus"]):
+            self.report["status"] = "missing_planet"
+            return document, 0
+        rows = document["planetActiveEffects"]
+        current = {r["galacticEffectId"] for r in rows if r["index"] == self.planet}
+        extra = [0x43500000 + t for t in self.types if 0x43500000 + t not in current]
+        if len(current) + len(extra) > 32:
+            self.report["status"] = "full"
+            return document, 0
+        self.report["status"] = "local_response"
+        added = [{"index": self.planet, "galacticEffectId": eid} for eid in extra]
+        return {**document, "planetActiveEffects": rows + added}, len(added)
+
+
 class InventorySchemaError(ValueError):
     pass
 
@@ -817,6 +936,7 @@ class WarStatusAddon:
         self.armory_attachment_ids = {}
         self.inventory = {"responses": 0, "status": "waiting", "http_status": 0, "added": 0}
         self.item_catalog = {**self.inventory, "missing_templates": 0}
+        self.buzzard = BuzzardTrial()
         self.allowed = None
         self.effect_types = {}
         self.effect_hashes = {}
@@ -851,7 +971,15 @@ class WarStatusAddon:
         try:
             target = Path(self.health_path)
             temporary = target.with_suffix(".tmp")
-            temporary.write_text(json.dumps({"message": message, "ready": self.ready, "router_port": self.api_router.port if self.api_router else 0, "failures": self.failures, "connection": self.connection, "inventory": self.inventory, "item_catalog": self.item_catalog, "rewrites": self.rewrites, "statuses": self.statuses, "catalog_count": self.catalog_count, "war_id": self.war_id, "applied_plan_digest": self.applied_plan_digest, "effect_report": self.effect_report, "updated": time.time()}, ensure_ascii=False), encoding="utf-8")
+            temporary.write_text(json.dumps({
+                "message": message, "ready": self.ready,
+                "router_port": self.api_router.port if self.api_router else 0,
+                "failures": self.failures, "connection": self.connection, "inventory": self.inventory,
+                "item_catalog": self.item_catalog, "rewrites": self.rewrites, "statuses": self.statuses,
+                "catalog_count": self.catalog_count, "war_id": self.war_id,
+                "applied_plan_digest": self.applied_plan_digest, "effect_report": self.effect_report,
+                "buzzard_trial": self.buzzard.report, "updated": time.time(),
+            }, ensure_ascii=False), encoding="utf-8")
             os.replace(temporary, target)
         except OSError:
             pass  # Diagnostics must not break forwarding.
@@ -1129,12 +1257,20 @@ class WarStatusAddon:
             return
         path = request.path.split("?", 1)[0]
         endpoint = ARMORY_ENDPOINTS.get(path.lower().removesuffix('/'))
+        is_gwe = path == "/api/WarSeason/GalacticWarEffects"
+        if endpoint == "item_catalog" or is_gwe or STATUS.fullmatch(path):
+            self.buzzard.refresh(self.plan_path)
+        if is_gwe and self.buzzard.types:
+            # Do not retain a successful result across a failed catalog refresh.
+            self.buzzard.report.update(effects="incompatible", status="waiting")
         if endpoint:
             report = self.item_catalog if endpoint == "item_catalog" else self.inventory
             report.update(responses=report["responses"] + 1, http_status=response.status_code, added=0)
             if endpoint == "item_catalog":
                 report["missing_templates"] = 0
             report["status"] = self.preview_armory(response, endpoint, report) if response.status_code == 200 else "http_error"
+            if endpoint == "item_catalog":
+                self.buzzard.catalog(response, "items")
             self.health(self.last_message)
             return
         if response.status_code != 200:
@@ -1181,6 +1317,9 @@ class WarStatusAddon:
                 self.catalog_count = len(rows)
                 public = [{k: row[k] for k in ("id", "effectType", "nameHash", "descriptionGamePlayShortHash") if type(row.get(k)) is int} for row in rows]
                 self.snapshot("catalog.json", {"effects": public, "updated": time.time()})
+                # Only the client sees this overlay. Keep the original allowlist
+                # and the stored effect catalog free of local trial IDs.
+                self.buzzard.catalog(response, "effects")
                 self.health("已收到本次效果目录，等待战况响应")
                 return
             self.reload_plan()
@@ -1198,6 +1337,8 @@ class WarStatusAddon:
             changed, count = rewrite_status(
                 document, self.plan, self.allowed, self.campaign_ids, self.effect_types,
                 self.region_reference, self.defense_states, region_skips, recovery, self.effect_hashes)
+            changed, trial_count = self.buzzard.overlay(changed)
+            count += trial_count
             original = {}
             for entry in document['planetActiveEffects']:
                 original.setdefault(entry['index'], set()).add(entry['galacticEffectId'])
@@ -1212,6 +1353,8 @@ class WarStatusAddon:
                 region_error = '；'.join('星球 #'+str(pid)+'：'+reason for pid, reason in sorted(skipped.items()))
             if count:
                 response.content = json.dumps(changed, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+                if trial_count:
+                    response.headers["cache-control"] = "no-store"
                 for header in ("etag", "content-md5", "digest"):
                     response.headers.pop(header, None)
                 self.rewrites += 1
