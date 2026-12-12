@@ -326,7 +326,12 @@ impl Host {
     fn plan(&self, prepare: bool) -> Result<()> {
         write_json(
             &self.root().join("plan.json"),
-            &json!({"schema":2,"targets":if prepare {json!([])}else{self.targets.clone()},"health_path":self.root().join("health.json")}),
+            &json!({
+                "schema": 2,
+                "targets": if prepare {json!([])} else {self.targets.clone()},
+                "variant_definitions": variant_definitions(),
+                "health_path": self.root().join("health.json")
+            }),
         )
     }
     fn runtime(&self) -> Result<PathBuf> {
@@ -898,6 +903,36 @@ mod tests {
             ));
         fs::create_dir_all(&p).unwrap();
         p.canonicalize().unwrap()
+    }
+    #[test]
+    fn variant_plan_keeps_keys_and_uses_embedded_member_definitions() {
+        let p = profile("variant");
+        let mut h = Host::new(p.clone()).unwrap();
+        let mut ids = vec![1244, 1386, 1244];
+        ids.extend(1..=30);
+        let saved = h.persist(json!([{
+            "planet": 64, "effects": ids,
+            "variant_groups": ["variant-1244", "variant-1244"],
+            "variant_definitions": {"variant-1244": []}
+        }])).unwrap();
+        assert_eq!(saved[0]["effects"].as_array().unwrap().len(), 32);
+        assert_eq!(saved[0]["variant_groups"], json!(["variant-1244"]));
+        assert_eq!(saved[0]["explicit_effects"], true);
+        assert!(saved[0].get("variant_definitions").is_none());
+        for key in ["variant-1244", "unknown"] {
+            assert!(h.persist(json!([{
+                "planet": 64, "effects": [1244], "variant_groups": [key]
+            }])).is_err());
+        }
+        h.plan(false).unwrap();
+        let plan = read_json(&h.root().join("plan.json")).unwrap();
+        assert_eq!(plan["targets"], saved);
+        assert_eq!(plan["variant_definitions"]["variant-1244"], json!([
+            {"id":1244, "effectType":40, "nameHash":1933807093},
+            {"id":1386, "effectType":71, "nameHash":605870314}
+        ]));
+        drop(h);
+        assert_eq!(Host::new(p).unwrap().targets, saved);
     }
     #[test]
     fn saved_state_survives_restart_without_starting_proxy() {

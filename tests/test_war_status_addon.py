@@ -656,6 +656,82 @@ class TestWarStatusAddon(unittest.TestCase):
             addon.normalize_targets({"targets": [{"planet": 182, "effects": [],
                                                   "explicit_effects": "true"}]})
 
+    def linked_plan(self):
+        members = [
+            {'id': 1244, 'effectType': 40, 'nameHash': 1933807093},
+            {'id': 1386, 'effectType': 71, 'nameHash': 605870314},
+        ]
+        return {'targets': [{'planet': 182, 'effects': [1244, 1386, 1373],
+                             'variant_groups': ['variant-1244']}],
+                'variant_definitions': {'variant-1244': members}}
+
+    def test_linked_group_survives_catalog_gaps_and_definition_changes(self):
+        instance = self.ready()
+        instance.plan = self.linked_plan()
+        reports = {}
+        instance.snapshot = reports.__setitem__
+        tag, presence = instance.plan['variant_definitions']['variant-1244']
+        for second, problem in [
+                (None, 'unavailable_effects'),
+                (dict(presence, nameHash=1), 'changed_effects'),
+                (dict(presence, effectType=40), 'changed_effects'),
+                (presence, None)]:
+            catalog = [tag, {'id': 1373}] + ([second] if second else [])
+            instance.process_response(flow('/api/WarSeason/GalacticWarEffects', catalog))
+            status = flow('/api/WarSeason/801/Status', BASE)
+            instance.process_response(status)
+            rows = json.loads(status.response.content)['planetActiveEffects']
+            expected = [1373] if problem else [1244, 1386, 1373]
+            self.assertEqual([r['galacticEffectId'] for r in rows], expected)
+            self.assertEqual(reports['planets.json']['planets'][0]['originalEffects'], [])
+            if problem:
+                self.assertEqual(instance.effect_report[problem], {182: [1386]})
+                self.assertEqual(instance.effect_report['skipped_groups'], {182: [[1244, 1386]]})
+                self.assertEqual(reports['campaign-diagnostics.json'][problem], {182: [1386]})
+            else:
+                self.assertEqual(instance.effect_report, {})
+            self.assertEqual(instance.plan, self.linked_plan())
+
+    def test_native_effects_share_capacity_without_splitting_or_duplicating_groups(self):
+        instance = self.ready()
+        instance.plan = self.linked_plan()
+        reports = {}
+        instance.snapshot = reports.__setitem__
+        members = instance.plan['variant_definitions']['variant-1244']
+        instance.process_response(flow('/api/WarSeason/GalacticWarEffects', members + [{'id': 1373}]))
+        for native, expected, skipped in [
+                (list(range(1, 32)), [1373], [1244, 1386]),
+                (list(range(1, 31)) + [1244], [1386], [1373]),
+                (list(range(1, 30)) + [1386], [1244, 1373], [])]:
+            original = [{'index': 182, 'galacticEffectId': i} for i in native]
+            status = flow('/api/WarSeason/801/Status', dict(BASE, planetActiveEffects=original))
+            instance.process_response(status)
+            rows = json.loads(status.response.content)['planetActiveEffects']
+            self.assertEqual([r['galacticEffectId'] for r in rows], native + expected)
+            self.assertEqual(reports['planets.json']['planets'][0]['originalEffects'], native)
+            self.assertEqual(instance.effect_report.get('effect_overflow', {}).get(182, []), skipped)
+            self.assertEqual('skipped_groups' in instance.effect_report, len(skipped) == 2)
+
+    def test_reject_malformed_groups_and_count_only_unique_ids(self):
+        plan = self.linked_plan()
+        target = plan['targets'][0]
+        target['effects'] += [1244] * 32
+        self.assertEqual(addon.normalize_targets(plan)[0]['effects'], [1244, 1386, 1373])
+        for change in [{'variant_groups': ['unknown']}, {'effects': [1244]},
+                       {'variant_groups': 'variant-1244'}, {'effects': list(range(1, 34))}]:
+            with self.assertRaises(ValueError):
+                addon.normalize_targets(dict(plan, targets=[dict(target, **change)]))
+
+    def test_legacy_pair_does_not_split_at_capacity(self):
+        native = [{'index': 182, 'galacticEffectId': i} for i in range(1, 32)]
+        original = dict(BASE, planetActiveEffects=native)
+        plan = {'targets': [{'planet': 182, 'effects': [1244]}]}
+        report = {}
+        result, count = addon.rewrite_status(original, plan, {1244, 1386},
+                                              effect_types={1244: 40, 1386: 71}, recovery=report)
+        self.assertEqual((result, count), (original, 0))
+        self.assertEqual(report['skipped_groups'], {182: [[1244, 1386]]})
+
     def test_opening_zero_count_campaign(self):
         plan={'targets':[{'planet':182,'effects':[],'campaign':True}]}
         original=dict(BASE,campaigns=[{'id':10,'planetIndex':182,'type':0,'count':0}])

@@ -52,10 +52,14 @@ def main():
         assert core.call('inventory_preview') == armory
         assert core.call('inventory_preview', {**armory, 'remove': [2112173638]}) == armory
         assert 'remove' not in json.loads(armory_path.read_text('utf8'))
-        effect_ids = [1346, 1431, 987654]
-        core.call('save_target', {'target': {'planet': 64, 'effects': effect_ids, 'force_open': True}})
+        effect_ids = [1346, 1431, 987654, 1430]
+        groups = ['variant-1430']
+        core.call('save_target', {'target': {'planet': 64, 'effects': effect_ids + [1431],
+                                             'variant_groups': groups, 'force_open': True}})
         saved=(profile/'war-targets.json').read_bytes()
         core.call('save_target',{'target':{'planet':-1,'effects':[]}},error=True)
+        core.call('save_target', {'target': {'planet': 64, 'effects': [1431],
+                                             'variant_groups': groups}}, error=True)
         assert (profile/'war-targets.json').read_bytes()==saved
         core.call('settings',{'language':'en','theme':'dark','material':'solid'})
         core.call('export',{'path':str(profile/'export.json')})
@@ -66,9 +70,11 @@ def main():
         assert json.loads(exported)['client']['language']=='en'
 
         core.call('remove_target',{'planet':64})
-        assert core.call('restore_backup')[0]['effects'] == effect_ids
+        restored = core.call('restore_backup')[0]
+        assert restored['effects'] == effect_ids and restored['variant_groups'] == groups
         core.call('remove_target', {'planet': 64})
-        assert core.call('import', {'path': str(profile/'export.json')})[0]['effects'] == effect_ids
+        imported = core.call('import', {'path': str(profile/'export.json')})[0]
+        assert imported['effects'] == effect_ids and imported['variant_groups'] == groups
         launch=core.call('steam_options');assert launch.endswith('" %command%')
         # A normal inactive bridge must preserve the original argument quoting.
         script=profile/'capture_args.py';captured=profile/'arguments.json'
@@ -82,6 +88,8 @@ def main():
         reloaded=core.call('bootstrap');assert reloaded['settings']['diagnostics'] is True;assert reloaded['settings']['language']=='en';assert reloaded['targets'][0]['effects']==effect_ids;assert not reloaded['state']['active']
         assert reloaded['settings']['material'] == 'solid'
         assert reloaded['targets'][0]['force_open'] is True
+        assert reloaded['targets'][0]['variant_groups'] == groups
+        assert reloaded['targets'][0]['explicit_effects'] is True
         assert reloaded['catalog']['planets'] == planets
         assert core.call('inventory_preview') == armory
         if args.runtime:

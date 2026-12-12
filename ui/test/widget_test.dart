@@ -607,6 +607,40 @@ void main() {
       final target = core.targets.single;
       expect(target['effects'], [987654, 1244, 1386, 1413]);
       expect(target['explicit_effects'], isTrue);
+      expect(target['variant_groups'], ['variant-1244', 'variant-1413']);
+      expect(find.textContaining('孢裂变种 · 入侵舰队'), findsOneWidget);
+      await tester.tap(find.text('编辑'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('整组套用'), findsNWidgets(2));
+      await tester.tap(find.text('单条词条'));
+      await tester.pumpAndSettle();
+      await tester.enterText(search, '#1244');
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, '未收录效果 #1244'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('保存方案'));
+      await tester.pumpAndSettle();
+      expect(core.targets.single['effects'], [987654, 1386, 1413]);
+      expect(core.targets.single['variant_groups'], ['variant-1413']);
+      // Plans from before group metadata existed still have all the IDs.
+      await tester.pumpWidget(const SizedBox());
+      core.targets.single.remove('variant_groups');
+      await tester.pumpWidget(
+        CpvApp(core: core, initial: core.initial, nativeWindow: false),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('编辑'));
+      await tester.pumpAndSettle();
+      await tester.enterText(search, '#1413');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('单独选择'), findsOneWidget);
+      await tester.tap(invasion);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('整组套用'), findsOneWidget);
+      await tester.tap(find.text('保存方案'));
+      await tester.pumpAndSettle();
+      expect(core.targets.single['effects'], [987654, 1386, 1413]);
+      expect(core.targets.single['variant_groups'], ['variant-1413']);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     },
@@ -682,6 +716,73 @@ void main() {
     expect(tester.widget<OutlinedButton>(addById).onPressed, isNotNull);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets(
+    'filter factions, inspect a group, and keep the draft across a catalog refresh',
+    (tester) async {
+      tester.view.physicalSize = const Size(900, 650);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final core = FakeCore()
+        ..targets = [
+          {
+            'planet': 64,
+            'effects': [1244],
+          },
+        ];
+      core.settings['language'] = 'en';
+      core.catalog['variantGroups'] = [sporeGroup, invasionGroup];
+      core.catalog['referenceEffects'] = [
+        {
+          'id': 1386,
+          'name': '孢裂图标',
+          'englishName': 'Spore icon',
+          'catalogMissing': true,
+        },
+      ];
+      (core.catalog['planets'] as List).first['originalEffects'] = [1386, 1373];
+      await tester.pumpWidget(
+        CpvApp(core: core, initial: core.initial, nativeWindow: false),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Variant groups'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('variant-faction')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Terminid').last);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('variant-1413')), findsNothing);
+      await tester.tap(find.byTooltip('View group members'));
+      await tester.pumpAndSettle();
+      expect(find.text('Spore icon'), findsOneWidget);
+      await tester.tap(find.text('Add group'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Missing from current catalog: #1386'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('2 original, 3 / 32 merged'), findsOneWidget);
+      core.catalog['referenceEffects'] = [];
+      core.catalog['effects'] = [
+        {'id': 1244, 'name': '孢裂变种'},
+        {'id': 1386, 'name': '孢裂图标'},
+      ];
+      core.state['catalogUpdated'] = 2;
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Missing from current catalog'), findsNothing);
+      expect(find.textContaining('Linked'), findsOneWidget);
+      await tester.tap(find.text('Save plan'));
+      await tester.pumpAndSettle();
+      expect(core.targets.single['variant_groups'], ['variant-1244']);
+      expect(core.targets.single['effects'], [1244, 1386]);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
   testWidgets('temporary stratagem warning allows saving multiple entries', (
     tester,
   ) async {
@@ -749,6 +850,36 @@ void main() {
     await tester.tap(find.text('Exostorm II · Experimental'));
     await tester.pumpAndSettle();
     expect(find.text('2 / 32  effects'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+  testWidgets('connection shows the skipped group and clears it on recovery', (
+    tester,
+  ) async {
+    final core = FakeCore();
+    core.state['health'] = {
+      'effect_report': {
+        'unavailable_effects': {
+          '64': [1386],
+        },
+        'skipped_groups': {
+          '64': [
+            [1244, 1386],
+          ],
+        },
+      },
+    };
+    await tester.pumpWidget(
+      CpvApp(core: core, initial: core.initial, nativeWindow: false),
+    );
+    await tester.tap(find.byIcon(Icons.cable_rounded));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('#64 · 目录缺少 · #1386'), findsOneWidget);
+    expect(find.textContaining('#64 · 已跳过整组 · #1244 + #1386'), findsOneWidget);
+    core.state['health'] = {'effect_report': <String, dynamic>{}};
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('已跳过整组'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });

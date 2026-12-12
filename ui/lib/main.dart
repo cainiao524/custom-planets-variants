@@ -458,8 +458,8 @@ class _CpvAppState extends State<CpvApp>
         final catalog = await widget.core.call('catalog');
         if (mounted) {
           setState(() {
-            effectCatalog.value = effectRows(catalog);
             planetCatalog.value = rows(catalog['planets']);
+            effectCatalog.value = effectRows(catalog);
           });
         }
       }
@@ -2000,15 +2000,22 @@ class _CpvAppState extends State<CpvApp>
   );
   Widget planetCard(Json target) {
     final ids = List<int>.from(target['effects']);
-    final summary = ids.isEmpty
+    final linked = Set<String>.from(target['variant_groups'] ?? []);
+    final remaining = ids.toSet();
+    final labels = <String>[];
+    for (final group in variantGroups) {
+      if (linked.contains(group['key'])) {
+        remaining.removeAll(group['effectIds'] as List);
+        labels.add(group[en ? 'nameEn' : 'nameZhHans'] as String);
+      }
+    }
+    for (final id in remaining) {
+      final found = effects.where((e) => e['id'] == id);
+      labels.add(found.isEmpty ? '#$id' : recordName(found.first, en));
+    }
+    final summary = labels.isEmpty
         ? t('尚未选择效果', 'No effects selected')
-        : ids
-              .take(2)
-              .map((id) {
-                final found = effects.where((e) => e['id'] == id);
-                return found.isEmpty ? '#$id' : recordName(found.first, en);
-              })
-              .join(' · ');
+        : labels.join(' · ');
     final operation = target['campaign'] == true || target['force_open'] == true
         ? switch (target['campaign_type'] ?? 0) {
             0 => t('普通作战', 'Standard operations'),
@@ -2219,6 +2226,41 @@ class _CpvAppState extends State<CpvApp>
         : status.substring(0, separator);
   }
 
+  List<Widget> effectReport() {
+    final report = state['health']?['effect_report'] as Map?;
+    if (report == null || report.isEmpty) return const [];
+    final lines = <String>[];
+    final reasons = {
+      'unavailable_effects': t('目录缺少', 'Missing from catalog'),
+      'changed_effects': t('词条定义不符', 'Definition mismatch'),
+      'effect_overflow': t('合并后超过 32 项', 'Over 32 after merging'),
+      'skipped_groups': t('已跳过整组', 'Skipped group'),
+    };
+    for (final reason in reasons.entries) {
+      final items = report[reason.key] as Map?;
+      if (items == null) continue;
+      for (final entry in items.entries) {
+        final ids = (entry.value as List)
+            .map(
+              (item) => item is List
+                  ? item.map((id) => '#$id').join(' + ')
+                  : '#$item',
+            )
+            .join(', ');
+        lines.add('#${entry.key} · ${reason.value} · $ids');
+      }
+    }
+    return [
+      const SizedBox(height: 12),
+      SelectableText(
+        [
+          t('上次战况刷新时跳过的词条', 'Effects skipped at the last status refresh'),
+          ...lines,
+        ].join('\n'),
+      ),
+    ];
+  }
+
   Widget connectionPage() => ListView(
     padding: const EdgeInsets.only(bottom: 24),
     children: [
@@ -2257,6 +2299,7 @@ class _CpvAppState extends State<CpvApp>
             ),
             const SizedBox(height: 16),
             SelectableText(connectionStatus),
+            ...effectReport(),
             const SizedBox(height: 18),
             Wrap(
               spacing: 12,
@@ -4416,6 +4459,7 @@ const groupHelp = {
 const _maxPlanetEffects = 32;
 const _maxPlanetEffectId = 0x7fffffff;
 const _effectGroupFilter = 'variant-groups';
+const _singleEffectFilter = 'single-effects';
 const _variantFactions = {
   0: ['通用组合', 'Shared'],
   2: ['虫族', 'Terminid'],
@@ -4432,14 +4476,18 @@ class EffectLibrary extends StatefulWidget {
     required this.onToggle,
     this.onToggleGroup,
     this.variantGroups = const [],
+    this.linkedGroups = const {},
+    this.original = const {},
     this.header,
   });
   final List<Json> effects;
   final bool en;
   final Set<int> selected;
   final void Function(int)? onToggle;
-  final void Function(List<int>)? onToggleGroup;
+  final void Function(Json)? onToggleGroup;
   final List<Json> variantGroups;
+  final Set<String> linkedGroups;
+  final Set<int> original;
   final Widget? header;
   @override
   State<EffectLibrary> createState() => _EffectLibraryState();
@@ -4448,6 +4496,7 @@ class EffectLibrary extends StatefulWidget {
 class _EffectLibraryState extends State<EffectLibrary> {
   final search = TextEditingController();
   String group = 'all';
+  int faction = -1;
   bool onlySelected = false;
   String t(String zh, String en) => widget.en ? en : zh;
   String groupName(Json group) =>
@@ -4455,6 +4504,15 @@ class _EffectLibraryState extends State<EffectLibrary> {
   String factionName(Json group) =>
       _variantFactions[group['faction']]![widget.en ? 1 : 0];
   List<int> groupIds(Json group) => (group['effectIds'] as List).cast<int>();
+
+  void resetFilters({bool selectedOnly = false}) {
+    setState(() {
+      search.clear();
+      group = 'all';
+      faction = -1;
+      onlySelected = selectedOnly;
+    });
+  }
 
   @override
   void dispose() {
@@ -4539,11 +4597,7 @@ class _EffectLibraryState extends State<EffectLibrary> {
       return;
     }
     widget.onToggle?.call(id);
-    setState(() {
-      search.clear();
-      group = 'all';
-      onlySelected = true;
-    });
+    resetFilters(selectedOnly: true);
   }
 
   @override
@@ -4565,29 +4619,37 @@ class _EffectLibraryState extends State<EffectLibrary> {
           },
     ];
     final query = search.text.trim().toLowerCase();
-    final singleQuery = RegExp(r'^#\d+$').hasMatch(query)
-        ? query.substring(1)
-        : query;
+    final exactId = RegExp(r'^#\d+$').hasMatch(query)
+        ? int.tryParse(query.substring(1))
+        : null;
     final rows = allEffects
         .where(
           (e) =>
-              matches(e, singleQuery) &&
-              (group == 'all' || e['groupKey'] == group) &&
+              (exactId == null ? matches(e, query) : e['id'] == exactId) &&
+              (group == 'all' ||
+                  group == _singleEffectFilter ||
+                  e['groupKey'] == group) &&
               (!onlySelected || widget.selected.contains(e['id'])),
         )
         .toList();
     final variantRows = (group == 'all' || group == _effectGroupFilter)
         ? widget.variantGroups.where((variant) {
             final ids = groupIds(variant);
+            if (faction != -1 && variant['faction'] != faction) return false;
             final key = [
               variant['nameZhHans'],
               variant['nameZhHant'],
               variant['nameEn'],
               variant['aliases'],
-              factionName(variant),
+              ..._variantFactions[variant['faction']]!,
+              if (variant['faction'] == 2) '蟲族 终结族 終結族',
+              if (variant['faction'] == 3) '機器人',
+              if (variant['faction'] == 4) '光能者',
               for (final id in ids) '#$id',
             ].join(' ').toLowerCase();
-            return key.contains(query) &&
+            return (exactId == null
+                    ? key.contains(query)
+                    : ids.contains(exactId)) &&
                 (!onlySelected || ids.any(widget.selected.contains));
           }).toList()
         : <Json>[];
@@ -4606,6 +4668,13 @@ class _EffectLibraryState extends State<EffectLibrary> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.search),
+                  suffixIcon: search.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: t('清空搜索', 'Clear search'),
+                          icon: const Icon(Icons.clear, size: 18),
+                          onPressed: () => setState(search.clear),
+                        ),
                   hintText: widget.en
                       ? 'Search effects, variant groups or IDs'
                       : '搜索词条、变种组合或 ID',
@@ -4632,6 +4701,7 @@ class _EffectLibraryState extends State<EffectLibrary> {
               for (final key in [
                 'all',
                 if (widget.variantGroups.isNotEmpty) _effectGroupFilter,
+                if (widget.variantGroups.isNotEmpty) _singleEffectFilter,
                 ...groups.keys,
               ])
                 Padding(
@@ -4644,6 +4714,8 @@ class _EffectLibraryState extends State<EffectLibrary> {
                             '同一组词条一起添加，已选 ID 不重复计算。',
                             'Add all IDs in a group without duplicating existing selections.',
                           )
+                        : key == _singleEffectFilter
+                        ? t('只显示单个词条 ID。', 'Browse individual effect IDs.')
                         : groupHelp[key]![widget.en ? 1 : 0],
                     child: ChoiceChip(
                       label: Text(
@@ -4651,10 +4723,15 @@ class _EffectLibraryState extends State<EffectLibrary> {
                             ? (widget.en ? 'All' : '全部')
                             : key == _effectGroupFilter
                             ? t('变种组合', 'Variant groups')
+                            : key == _singleEffectFilter
+                            ? t('单条词条', 'Individual effects')
                             : groups[key]![widget.en ? 1 : 0],
                       ),
                       selected: group == key,
-                      onSelected: (_) => setState(() => group = key),
+                      onSelected: (_) => setState(() {
+                        group = key;
+                        faction = -1;
+                      }),
                     ),
                   ),
                 ),
@@ -4663,17 +4740,42 @@ class _EffectLibraryState extends State<EffectLibrary> {
         ),
         Row(
           children: [
-            Text(
-              t('${rows.length} 项词条', '${rows.length} effects') +
-                  (variantRows.isEmpty
-                      ? ''
-                      : t(
-                          ' · ${variantRows.length} 组变种',
-                          ' · ${variantRows.length} variant groups',
-                        )),
-              style: const TextStyle(fontSize: 12),
+            if (group == _effectGroupFilter) ...[
+              DropdownButton<int>(
+                key: const ValueKey('variant-faction'),
+                value: faction,
+                isDense: true,
+                underline: const SizedBox.shrink(),
+                items: [
+                  DropdownMenuItem(
+                    value: -1,
+                    child: Text(t('全部阵营', 'All factions')),
+                  ),
+                  for (final id in [2, 3, 4, 0])
+                    DropdownMenuItem(
+                      value: id,
+                      child: Text(_variantFactions[id]![widget.en ? 1 : 0]),
+                    ),
+                ],
+                onChanged: (id) => setState(() => faction = id ?? -1),
+              ),
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+              child: Text(
+                [
+                  if (group != _effectGroupFilter)
+                    t('${rows.length} 项词条', '${rows.length} effects'),
+                  if (variantRows.isNotEmpty || group == _effectGroupFilter)
+                    t(
+                      '${variantRows.length} 组变种',
+                      '${variantRows.length} variant groups',
+                    ),
+                ].join(' · '),
+                style: const TextStyle(fontSize: 12),
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-            const Spacer(),
             if (widget.onToggle != null)
               FilterChip(
                 label: Text(widget.en ? 'Selected only' : '仅显示已选'),
@@ -4684,66 +4786,79 @@ class _EffectLibraryState extends State<EffectLibrary> {
         ),
         const SizedBox(height: 8),
         Expanded(
-          child: ListView.builder(
-            itemCount: variantRows.length + rows.length,
-            itemBuilder: (context, i) {
-              if (i < variantRows.length) {
-                return variantTile(variantRows[i], byId);
-              }
-              final row = rows[i - variantRows.length];
-              final id = row['id'] as int;
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Material(
-                  color: widget.selected.contains(id)
-                      ? Theme.of(context).colorScheme.secondaryContainer
-                      : Theme.of(context).colorScheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(16),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 7,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    leading: widget.onToggle == null
-                        ? const Icon(Icons.auto_awesome_outlined)
-                        : Checkbox(
-                            value: widget.selected.contains(id),
-                            onChanged: (_) => widget.onToggle!(id),
-                          ),
-                    title: Text(
-                      recordName(row, widget.en),
-                      style: const TextStyle(fontWeight: FontWeight.w500),
-                    ),
-                    subtitle: Text(
-                      [
-                        '#$id',
-                        groups[row['groupKey']]?[widget.en ? 1 : 0] ??
-                            row['groupKey'],
-                        if (row['catalogMissing'] == true)
-                          t('当前目录未收录', 'Not in current catalog'),
-                        if (row['stopsMissions'] == true)
-                          t('可能不出任务', 'May prevent missions'),
-                        if (row['experimental'] == true)
-                          t('实验性', 'Experimental'),
-                      ].join('  ·  '),
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.info_outline),
-                      tooltip: widget.en ? 'View details' : '查看详情',
-                      onPressed: () => showEffectDetails(row),
-                    ),
-                    onTap: widget.onToggle == null
-                        ? () => showEffectDetails(row)
-                        : () => widget.onToggle!(id),
+          child: rows.isEmpty && variantRows.isEmpty
+              ? Center(
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.filter_alt_off_outlined),
+                    label: Text(t('没有匹配项，清除筛选', 'No results. Clear filters')),
+                    onPressed: resetFilters,
                   ),
+                )
+              : ListView.builder(
+                  key: ValueKey((group, faction, query, onlySelected)),
+                  itemCount: variantRows.length + rows.length,
+                  itemBuilder: (context, i) {
+                    if (i < variantRows.length) {
+                      return variantTile(variantRows[i], byId);
+                    }
+                    final row = rows[i - variantRows.length];
+                    final id = row['id'] as int;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Material(
+                        color: widget.selected.contains(id)
+                            ? Theme.of(context).colorScheme.secondaryContainer
+                            : Theme.of(context).colorScheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(16),
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 7,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          leading: widget.onToggle == null
+                              ? const Icon(Icons.auto_awesome_outlined)
+                              : Checkbox(
+                                  value: widget.selected.contains(id),
+                                  onChanged: (_) => widget.onToggle!(id),
+                                ),
+                          title: Text(
+                            recordName(row, widget.en),
+                            style: const TextStyle(fontWeight: FontWeight.w500),
+                          ),
+                          subtitle: Text(
+                            [
+                              '#$id',
+                              if (widget.original.contains(id))
+                                t('原有', 'Original'),
+                              if (row['communityReference'] == true)
+                                t('社区留档', 'Community reference'),
+                              groups[row['groupKey']]?[widget.en ? 1 : 0] ??
+                                  row['groupKey'],
+                              if (row['catalogMissing'] == true)
+                                t('当前目录未收录', 'Not in current catalog'),
+                              if (row['stopsMissions'] == true)
+                                t('可能不出任务', 'May prevent missions'),
+                              if (row['experimental'] == true)
+                                t('实验性', 'Experimental'),
+                            ].join('  ·  '),
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.info_outline),
+                            tooltip: widget.en ? 'View details' : '查看详情',
+                            onPressed: () => showEffectDetails(row),
+                          ),
+                          onTap: widget.onToggle == null
+                              ? () => showEffectDetails(row)
+                              : () => widget.onToggle!(id),
+                        ),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          ),
         ),
       ],
     );
@@ -4754,10 +4869,17 @@ class _EffectLibraryState extends State<EffectLibrary> {
     final selected = ids.where(widget.selected.contains).length;
     final allSelected = selected == ids.length;
     final missing = ids.where((id) => byId[id]?['catalogMissing'] == true);
+    final changed = ids.where((id) => byId[id]?['identityChanged'] == true);
+    final linked = widget.linkedGroups.contains(variant['key']);
     final subtitle = [
+      t('组合', 'Group'),
       factionName(variant),
       ids.map((id) => '#$id').join(' + '),
       if (widget.onToggleGroup != null) '$selected/${ids.length}',
+      if (linked) t('整组套用', 'Linked'),
+      if (!linked && allSelected) t('单独选择', 'Individual IDs'),
+      if (ids.any(widget.original.contains))
+        t('含原有词条', 'Includes original IDs'),
       if (variant['basis'] == 'cpv-addition-candidate')
         t('CPV 候选', 'CPV candidate'),
       if (missing.isNotEmpty)
@@ -4765,6 +4887,8 @@ class _EffectLibraryState extends State<EffectLibrary> {
           '当前目录缺少 ${missing.map((id) => '#$id').join(', ')}',
           'Missing from current catalog: ${missing.map((id) => '#$id').join(', ')}',
         ),
+      if (changed.isNotEmpty)
+        "${t('定义不符', 'Definition mismatch')} ${changed.map((id) => '#$id').join(', ')}",
     ].join('  ·  ');
     final toggle = widget.onToggleGroup;
     return Padding(
@@ -4787,21 +4911,112 @@ class _EffectLibraryState extends State<EffectLibrary> {
               ? const Icon(Icons.layers_outlined)
               : Checkbox(
                   tristate: true,
-                  value: allSelected
+                  value: linked
                       ? true
                       : selected == 0
                       ? false
                       : null,
                   semanticLabel: groupName(variant),
-                  onChanged: (_) => toggle(ids),
+                  onChanged: (_) => toggle(variant),
                 ),
           title: Text(
             groupName(variant),
             style: const TextStyle(fontWeight: FontWeight.w500),
           ),
           subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
-          onTap: toggle == null ? null : () => toggle(ids),
+          trailing: IconButton(
+            tooltip: t('查看组合成员', 'View group members'),
+            onPressed: () => showGroupDetails(variant, byId),
+            icon: const Icon(Icons.info_outline),
+          ),
+          onTap: toggle == null
+              ? () => showGroupDetails(variant, byId)
+              : () => toggle(variant),
         ),
+      ),
+    );
+  }
+
+  Future<void> showGroupDetails(Json variant, Map<dynamic, Json> byId) {
+    final ids = groupIds(variant);
+    final blocked = ids.any(
+      (id) =>
+          byId[id]?['catalogMissing'] == true ||
+          byId[id]?['identityChanged'] == true,
+    );
+    final toggle = widget.onToggleGroup;
+    final linked = widget.linkedGroups.contains(variant['key']);
+    return showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(groupName(variant)),
+        scrollable: true,
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${factionName(variant)} · ${variant['basis'] == 'hostops-menu' ? 'HostOps F11' : t('CPV 候选', 'CPV candidate')}',
+              ),
+              const SizedBox(height: 12),
+              for (final id in ids)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    byId[id] == null
+                        ? '#$id'
+                        : recordName(byId[id]!, widget.en),
+                  ),
+                  subtitle: Text(
+                    [
+                      '#$id',
+                      if (widget.original.contains(id)) t('原有', 'Original'),
+                      if (byId[id]?['catalogMissing'] == true)
+                        t('目录未收录', 'Not listed'),
+                      if (byId[id]?['identityChanged'] == true)
+                        t('定义不符', 'Definition mismatch'),
+                    ].join(' · '),
+                  ),
+                  trailing: widget.selected.contains(id)
+                      ? const Icon(Icons.check)
+                      : null,
+                  onTap: byId[id] == null
+                      ? null
+                      : () => showEffectDetails(byId[id]!),
+                ),
+              const SizedBox(height: 10),
+              Text(
+                blocked
+                    ? t(
+                        '可以保存。若战况刷新时仍缺少成员或定义不符，整组会跳过。',
+                        'You can save this group. It will be skipped if any member is missing or mismatched at refresh.',
+                      )
+                    : t(
+                        '整组添加会补齐缺少的 ID。取消其中一个词条后，其余成员按单条处理。',
+                        'Adding the group fills missing IDs. Removing a single member unlinks the remaining IDs.',
+                      ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(t('关闭', 'Close')),
+          ),
+          if (toggle != null)
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(context);
+                toggle(variant);
+              },
+              child: Text(
+                linked ? t('移除整组', 'Remove group') : t('加入整组', 'Add group'),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -4883,6 +5098,7 @@ class PlanetEditor extends StatefulWidget {
 class _PlanetEditorState extends State<PlanetEditor> {
   late Json draft;
   late Set<int> selected;
+  late Set<String> linkedGroups;
   int tab = 0;
   bool saving = false;
   String? saveError;
@@ -4892,15 +5108,29 @@ class _PlanetEditorState extends State<PlanetEditor> {
     super.initState();
     draft = {...widget.target};
     selected = Set<int>.from(widget.target['effects']);
+    linkedGroups = Set<String>.from(widget.target['variant_groups'] ?? []);
   }
 
   void toggle(int id) {
-    toggleGroup([id]);
+    changeSelection([id]);
   }
 
-  void toggleGroup(List<int> ids) {
+  void toggleGroup(Json group) {
+    changeSelection(
+      List<int>.from(group['effectIds']),
+      key: group['key'] as String,
+    );
+  }
+
+  void changeSelection(List<int> ids, {String? key}) {
+    if (saving) return;
     final next = {...selected};
-    if (ids.every(next.contains)) {
+    // A flat plan may already contain every member. The first group click
+    // should link those IDs without deleting them.
+    final removing = key == null
+        ? ids.every(next.contains)
+        : linkedGroups.contains(key);
+    if (removing) {
       next.removeAll(ids);
     } else {
       next.addAll(ids);
@@ -4911,12 +5141,41 @@ class _PlanetEditorState extends State<PlanetEditor> {
       );
       return;
     }
-    setState(() => selected = next);
+    setState(() {
+      selected = next;
+      linkedGroups.removeWhere(
+        (name) => widget.variantGroups.any(
+          (group) =>
+              group['key'] == name &&
+              !selected.containsAll(group['effectIds'] as List),
+        ),
+      );
+      if (!removing && key != null) linkedGroups.add(key);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final p = widget.planets.where((p) => p['id'] == draft['planet']);
+    final nativeIds = Set<int>.from(p.firstOrNull?['originalEffects'] ?? []);
+    final merged = nativeIds.union(selected);
+    final missingIds = {...selected}
+      ..removeAll(
+        widget.effects
+            .where((row) => row['catalogMissing'] != true)
+            .map((row) => row['id'] as int),
+      );
+    final warnings = [
+      if (nativeIds.isNotEmpty)
+        t(
+          '上次原有 ${nativeIds.length} 项，合并后 ${merged.length} / 32',
+          '${nativeIds.length} original, ${merged.length} / 32 merged at last refresh',
+        ),
+      if (merged.length > _maxPlanetEffects)
+        t('超限项会跳过', 'Excess selections will be skipped'),
+      if (missingIds.isNotEmpty)
+        t('目录未收录 ${missingIds.length} 项', '${missingIds.length} unlisted'),
+    ];
     return EditorDismissMotion(
       enabled: !saving,
       builder: (context, dragHeader) => ClipRRect(
@@ -4993,6 +5252,8 @@ class _PlanetEditorState extends State<PlanetEditor> {
                         0 => EffectLibrary(
                           effects: widget.effects,
                           variantGroups: widget.variantGroups,
+                          linkedGroups: linkedGroups,
+                          original: nativeIds,
                           en: widget.en,
                           selected: selected,
                           onToggle: toggle,
@@ -5005,6 +5266,22 @@ class _PlanetEditorState extends State<PlanetEditor> {
                   ),
                 ),
                 const Divider(height: 1),
+                if (warnings.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                    child: Tooltip(
+                      message: [
+                        if (nativeIds.isNotEmpty)
+                          "${t('上次原有', 'Original at last refresh')} ${nativeIds.map((i) => '#$i').join(', ')}",
+                        if (missingIds.isNotEmpty)
+                          "${t('未收录', 'Unlisted')} ${missingIds.map((i) => '#$i').join(', ')}",
+                      ].join('\n'),
+                      child: Text(
+                        warnings.join(' · '),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  ),
                 if (widget.effects
                         .where(
                           (e) =>
@@ -5067,6 +5344,12 @@ class _PlanetEditorState extends State<PlanetEditor> {
                                   return;
                                 }
                                 draft['effects'] = selected.toList();
+                                draft.remove('variant_groups');
+                                if (linkedGroups.isNotEmpty) {
+                                  draft['variant_groups'] = linkedGroups
+                                      .toList();
+                                  draft['explicit_effects'] = true;
+                                }
                                 final original = Set<int>.from(
                                   widget.target['effects'],
                                 );

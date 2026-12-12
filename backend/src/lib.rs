@@ -6,6 +6,26 @@ pub const CATALOG: &str = include_str!("../../assets/war_catalog.json");
 const HOSTOPS_EFFECTS: &str = include_str!("../../assets/hostops_planet_effects.json");
 pub const ADDON_SHA256: &str = env!("CPV_ADDON_SHA256");
 
+// Only group keys are persisted. Resolve them against the embedded catalog,
+// never against names, aliases or an imported plan's own definitions.
+pub fn variant_definitions() -> &'static Value {
+    static DEFINITIONS: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| {
+        let groups: Value = serde_json::from_str(HOSTOPS_EFFECTS).unwrap();
+        let catalog: Value = serde_json::from_str(CATALOG).unwrap();
+        let effects = catalog["effects"].as_array().unwrap();
+        let mut definitions = json!({});
+        for group in groups["variantGroups"].as_array().unwrap() {
+            let members: Vec<_> = group["effectIds"].as_array().unwrap().iter().map(|id| {
+                let row = effects.iter().find(|e| &e["id"] == id).unwrap();
+                json!({"id": id, "effectType": row["effectType"], "nameHash": row["nameHash"]})
+            }).collect();
+            definitions[group["key"].as_str().unwrap()] = json!(members);
+        }
+        definitions
+    });
+    &DEFINITIONS
+}
+
 pub fn verified_addon(path: &Path) -> Result<Vec<u8>> {
     use sha2::{Digest, Sha256};
     ensure!(
@@ -48,14 +68,11 @@ pub fn validate_targets(input: &Value) -> Result<Value> {
         let ids = row["effects"]
             .as_array()
             .ok_or_else(|| anyhow::anyhow!("缺少效果列表 / Missing effects"))?;
-        ensure!(
-            ids.len() <= 32,
-            "每颗星球最多 32 个效果 / Maximum 32 effects per planet"
-        );
         let mut effects = Vec::new();
         for id in ids {
             let id = integer(id, 1, i32::MAX as i64)?;
             if !effects.contains(&id) {
+                ensure!(effects.len() < 32, "每颗星球最多 32 个效果 / Maximum 32 effects per planet");
                 effects.push(id);
             }
         }
@@ -66,6 +83,24 @@ pub fn validate_targets(input: &Value) -> Result<Value> {
                 "词条选择模式必须是布尔值 / Invalid explicit effect selection"
             );
             t["explicit_effects"] = explicit.clone();
+        }
+        if let Some(groups) = row.get("variant_groups") {
+            let keys = groups.as_array().filter(|g| g.len() <= 32)
+                .ok_or_else(|| anyhow::anyhow!("变种组合无效 / Invalid variant groups"))?;
+            let mut selected = Vec::new();
+            for key in keys {
+                let members = key.as_str().and_then(|k| variant_definitions()[k].as_array())
+                    .ok_or_else(|| anyhow::anyhow!("未知变种组合 / Unknown variant group"))?;
+                ensure!(members.iter().all(|m| effects.contains(&m["id"].as_i64().unwrap())),
+                    "变种组合缺少成员 / Incomplete variant group");
+                if !selected.contains(key) {
+                    selected.push(key.clone());
+                }
+            }
+            if !selected.is_empty() {
+                t["variant_groups"] = json!(selected);
+                t["explicit_effects"] = json!(true);
+            }
         }
         for (key, default) in [
             ("enabled", true),
@@ -236,6 +271,9 @@ pub fn catalog(profile: &Path) -> Result<Value> {
                 }
                 // Do not reuse a stale translation when an ID changes meaning.
                 if matched.is_none() {
+                    if cached.is_some() {
+                        e["identityChanged"] = json!(true);
+                    }
                     e["experimental"] = json!(true);
                     let (key, label) = match row["effectType"].as_i64() {
                         Some(71) => ("enemies", "敌情与变种"),
@@ -321,6 +359,12 @@ pub fn catalog(profile: &Path) -> Result<Value> {
             for key in ["owner", "players"] {
                 if let Some(value) = row.get(key) {
                     planets[position][key] = value.clone();
+                }
+            }
+            if path == "war-proxy/planets.json" {
+                if let Some(ids) = row["originalEffects"].as_array() {
+                    planets[position]["originalEffects"] = json!(ids.iter()
+                        .filter_map(Value::as_i64).filter(|id| *id > 0).collect::<BTreeSet<_>>());
                 }
             }
         }
@@ -479,6 +523,12 @@ mod tests {
         let root = std::env::temp_dir().join(format!("cpv-live-catalog-{}", std::process::id()));
         fs::create_dir_all(root.join("war-proxy")).unwrap();
         let path = root.join("war-proxy/catalog.json");
+        let planets = root.join("war-proxy/planets.json");
+        write_json(
+            &planets,
+            &json!({"planets":[{"index":64, "originalEffects":[1386, 1244, 1386]}]}),
+        )
+        .unwrap();
         write_json(
             &path,
             &json!({"effects":[{"id":1431,"effectType":94,"nameHash":0}]}),
@@ -491,6 +541,11 @@ mod tests {
         assert!(!live["referenceEffects"].as_array().unwrap().iter()
             .any(|e| e["id"] == 1431));
         assert_eq!(live["effects"][0]["groupKey"], "variants");
+        assert_eq!(live["effects"][0]["identityChanged"], true);
+        let planet = live["planets"].as_array().unwrap().iter()
+            .find(|p| p["id"] == 64).unwrap();
+        assert_eq!(planet["originalEffects"], json!([1244, 1386]));
+        fs::remove_file(planets).unwrap();
         assert_eq!(live["effects"][0]["experimental"], true);
         assert_ne!(live["effects"][0]["name"], "强酸变种（暂译）");
         write_json(

@@ -345,11 +345,29 @@ def normalize_targets(plan):
         effects = raw.get("effects")
         if effects is None:
             effects = plan.get("variants", {}).get(raw.get("variant"), [])
-        if not isinstance(effects, list) or len(effects) > 32 or any(type(e) is not int or e <= 0 for e in effects):
+        if not isinstance(effects, list) or any(type(e) is not int or not 1 <= e <= 0x7fffffff for e in effects):
             raise ValueError("效果配置无效")
+        effects = list(dict.fromkeys(effects))
+        if len(effects) > 32:
+            raise ValueError("每颗星球最多 32 个效果")
         explicit_effects = raw.get("explicit_effects", False)
         if type(explicit_effects) is not bool:
             raise ValueError("词条选择模式必须是布尔值")
+        keys = raw.get('variant_groups', [])
+        definitions = plan.get('variant_definitions', {})
+        if not isinstance(keys, list) or len(keys) > 32 or not isinstance(definitions, dict):
+            raise ValueError("变种组合无效")
+        groups = {}
+        for key in keys:
+            members = definitions.get(key) if isinstance(key, str) else None
+            if not isinstance(members, list) or not members or len(members) > 32:
+                raise ValueError("变种组合未定义")
+            for member in members:
+                if (not isinstance(member, dict) or
+                        any(type(member.get(k)) is not int for k in ('id', 'effectType', 'nameHash')) or
+                        member['id'] not in effects or member['id'] in groups):
+                    raise ValueError("变种组合成员无效或重复")
+                groups[member['id']] = members
         owner, campaign_type = raw.get("owner", 0), raw.get("campaign_type", 0)
         campaign_race = raw.get("campaign_race", 0)
         if type(campaign_race) is not int or campaign_race not in (0, 1, 2, 3, 4):
@@ -384,7 +402,12 @@ def normalize_targets(plan):
                 raise ValueError('防守战役需要开启战役、超级地球归属和明确的敌人阵营')
             if defense['defense_source'] < 0 or defense['defense_source'] == planet:
                 raise ValueError('请选择另一颗敌方星球作为进攻来源')
-        result.append(dict(planet=planet, effects=list(dict.fromkeys(effects)), explicit_effects=explicit_effects, owner=owner, campaign=campaign, force_open=force_open, campaign_type=campaign_type, campaign_race=campaign_race,open_regions=open_regions,initialize_regions=initialize_regions,campaign_count=campaign_count, **defense))
+        result.append(dict(planet=planet, effects=effects, variant_members=groups,
+                           explicit_effects=explicit_effects or bool(groups),
+                           owner=owner, campaign=campaign, force_open=force_open,
+                           campaign_type=campaign_type, campaign_race=campaign_race,
+                           open_regions=open_regions, initialize_regions=initialize_regions,
+                           campaign_count=campaign_count, **defense))
     return result
 
 
@@ -530,9 +553,47 @@ def enemy_for_plan(target, planet, campaigns, entries):
     return next(iter(effects)) if len(effects) == 1 else None
 
 
+def resolve_effects(target, original, allowed, effect_types, effect_hashes, recovery):
+    """Admit a selected group as a unit. Never remove the server's own IDs."""
+    planet = target['planet']
+    working = set(original)
+    visited = set()
+    accepted = set()
+    for eid in target['effects']:
+        if eid in visited:
+            continue
+        members = target['variant_members'].get(eid, [])
+        ids = [row['id'] for row in members] or [eid]
+        visited.update(ids)
+        missing = [i for i in ids if allowed is None or i not in allowed]
+        changed = [row['id'] for row in members if target['explicit_effects'] and row['id'] not in missing and
+                   ((effect_types or {}).get(row['id']) != row['effectType'] or
+                    (effect_hashes or {}).get(row['id']) != row['nameHash'])]
+        if missing or changed:
+            if recovery is None:
+                raise ValueError("效果 #" + str((missing or changed)[0]) + " 不在本次战争目录中或定义不匹配，已保持原样")
+            if missing:
+                recovery.setdefault('unavailable_effects', {}).setdefault(planet, []).extend(missing)
+            if changed:
+                recovery.setdefault('changed_effects', {}).setdefault(planet, []).extend(changed)
+            if members:
+                recovery.setdefault('skipped_groups', {}).setdefault(planet, []).append(ids)
+            continue
+        if len(working.union(ids)) > 32 and not working.issuperset(ids):
+            if recovery is None:
+                raise ValueError("与原生词条合并后超过 32 个效果")
+            recovery.setdefault('effect_overflow', {}).setdefault(planet, []).extend(ids)
+            if members:
+                recovery.setdefault('skipped_groups', {}).setdefault(planet, []).append(ids)
+            continue
+        working.update(ids)
+        accepted.update(ids)
+    return [eid for eid in target['effects'] if eid in accepted]
+
+
 def rewrite_status(document, plan, allowed, campaign_ids=None, effect_types=None,
                    region_reference=None, defense_states=None,
-                   region_skips=None, recovery=None):
+                   region_skips=None, recovery=None, effect_hashes=None):
     """Pure transformation; malformed/unknown schema must fail before mutation."""
     if not isinstance(document, dict):
         raise ValueError("战况响应不是对象，已保持原样")
@@ -555,11 +616,6 @@ def rewrite_status(document, plan, allowed, campaign_ids=None, effect_types=None
         if missing:
             recovery['missing_planets'] = missing
         targets = [t for t in targets if t['planet'] in known_planets]
-        for target in targets:
-            unsupported = [eid for eid in target['effects'] if allowed is None or eid not in allowed]
-            if unsupported:
-                recovery.setdefault('unavailable_effects', {})[target['planet']] = unsupported
-                target['effects'] = [eid for eid in target['effects'] if eid not in unsupported]
     if recovery is None:
         target_owners = {t['planet']:t['owner'] for t in targets if t['owner']}
         for target in targets:
@@ -573,7 +629,11 @@ def rewrite_status(document, plan, allowed, campaign_ids=None, effect_types=None
                 continue
             for tag, presence in EFFECT_PAIRS:
                 if (tag in target['effects'] or presence in target['effects']) and effect_types.get(tag)==40 and effect_types.get(presence)==71 and tag in allowed and presence in allowed:
+                    # Keep a legacy inferred pair together if native IDs leave
+                    # space for only one more effect. No new hash requirement.
+                    members = [{'id': tag}, {'id': presence}]
                     for eid in (tag, presence):
+                        target['variant_members'][eid] = members
                         if eid not in target['effects']:
                             target['effects'].append(eid)
     campaigns = document.get("campaigns", [])
@@ -583,9 +643,8 @@ def rewrite_status(document, plan, allowed, campaign_ids=None, effect_types=None
         planet = target["planet"]
         if planet not in known_planets:
             raise ValueError("星球 #"+str(planet)+" 不在本次战况中，已保持原样")
-        for effect in target["effects"]:
-            if allowed is None or effect not in allowed:
-                raise ValueError("效果 #"+str(effect)+" 不在本次战争目录中，已保持原样")
+        original = {eid for pid, eid in pairs if pid == planet}
+        target['effects'] = resolve_effects(target, original, allowed, effect_types, effect_hashes, recovery)
         for effect in target["effects"]:
             if (planet, effect) not in pairs:
                 additions.append({"index": planet, "galacticEffectId": effect})
@@ -760,6 +819,8 @@ class WarStatusAddon:
         self.item_catalog = {**self.inventory, "missing_templates": 0}
         self.allowed = None
         self.effect_types = {}
+        self.effect_hashes = {}
+        self.effect_report = {}
         self.rewrites = 0
         self.health_path = None
         self.plan_path = None
@@ -790,7 +851,7 @@ class WarStatusAddon:
         try:
             target = Path(self.health_path)
             temporary = target.with_suffix(".tmp")
-            temporary.write_text(json.dumps({"message": message, "ready": self.ready, "router_port": self.api_router.port if self.api_router else 0, "failures": self.failures, "connection": self.connection, "inventory": self.inventory, "item_catalog": self.item_catalog, "rewrites": self.rewrites, "statuses": self.statuses, "catalog_count": self.catalog_count, "war_id": self.war_id, "applied_plan_digest": self.applied_plan_digest, "updated": time.time()}, ensure_ascii=False), encoding="utf-8")
+            temporary.write_text(json.dumps({"message": message, "ready": self.ready, "router_port": self.api_router.port if self.api_router else 0, "failures": self.failures, "connection": self.connection, "inventory": self.inventory, "item_catalog": self.item_catalog, "rewrites": self.rewrites, "statuses": self.statuses, "catalog_count": self.catalog_count, "war_id": self.war_id, "applied_plan_digest": self.applied_plan_digest, "effect_report": self.effect_report, "updated": time.time()}, ensure_ascii=False), encoding="utf-8")
             os.replace(temporary, target)
         except OSError:
             pass  # Diagnostics must not break forwarding.
@@ -827,6 +888,7 @@ class WarStatusAddon:
             candidate = json.loads(raw)
             normalize_targets(candidate)
             self.plan = candidate
+            self.effect_report = {}
             self.plan_stamp = self.plan_path.stat().st_mtime_ns
             self.plan_digest = digest
             self.health("方案已更新，等待下一次游戏战况刷新；当前地图和已生成作战可能仍使用缓存")
@@ -1083,6 +1145,8 @@ class WarStatusAddon:
             if path == "/api/WarSeason/GalacticWarEffects":
                 self.allowed = None
                 self.effect_types = {}
+                self.effect_hashes = {}
+                self.effect_report = {}
                 self.catalog_count = 0
             raw = response.content
             if raw is None or len(raw) > MAX_BODY:
@@ -1113,6 +1177,7 @@ class WarStatusAddon:
                     raise ValueError("效果目录 ID 重复或类型无效，禁止改写")
                 self.allowed = {r["id"] for r in rows}
                 self.effect_types = {r['id']: r.get('effectType') for r in rows}
+                self.effect_hashes = {r['id']: r['nameHash'] for r in rows if type(r.get('nameHash')) is int}
                 self.catalog_count = len(rows)
                 public = [{k: row[k] for k in ("id", "effectType", "nameHash", "descriptionGamePlayShortHash") if type(row.get(k)) is int} for row in rows]
                 self.snapshot("catalog.json", {"effects": public, "updated": time.time()})
@@ -1127,13 +1192,21 @@ class WarStatusAddon:
             self.statuses += 1
             planets = document.get("planetStatus", []) if isinstance(document, dict) else []
             public = [{k: p[k] for k in ("index", "owner", "health", "players") if type(p.get(k)) in (int, float)} for p in planets if isinstance(p, dict) and type(p.get("index")) is int]
-            self.snapshot("planets.json", {"planets": public, "war_id": war_id, "updated": time.time()})
             region_error = None
             region_skips = []
             recovery = {}
             changed, count = rewrite_status(
                 document, self.plan, self.allowed, self.campaign_ids, self.effect_types,
-                self.region_reference, self.defense_states, region_skips, recovery)
+                self.region_reference, self.defense_states, region_skips, recovery, self.effect_hashes)
+            original = {}
+            for entry in document['planetActiveEffects']:
+                original.setdefault(entry['index'], set()).add(entry['galacticEffectId'])
+            for row in public:
+                row['originalEffects'] = sorted(original.get(row['index'], ()))
+            self.snapshot("planets.json", {"planets": public, "war_id": war_id, "updated": time.time()})
+            self.effect_report = {k: recovery[k] for k in (
+                'unavailable_effects', 'changed_effects', 'effect_overflow', 'skipped_groups'
+            ) if recovery.get(k)}
             if region_skips:
                 skipped = dict(region_skips)
                 region_error = '；'.join('星球 #'+str(pid)+'：'+reason for pid, reason in sorted(skipped.items()))
@@ -1174,7 +1247,7 @@ class WarStatusAddon:
                 'initialized_region_planets':recovery.get('initialized', []),
                 'campaign_fallbacks':recovery.get('campaign_fallbacks', {}),
                 'missing_planets':recovery.get('missing_planets', []),
-                'unavailable_effects':recovery.get('unavailable_effects', {}),
+                'unavailable_effects':recovery.get('unavailable_effects', {}), **self.effect_report,
                 'skipped_region_planets':sorted({pid for pid,_ in region_skips}), 'plan_digest':self.plan_digest, 'operation_generation_verified':False, 'updated': time.time()})
             self.applied_plan_digest = self.plan_digest
             notes = []
@@ -1186,6 +1259,10 @@ class WarStatusAddon:
                 notes.append('本次战况缺少星球：' + ', '.join(f'#{pid}' for pid in recovery['missing_planets']))
             if recovery.get('unavailable_effects'):
                 notes.append('已跳过当前目录不支持的效果')
+            if recovery.get('changed_effects'):
+                notes.append('已跳过定义不匹配的变种')
+            if recovery.get('effect_overflow'):
+                notes.append('已跳过合并后超出 32 项的词条')
             self.health(("；".join(notes)+"；其余战役与效果已应用") if notes else "方案已应用到本次战况响应；已生成作战和局内效果仍需游戏验证")
         except (ValueError, KeyError, TypeError, UnicodeError, OSError) as error:
             self.health("校验未通过，响应保持原样："+str(error)[:140])
