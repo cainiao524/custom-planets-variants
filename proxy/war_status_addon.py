@@ -4,9 +4,12 @@ import os
 import re
 import copy
 import time
+import uuid
+import base64
 import hashlib
 import asyncio
 import urllib.request
+import urllib.error
 import math
 from pathlib import Path
 
@@ -15,6 +18,8 @@ STATUS = re.compile(r"^/api/WarSeason/[0-9]+/Status$")
 WAR_INFO = re.compile(r"^/api/WarSeason/[0-9]+/WarInfo$")
 INVENTORY = "/api/Progression/inventory"
 ITEM_CATALOG = "/api/Progression/items"
+PROGRESSION = "/api/Progression"
+SEASON_PASS = "/api/SeasonPass"
 ARMORY_ENDPOINTS = {INVENTORY.lower(): "inventory", ITEM_CATALOG.lower(): "item_catalog"}
 PREVIEW_CATEGORIES = frozenset((0, 2, 3, 4, 5, 7, 8, 9, 23))
 WEAPON_TEMPLATES = {0x7DE53646: 0xE673DCC8, 0x7349AF9A: 0x7C816371, 0xC9F609BA: 0xA7977F98}
@@ -38,12 +43,42 @@ def weapon_series(model):
     return match.groups() if match else ("", "")
 
 
+def inject_catalog_rows(rows, ids, categories=None):
+    """Clone a real catalog row of the right category for missing ids.
+
+    The client only renders and equips items that exist in this response.
+    ``categories`` maps a mix id to its progression category so the clone uses
+    a template of the same kind instead of turning everything into a stratagem.
+    """
+    if not isinstance(rows, list) or not ids:
+        return rows, 0
+    templates = {}
+    for row in rows:
+        if isinstance(row, dict) and type(row.get("itemId")) is int and row.get("itemId"):
+            templates.setdefault(row.get("progressionCategory"), row)
+    have = {row.get("mixId") for row in rows if isinstance(row, dict)}
+    added = 0
+    for mix_id in sorted({value for value in ids if item_id(value)}):
+        if mix_id in have:
+            continue
+        template = templates.get((categories or {}).get(str(mix_id)))
+        if template is None:
+            continue
+        row = dict(template)
+        row["itemId"] = mix_id
+        row["mixId"] = mix_id
+        rows.append(row)
+        have.add(mix_id)
+        added += 1
+    return rows, added
+
+
 def rewrite_weapon_catalog(document, plan, weapons):
     """Use only original live rows as templates for selected armory items."""
     manual = plan.get("items")
     if not isinstance(manual, list) or len(manual) > 128:
         return document, 0
-    selected = set(weapons) if plan.get("unlockAllWeapons") is True else {
+    selected = set(weapons) if plan.get("unlockAllWeapons") is True or plan.get("unlockEverything") is True else {
         row["mixId"] for row in manual if isinstance(row, dict)
         and type(row.get("mixId")) is int and row["mixId"] in weapons}
     if not selected:
@@ -84,7 +119,11 @@ def item_id(value):
 
 
 def progression_ids(rows):
-    """Index original catalog mix IDs, grouping attachment licenses by parent weapon."""
+    """Index original catalog mix IDs, grouping attachment licenses by parent weapon.
+
+    Every category is indexed so unlock-everything can grant the whole catalog;
+    the selected categories still decide what a normal plan unlocks.
+    """
     if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
         raise InventorySchemaError()
     items, attachments = {}, {}
@@ -96,13 +135,65 @@ def progression_ids(rows):
             parent = row.get("parentId")
             if item_id(parent):
                 attachments.setdefault(str(parent), []).append(mix_id)
-        elif category in PREVIEW_CATEGORIES or category in (1, 11):
+        elif category >= 0:
             items.setdefault(str(category), []).append(mix_id)
     return items, attachments
 
 
-def rewrite_inventory(document, plan, weapon_ids=(), item_ids=None, attachment_ids=None):
-    """Apply a local preview without changing requests or upstream state."""
+# Ship modules and weapon packages are progression packages, not inventory
+# rows: the client shows them from packageProgress (captured from a real
+# session by the reference toolkit).
+SHIP_MODULE_PACKAGES = (131213678, 4202868518, 2822932719, 792686718, 1831255310, 2636037703)
+SHIP_MODULE_MAX_LEVEL = 5
+SHIP_MODULE_REQUIRED_ITEMS = (3440915970, 3421210661, 2070435954, 1402181160,
+                              3822450566, 3764534604)
+WEAPON_PACKAGES = (
+    1949876251, 3439606727, 2221505542, 2659105163, 1334452973, 4111972552, 883379673,
+    4090978686, 2373460877, 1973516948, 1437213432, 2875976550, 1681710644, 3499835822,
+    1059686006, 287968734, 1445043045, 3988417885, 3479006272, 1414744964, 2679158493,
+    2750223772, 2941409959, 2093204274, 652555970, 2031945469, 297733241, 1240353314,
+    1125762146, 3350514626, 3247913466, 3391943729, 1691930195, 1084659860, 9042909,
+    1535490275, 3400574762, 3115977081, 359248235, 2797172057, 4286173191, 872226585,
+    1350237306, 934119933, 674723509, 1715358342, 277818845, 2541413995, 67627790,
+    4246017227)
+WEAPON_LEVEL_DEFAULT = 1
+
+
+def patch_package_progress(document):
+    """Give each ship module and weapon package a starting level."""
+    progress = document.get("packageProgress")
+    if not isinstance(progress, list):
+        return 0
+    changed = 0
+    by_id = {}
+    for entry in progress:
+        if isinstance(entry, dict):
+            by_id[entry.get("id32")] = entry
+    for pid in WEAPON_PACKAGES:
+        entry = by_id.get(pid)
+        if entry is None:
+            progress.append({"id32": pid, "level": WEAPON_LEVEL_DEFAULT,
+                             "progress": 0, "sortOrder": 0, "claimedLevels": []})
+            changed += 1
+        elif (entry.get("level") or 0) < WEAPON_LEVEL_DEFAULT:
+            entry["level"] = WEAPON_LEVEL_DEFAULT
+            changed += 1
+    for pid in SHIP_MODULE_PACKAGES:
+        entry = by_id.get(pid)
+        if entry is None:
+            progress.append({"id32": pid, "level": SHIP_MODULE_MAX_LEVEL,
+                             "progress": 0, "sortOrder": 0, "claimedLevels": []})
+            changed += 1
+        elif (entry.get("level") or 0) != SHIP_MODULE_MAX_LEVEL:
+            entry["level"] = SHIP_MODULE_MAX_LEVEL
+            entry["progress"] = 0
+            changed += 1
+    return changed
+
+
+def rewrite_inventory(document, plan, weapon_ids=(), item_ids=None, attachment_ids=None,
+                      stratagem_ids=(), warbond_items=()):
+    """Apply local unlock rows to the inventory response without changing requests."""
     def uint(value):
         return type(value) is int and 0 <= value <= 0xFFFFFFFF
 
@@ -112,7 +203,8 @@ def rewrite_inventory(document, plan, weapon_ids=(), item_ids=None, attachment_i
         raise InventorySchemaError()
     unlock_all = plan.get("unlockAllWeapons", False)
     unlock_stratagems = plan.get("unlockAllStratagems", False)
-    if type(unlock_all) is not bool or type(unlock_stratagems) is not bool:
+    unlock_everything = plan.get("unlockEverything", False)
+    if type(unlock_all) is not bool or type(unlock_stratagems) is not bool or type(unlock_everything) is not bool:
         return document
     categories = plan.get("previewCategories", [])
     attachment_weapons = plan.get("attachmentUnlockWeapons", [])
@@ -151,27 +243,45 @@ def rewrite_inventory(document, plan, weapon_ids=(), item_ids=None, attachment_i
         swaps.setdefault(row["weapon"], {})[row["from"]] = row["to"]
     result_items = list(items)
     owned = {row["mixId"] for row in result_items}
+
+    def grant(mix_id):
+        """Add a missing owned row; existing rows stay exactly as the game sent them.
+
+        Real inventories only list owned items and every row carries
+        ``isDiscovered: false``; rewriting existing rows to true makes the client
+        drop the attachment buttons for every weapon.
+        """
+        if mix_id in owned:
+            return
+        owned.add(mix_id)
+        result_items.append({"mixId": mix_id, "amount": 1, "isDiscovered": False})
+
     for row in added:
-        mix_id = row["mixId"]
-        if mix_id not in owned:
-            result_items.append({key: row[key] for key in ("mixId", "amount", "isDiscovered")})
-            owned.add(mix_id)
+        grant(row["mixId"])
     item_ids = item_ids or {}
     attachment_ids = attachment_ids or {}
     bulk = [item_ids.get(str(category), ()) for category in categories if category != 2]
     if unlock_all:
         bulk.extend((weapon_ids, item_ids.get("1", ())))
     if unlock_stratagems:
-        bulk.append(item_ids.get("11", ()))
+        # Every released stratagem is granted: catalogued licences, the ids the
+        # item catalogue reports, and every warbond entry the game published.
+        bulk.append(tuple(item_ids.get("11", ())) + tuple(stratagem_ids)
+                    + tuple(warbond_items))
+    if unlock_everything:
+        bulk.extend((weapon_ids, tuple(item_ids.get("11", ())) + tuple(stratagem_ids)))
+        bulk.extend(ids for category, ids in item_ids.items() if category not in ("2", "11", "18"))
+        bulk.extend(attachment_ids.values())
+        bulk.append(tuple(warbond_items))
+        bulk.append(SHIP_MODULE_REQUIRED_ITEMS)
     if 2 in categories:
         bulk.extend(attachment_ids.values())
     else:
         bulk.extend(attachment_ids.get(str(weapon), ()) for weapon in attachment_weapons)
     for ids in bulk:
         for mix_id in ids:
-            if item_id(mix_id) and mix_id not in owned:
-                result_items.append({"mixId": mix_id, "amount": 1, "isDiscovered": False})
-                owned.add(mix_id)
+            if item_id(mix_id):
+                grant(mix_id)
     if not overrides and not swaps:
         return {**document, "items": result_items} if result_items != items else document
     if not isinstance(customized, list) or not all(
@@ -194,6 +304,157 @@ def rewrite_inventory(document, plan, weapon_ids=(), item_ids=None, attachment_i
     if result_items == items and result_customized == customized:
         return document
     return {**document, "items": result_items, "customization": result_customized}
+
+
+# ---------------------------------------------------------------------------
+# Signed progression requests.
+#
+# Every call rebuilds the envelope the game uses: a rolling key derived from
+# the request timestamp, compact JSON, and a SHA-256 digest mixed with the fixed
+# salt below. Nothing is written outside the profile directory.
+# ---------------------------------------------------------------------------
+AGENT = "Stingray WIN64 : stingray:46805 437a3d445f9df7662b60086ac8ae3c65b5c95da6"
+KEY_ID = "t8w6"
+MAGIC = b"t8w6"
+MURMUR_M = 0xC6A4A7935BD1E995
+U64 = (1 << 64) - 1
+MURMUR_SHIFT = 47
+BUCKET_US = 30_000_000
+ACTIVITY_IDS = {0: 0x7F8FCE26, 1: 0x0A2ECE4E, 2: 0x7549A744}
+ACTIVITY_REWARD = {0: 10, 1: 6, 2: 10}
+SETTLE_BADGES = ((0x2F3FB092, 1), (0x60D87AD4, 1))
+SETTLE_BADGES_ALT = ((0x565F864C, 0x54),)
+SETTLE_REWARD_BADGES = (0x34FFE656, 0xECD665AC, 0x44978A41, 0x59446738, 0xF9647C9C,
+                        0x68339D7A, 0xE87C1E2D, 0x0656C265, 0xCB6BB863, 0x60D8DAD4,
+                        0x8AC508A1)
+SAMPLE_IDS = (0xEDF6EAF5, 0xB1ED1C41, 0xDAC0E9DB)
+SIGNATURE_SALT = bytes.fromhex(
+    "54925212c88f5d8114cad967978e75dc775cbe9ce7f2058ece1d8a29e39b80b4"
+    "b938778da86f440d1bef0f4e53a836a07df038b154b664f30e0c41d2b5fe4a1"
+    "b3b5741f0987b503afc40acf31571a7915ee991ee7310b2922855dea4d1c5701"
+    "d55c26eda88e6065e2f9b114ef07ff322e95daa6f5cceba81b5c073d7ca20361"
+    "b1c22e263140d0ba91f2e448e068ca478186640f26aec563872812826fa60bc6c"
+    "018b12d2a83fee95c4d33e449ba235762ac66b8f4247ab96696d1b5dd802a4b4d"
+    "1b20e464de04694a9652aaf17fcdc43c14033423d6afc593fb855a0496620796f"
+    "752063616e207265616420746869732c20706c6561736520656d61696c20696c"
+    "62623431636e6c406172726f776865616467732e636f6d406172726f77686561"
+    "6467732e636f6d20736f20746861742077652063616e20666967757265206f75"
+    "7420612062657474657220736563757269747920736f6c7574696f6e2e94ee11"
+    "56a9f865caf6676c90010fc4f04ee215373eae9803cb6340084db246600df7a6c"
+    "9345e2382bccae7722472560d20c45861a049bfed893428a734e0262cadbd49cf"
+    "873974d6937fa3c8e5e622c0d4147155d44adbc1aa7e9208105b2bcfc79b4d7c"
+    "7ec4e056b5240ea0ff0d0cbe749f3727754c2e165fb2b34d0fef1cc3a17ad07c"
+    "7e69013f8179f4425dc59c589d94b5bfb655400751244353267cae9d15e9"
+)
+SETTLE_TEMPLATE = (
+    '{"warSeasonId":801,"type":1,"isOperationOwner":true,"difficultyType":10,'
+    '"planetIndex":268,"warTime":84865090,"race":2,"healthAtStartPlanet":2000000,'
+    '"campaignId":51715,"objectives":[{"id":1204907413,"succeeded":true}],'
+    '"operationId":2239,"missionId":"%s","territoryIndex":52,"missionIndex":0,'
+    '"campaignWonAtStart":false,"missionSuccess":true,"badges":[%s],'
+    '"participants":[{"extracted":true,"loadout":[%u,%u],"lootedItems":[%s],'
+    '"platformAccountId":"%s","progressedPackages":%s}],"heavyLootedItems":[]}'
+)
+
+
+def murmur64a(data, seed):
+    """MurmurHash64A body without finalisation."""
+    h = seed & U64
+    for index in range(len(data) // 8):
+        k = int.from_bytes(data[index * 8:index * 8 + 8], "little")
+        k = (k * MURMUR_M) & U64
+        k ^= k >> MURMUR_SHIFT
+        k = (k * MURMUR_M) & U64
+        h = ((h ^ k) * MURMUR_M) & U64
+    tail = data[len(data) // 8 * 8:]
+    if tail:
+        for index in range(len(tail) - 1, 0, -1):
+            h ^= tail[index] << (8 * index)
+        h = ((h ^ tail[0]) * MURMUR_M) & U64
+    return h
+
+
+def rolling_key(stamp, agent=AGENT):
+    value = murmur64a(agent.encode("utf-8"), (len(agent) * MURMUR_M) & U64)
+    for _ in range(2):
+        value = (((value >> MURMUR_SHIFT) ^ value) * MURMUR_M) & U64
+    mixed = (((value >> MURMUR_SHIFT) ^ value) * MURMUR_M) & U64
+    return (((stamp // BUCKET_US) ^ mixed) * MURMUR_M) & U64
+
+
+def sign_request(stamp, body, agent=AGENT):
+    """Base64 SHA-256 over magic + key + XOR(body) + salt."""
+    key = rolling_key(stamp, agent)
+    stream = key.to_bytes(8, "little")
+    mixed = bytes(byte ^ stream[index & 7] for index, byte in enumerate(body))
+    return base64.b64encode(hashlib.sha256(MAGIC + stream + mixed + SIGNATURE_SALT).digest()).decode("ascii")
+
+
+def request_headers(token, body, stamp=None, agent=AGENT):
+    stamp = int(time.time() * 1e6) if stamp is None else stamp
+    return {
+        "User-Agent": agent,
+        "Authorization": "session " + token,
+        "Accept": "application/json",
+        "Accept-Language": "cn",
+        "Content-Type": "application/json",
+        "ct": str(stamp),
+        "Key_ID": KEY_ID,
+        "X-Signature": sign_request(stamp, body, agent),
+    }
+
+
+def compact(document):
+    return json.dumps(document, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+
+def coin_body(mode, mission_id=None):
+    raw = int.from_bytes(uuid.uuid4().bytes[:4], "little")
+    other = int.from_bytes(uuid.uuid4().bytes[4:8], "little")
+    seed = int(time.monotonic() * 1000) & 0xFFFFFFFF
+    base = (other + seed + raw * 1000) & 0xFFFFFFFF
+    unique = (base + ((base >> 10) * 0x44B83 >> 0x27) * -2_000_000_000 + 100_000_000) & 0xFFFFFFFF
+    digest = murmur64a(uuid.uuid4().bytes, 0)
+    obj = ((((digest ^ (digest >> MURMUR_SHIFT)) * MURMUR_M) & U64) >> 32) & 0xFFFFFFFF
+    return {"uniqueId": unique, "activityId32": ACTIVITY_IDS[mode],
+            "missionId": mission_id or str(uuid.uuid4()), "objectId": obj,
+            "gmiStr": "", "participants": []}
+
+
+def settle_body(account_id, mission_id, alt_badges=False, reward_badges=True,
+                weapon_mix_id=0, weapon_factor=1, loadout_weapon=0, samples=(0, 0, 0)):
+    badges = list(SETTLE_BADGES_ALT if alt_badges else SETTLE_BADGES)
+    if reward_badges:
+        badges.extend((mix_id, 100) for mix_id in SETTLE_REWARD_BADGES)
+    looted = [{"mixId": mix_id, "amount": amount}
+              for mix_id, amount in zip(SAMPLE_IDS, samples) if amount > 0]
+    packages = [{"id32": weapon_mix_id, "factor": weapon_factor}] if reward_badges and weapon_mix_id else []
+    document = SETTLE_TEMPLATE % (
+        mission_id,
+        ",".join(json.dumps({"id32": mix_id, "amount": amount}) for mix_id, amount in badges),
+        loadout_weapon, loadout_weapon,
+        ",".join(json.dumps(row) for row in looted),
+        account_id,
+        json.dumps(packages),
+    )
+    return json.loads(document)
+
+
+def request_signed(token, path, body=None, method="POST", timeout=20):
+    """Send one signed request; returns ``(status, text)``."""
+    data = b"" if body is None else compact(body)
+    headers = request_headers(token, data) if method == "POST" else {
+        "User-Agent": AGENT, "Authorization": "session " + token,
+        "Accept": "application/json", "Accept-Language": "cn",
+    }
+    request = urllib.request.Request("https://" + HOST + path, data=data or None,
+                                     headers=headers, method=method)
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(request, timeout=timeout) as reply:
+            return reply.status, reply.read(MAX_BODY).decode("utf-8", "replace")
+    except urllib.error.HTTPError as error:
+        return error.code, error.read(MAX_BODY).decode("utf-8", "replace")
 
 
 class ApiOnlyRouter:
@@ -381,7 +642,21 @@ def normalize_targets(plan):
                 raise ValueError('防守战役需要开启战役、超级地球归属和明确的敌人阵营')
             if defense['defense_source'] < 0 or defense['defense_source'] == planet:
                 raise ValueError('请选择另一颗敌方星球作为进攻来源')
-        result.append(dict(planet=planet, effects=list(dict.fromkeys(effects)), owner=owner, campaign=campaign, force_open=force_open, campaign_type=campaign_type, campaign_race=campaign_race,open_regions=open_regions,initialize_regions=initialize_regions,campaign_count=campaign_count, **defense))
+        dormant = raw.get('dormant', False)
+        if type(dormant) is not bool:
+            raise ValueError('休眠星开关必须为布尔值')
+        position = None
+        if dormant:
+            raw_position = raw.get('position')
+            if not isinstance(raw_position, dict):
+                raise ValueError('休眠星需要坐标')
+            position = {}
+            for axis in ('x', 'y'):
+                value = raw_position.get(axis)
+                if type(value) not in (int, float) or not -2 <= value <= 2:
+                    raise ValueError('休眠星坐标无效')
+                position[axis] = float(value)
+        result.append(dict(planet=planet, effects=list(dict.fromkeys(effects)), owner=owner, campaign=campaign, force_open=force_open, campaign_type=campaign_type, campaign_race=campaign_race,open_regions=open_regions,initialize_regions=initialize_regions,campaign_count=campaign_count, dormant=dormant, position=position, **defense))
     return result
 
 
@@ -529,7 +804,7 @@ def enemy_for_plan(target, planet, campaigns, entries):
 
 def rewrite_status(document, plan, allowed, campaign_ids=None, effect_types=None,
                    region_reference=None, defense_states=None,
-                   region_skips=None, recovery=None):
+                   region_skips=None, recovery=None, planet_ids=()):
     """Pure transformation; malformed/unknown schema must fail before mutation."""
     if not isinstance(document, dict):
         raise ValueError("战况响应不是对象，已保持原样")
@@ -547,6 +822,126 @@ def rewrite_status(document, plan, allowed, campaign_ids=None, effect_types=None
     known_planets = {p["index"] for p in planets if isinstance(p, dict) and type(p.get("index")) is int}
     additions = []
     targets = normalize_targets(plan)
+    # Dormant planets: everything the war definition knows but this status does
+    # not list has no star-map node and can never be entered. The plan can ask
+    # for all of them to be opened at once (positions are derived from the id).
+    options = plan.get("options") if isinstance(plan.get("options"), dict) else {}
+    if options.get("openDormantPlanets") is True:
+        owner = options.get("dormantOwner", 1)
+        race = options.get("dormantRace", 3)
+        known = {t["planet"] for t in targets}
+        listed = {p["index"] for p in planets
+                  if isinstance(p, dict) and type(p.get("index")) is int}
+        # Planets that have a node and no campaign are visible but locked; open
+        # them as well, otherwise only missing nodes would be added.
+        active = {c["planetIndex"] for c in document.get("campaigns") or []
+                  if isinstance(c, dict) and type(c.get("planetIndex")) is int}
+        owners = {p["index"]: p.get("owner") for p in planets
+                  if isinstance(p, dict) and type(p.get("index")) is int}
+        defense_ready = all(isinstance(document.get(name), list)
+                            for name in ("planetAttacks", "planetEvents", "jointOperations"))
+        positions = {p["index"]: p.get("position") for p in planets
+                     if isinstance(p, dict) and type(p.get("index")) is int
+                     and isinstance(p.get("position"), dict)}
+        native_planets = {
+            row.get("planetIndex")
+            for row in (region_reference.get("planetRegions")
+                        if isinstance(region_reference, dict) else []) or []
+            if isinstance(row, dict) and type(row.get("planetIndex")) is int
+        }
+
+        def sector_faction(index, synthetic_angle=None):
+            """Three contiguous territories: Terminids top-right, Automatons
+            top-left, Illuminate across the bottom half."""
+            import math
+            pos = positions.get(index)
+            try:
+                if pos is not None and "x" in pos and "y" in pos:
+                    angle = math.atan2(float(pos["y"]), float(pos["x"]))
+                else:
+                    angle = synthetic_angle if synthetic_angle is not None else 0.0
+            except (TypeError, ValueError):
+                angle = 0.0
+            degrees = (math.degrees(angle) + 360.0) % 360.0
+            if degrees <= 90.0:
+                return 2
+            if degrees <= 180.0:
+                return 3
+            return 4
+
+        for index in sorted(planet_ids):
+            if index in known:
+                continue
+            if index in listed and index in active:
+                continue
+            angle = (index * 2.399963) % 6.283185
+            radius = 0.45 + (index % 11) / 24.0
+            if index == 0:
+                # Super Earth itself: open it with a city campaign.
+                targets.append({
+                    "planet": 0, "effects": [], "owner": 0, "campaign": True,
+                    "force_open": False, "campaign_type": 3,
+                    "campaign_race": int(options.get("dormantRace", 3)),
+                    "open_regions": False, "initialize_regions": False,
+                    "campaign_count": 20, "defense_source": -1, "defense_level": 20,
+                    "defense_hours": 48, "defense_count": 38,
+                    "dormant": False,
+                    "position": {"x": 0.0, "y": 0.0},
+                })
+                continue
+            # Never recolour existing planets: keep their own faction. Only a
+            # planet without a node gets the default owner when it is added.
+            if index in listed:
+                native = owners.get(index)
+                if native in (2, 3, 4):
+                    target_owner, target_race = 0, native
+                    campaign_type, defense_source = (3 if index in native_planets else 0), -1
+                elif defense_ready:
+                    faction = sector_faction(index)
+                    source = next(
+                        (other for other, holder in owners.items()
+                         if holder == faction and other != index), None)
+                    if source is None:
+                        continue
+                    target_owner, target_race = 1, faction
+                    campaign_type, defense_source = 4, source
+                else:
+                    continue
+            else:
+                faction = sector_faction(index, angle)
+                target_owner, target_race = 1, faction
+                campaign_type, defense_source = (3 if index in native_planets else 0), -1
+            targets.append({
+                "planet": index, "effects": [], "owner": target_owner, "campaign": True,
+                "force_open": False, "campaign_type": campaign_type,
+                "campaign_race": target_race,
+                "open_regions": False, "initialize_regions": False,
+                "campaign_count": 20, "defense_source": defense_source,
+                "defense_level": 20,
+                "defense_hours": 48, "defense_count": 38,
+                "dormant": index not in listed,
+                "position": {"x": round(radius * __import__("math").cos(angle), 4),
+                             "y": round(radius * __import__("math").sin(angle), 4)},
+            })
+    # Dormant planets: the star map only draws a node when planetStatus carries
+    # it, so the node has to exist before effects and campaigns are validated.
+    dormant_nodes = []
+    for target in targets:
+        if not target["dormant"] or target["planet"] in known_planets:
+            continue
+        position = target["position"]
+        dormant_nodes.append({
+            "index": target["planet"],
+            "owner": target["owner"] or 2,
+            "health": 1000000,
+            "regenPerSecond": 4.1666665,
+            "players": 0,
+            "position": {"x": position["x"], "y": position["y"]},
+        })
+        known_planets.add(target["planet"])
+    if dormant_nodes:
+        planets = planets + dormant_nodes
+        document["planetStatus"] = planets
     if recovery is not None:
         missing = [t['planet'] for t in targets if t['planet'] not in known_planets]
         if missing:
@@ -750,12 +1145,34 @@ class WarStatusAddon:
         self.plan = None
         self.armory_weapons = {}
         self.armory_item_ids = {}
+        self.armory_stratagems = set()
         self.armory_attachment_ids = {}
+        self.warbond_items = {value for value in
+                              json.loads(os.environ.get("CPV_WARBOND_FALLBACK", "[]"))
+                              if item_id(value)}
+        self.item_categories = json.loads(os.environ.get("CPV_ITEM_CATEGORIES", "{}"))
+        # Fallback planet universe so dormant planets can open before the game
+        # sends its own WarInfo response.
+        self.planet_ids = {value for value in
+                           json.loads(os.environ.get("CPV_PLANET_FALLBACK", "[]"))
+                           if type(value) is int and value > 0}
+        # planet_ids may already hold the fallback universe seeded above.
+        if not hasattr(self, "planet_ids"):
+            self.planet_ids = set()
+        self.progression = {"responses": 0, "status": "waiting", "http_status": 0,
+                            "added": 0, "warbonds": len(self.warbond_items)}
         self.inventory = {"responses": 0, "status": "waiting", "http_status": 0, "added": 0}
         self.item_catalog = {**self.inventory, "missing_templates": 0}
+        self.token = ""
+        self.account_id = ""
+        self.special_digest = None
+        self.special_log = []
+        self.special = {"token": False, "runs": 0, "action": "", "ok": False, "message": "尚未使用"}
         self.allowed = None
         self.effect_types = {}
         self.rewrites = 0
+        self.dormant = 0
+        self.planets_opened = 0
         self.health_path = None
         self.plan_path = None
         self.plan_stamp = None
@@ -785,7 +1202,7 @@ class WarStatusAddon:
         try:
             target = Path(self.health_path)
             temporary = target.with_suffix(".tmp")
-            temporary.write_text(json.dumps({"message": message, "ready": self.ready, "router_port": self.api_router.port if self.api_router else 0, "failures": self.failures, "connection": self.connection, "inventory": self.inventory, "item_catalog": self.item_catalog, "rewrites": self.rewrites, "statuses": self.statuses, "catalog_count": self.catalog_count, "war_id": self.war_id, "applied_plan_digest": self.applied_plan_digest, "updated": time.time()}, ensure_ascii=False), encoding="utf-8")
+            temporary.write_text(json.dumps({"message": message, "ready": self.ready, "router_port": self.api_router.port if self.api_router else 0, "failures": self.failures, "connection": self.connection, "inventory": self.inventory, "item_catalog": self.item_catalog, "progression": self.progression, "planets": len(self.planet_ids), "dormant": self.dormant, "opened": self.planets_opened, "special": self.special, "rewrites": self.rewrites, "statuses": self.statuses, "catalog_count": self.catalog_count, "war_id": self.war_id, "applied_plan_digest": self.applied_plan_digest, "updated": time.time()}, ensure_ascii=False), encoding="utf-8")
             os.replace(temporary, target)
         except OSError:
             pass  # Diagnostics must not break forwarding.
@@ -795,6 +1212,9 @@ class WarStatusAddon:
         self.armory_weapons = {item_id: (kind, model) for item_id, kind, model in
                                json.loads(os.environ.get("CPV_ARMORY_WEAPON_CATALOG", "[]"))}
         self.armory_item_ids = json.loads(os.environ.get("CPV_ARMORY_ITEM_IDS", "{}"))
+        self.armory_stratagems = {value for value in
+                                  json.loads(os.environ.get("CPV_ARMORY_STRATAGEMS", "[]"))
+                                  if item_id(value)}
         self.armory_attachment_ids = json.loads(os.environ.get("CPV_ARMORY_ATTACHMENT_IDS", "{}"))
         self.plan = json.loads(self.plan_path.read_text(encoding="utf-8"))
         self.plan_digest = hashlib.sha256(self.plan_path.read_bytes()).hexdigest()
@@ -838,15 +1258,206 @@ class WarStatusAddon:
                 self.reload_plan()
             except (ValueError, OSError) as error:
                 self.health("新方案未通过校验，继续保留上次有效方案："+str(error)[:100])
+            try:
+                self.special_tick()
+            except (OSError, ValueError, TypeError):
+                pass  # A bad command file must never stall forwarding.
+
+    def special_paths(self):
+        if not self.plan_path:
+            return None, None
+        return (self.plan_path.parent / "special-command.json",
+                self.plan_path.parent / "special-result.json")
+
+    def special_write(self, result):
+        _, path = self.special_paths()
+        if path is None:
+            return
+        temporary = path.with_suffix(".tmp")
+        try:
+            temporary.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+            os.replace(temporary, path)
+        except OSError:
+            pass
+
+    def special_log_write(self):
+        """Keep the last 100 runs on disk so the page can show a history."""
+        if not self.plan_path:
+            return
+        target = self.plan_path.parent / "special-log.json"
+        temporary = target.with_suffix(".tmp")
+        try:
+            temporary.write_text(json.dumps({"entries": self.special_log[-100:]},
+                                            ensure_ascii=False), encoding="utf-8")
+            os.replace(temporary, target)
+        except OSError:
+            pass
+
+    def special_record(self, action, ok, message):
+        self.special_log.append({"time": time.strftime("%H:%M:%S"),
+                                 "stamp": round(time.time(), 3),
+                                 "action": str(action), "ok": ok is True,
+                                 "message": str(message)[:200]})
+        del self.special_log[:-100]
+        self.special_log_write()
+
+    def special_tick(self):
+        """Run one queued command; the file digest makes repeats idempotent."""
+        command_path, _ = self.special_paths()
+        if command_path is None:
+            return
+        try:
+            raw = command_path.read_bytes()
+        except OSError:
+            return
+        digest = hashlib.sha256(raw).hexdigest()
+        if digest == self.special_digest:
+            return
+        self.special_digest = digest
+        try:
+            command = json.loads(raw)
+        except ValueError:
+            self.special_write({"id": None, "ok": False, "message": "命令无法解析"})
+            return
+        if not isinstance(command, dict):
+            return
+        identifier, action = command.get("id"), command.get("action")
+        params = command.get("params")
+        if not isinstance(params, dict):
+            params = {}
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            loop = None
+        if loop is None:
+            result = self.special_execute(action, params)
+            result["id"] = identifier
+            self.special_write(result)
+            self.special_record(action, result.get("ok"), result.get("message", ""))
+            return
+        loop.create_task(self.special_dispatch(identifier, action, params))
+
+    async def special_dispatch(self, identifier, action, params):
+        loop = asyncio.get_running_loop()
+        result = await loop.run_in_executor(None, self.special_execute, action, params)
+        result["id"] = identifier
+        self.special_write(result)
+        self.special.update(token=bool(self.token), runs=self.special["runs"] + 1,
+                            action=str(action), ok=result.get("ok") is True,
+                            message=str(result.get("message", ""))[:160])
+        self.special_record(action, result.get("ok"), result.get("message", ""))
+        self.health(self.last_message)
+
+    def special_execute(self, action, params):
+        """Execute one special action; never raises, always returns a report."""
+        if action == "status":
+            return {"ok": True, "message": "状态已更新",
+                    "result": {"token": bool(self.token), "account": self.account_id,
+                               "runs": self.special["runs"]}}
+        if not self.token:
+            return {"ok": False, "message": "没有抓到游戏会话，请先启动代理并进入游戏"}
+        try:
+            if action == "coin":
+                return self.special_coin(params)
+            if action == "settle":
+                return self.special_settle(params)
+            if action == "identity":
+                return self.special_identity()
+        except (OSError, ValueError) as error:
+            return {"ok": False, "message": type(error).__name__ + ": " + str(error)[:120]}
+        return {"ok": False, "message": "未知操作"}
+
+    def special_coin(self, params):
+        mode = params.get("mode")
+        count = params.get("count")
+        gap = params.get("gap")
+        if type(mode) is not int or mode not in ACTIVITY_IDS:
+            return {"ok": False, "message": "币种无效"}
+        if type(count) is not int or not 1 <= count <= 500:
+            return {"ok": False, "message": "次数需在 1-500"}
+        if type(gap) is not int or not 0 <= gap <= 60:
+            return {"ok": False, "message": "间隔需在 0-60 秒"}
+        statuses, rewards = [], 0
+        for index in range(count):
+            status, text = request_signed(self.token, "/api/Operation/Mission/ActivityV2", coin_body(mode))
+            statuses.append(status)
+            rewarded = status == 200 and '"rewards":[]' not in text
+            if rewarded:
+                rewards += 1
+            self.special_record("coin", status == 200,
+                                f"#{index + 1}/{count} HTTP {status}" + (" · 奖励" if rewarded else ""))
+            if index + 1 < count and gap:
+                time.sleep(gap)
+            if self.shutting_down:
+                break
+        ok = bool(statuses) and statuses[-1] == 200
+        return {"ok": ok, "message": f"完成 {len(statuses)} 次，奖励 {rewards} 次",
+                "result": {"statuses": statuses[-20:], "rewards": rewards,
+                           "amount": rewards * ACTIVITY_REWARD[mode]}}
+
+    def special_settle(self, params):
+        account = params.get("account") or self.account_id
+        weapon = params.get("weapon")
+        factor = params.get("factor")
+        samples = params.get("samples")
+        if not isinstance(account, str) or not account or len(account) > 64:
+            return {"ok": False, "message": "缺少身份码，请先查询账号"}
+        if weapon is not None and (type(weapon) is not int or not 1 <= weapon <= 0xFFFFFFFF):
+            return {"ok": False, "message": "武器 ID 无效"}
+        if type(factor) is not int or not 1 <= factor <= 100:
+            return {"ok": False, "message": "倍率需在 1-100"}
+        if samples is None:
+            samples = (0, 0, 0)
+        if (not isinstance(samples, (list, tuple)) or len(samples) != 3
+                or not all(type(value) is int and 0 <= value <= 100 for value in samples)):
+            return {"ok": False, "message": "样本数量无效"}
+        body = settle_body(account, str(uuid.uuid4()),
+                           alt_badges=params.get("alt_badges") is True,
+                           reward_badges=params.get("reward_badges") is not False,
+                           weapon_mix_id=weapon or 0, weapon_factor=factor,
+                           loadout_weapon=weapon or 0, samples=tuple(samples))
+        status, text = request_signed(self.token, "/api/Operation/Mission/end", body)
+        return {"ok": status == 200, "message": f"结算 HTTP {status}",
+                "result": {"status": status, "response": text[:400]}}
+
+    def special_identity(self):
+        status, text = request_signed(self.token, "/api/FriendsV2/FriendCode", method="GET")
+        if status != 200:
+            return {"ok": False, "message": f"好友码 HTTP {status}"}
+        match = re.search(r'"friendCode":"([^"]+)"', text)
+        if not match:
+            return {"ok": False, "message": "响应里没有好友码"}
+        code = match.group(1)
+        status, text = request_signed(self.token, "/api/FriendsV2/FriendCode/" + code, method="GET")
+        if status != 200:
+            return {"ok": False, "message": f"身份 HTTP {status}"}
+        account = re.search(r'"platformAccountId":"([^"]+)"', text)
+        name = re.search(r'"name":"([^"]*)"', text)
+        if not account:
+            return {"ok": False, "message": "响应里没有身份码"}
+        self.account_id = account.group(1)
+        return {"ok": True, "message": "身份已获取",
+                "result": {"code": code, "account": self.account_id,
+                           "name": name.group(1) if name else ""}}
 
     def request(self, flow):
         request = flow.request
         if request.pretty_host.lower() == HOST:
             self.connection["requests"] += 1
+            try:
+                authorization = request.headers.get("authorization", "")
+                if request.method != "CONNECT" and authorization.lower().startswith("session "):
+                    token = authorization[8:].strip()
+                    if token and token != self.token:
+                        self.token = token
+                        self.special["token"] = True
+            except (AttributeError, TypeError, ValueError):
+                pass  # Capture must never break forwarding.
         path = request.path.split('?', 1)[0]
         if request.method == 'GET' and request.pretty_host.lower() == HOST and (
                 STATUS.fullmatch(path) or path == "/api/WarSeason/GalacticWarEffects"
-                or path.lower().removesuffix('/') in ARMORY_ENDPOINTS):
+                or path.lower().removesuffix('/') in ARMORY_ENDPOINTS
+                or path.lower().startswith(SEASON_PASS.lower()) or path.removesuffix('/') == PROGRESSION):
             # Request a full response for the public catalogs and locally previewed inventory.
             for name in ('if-none-match', 'if-modified-since'):
                 request.headers.pop(name, None)
@@ -1003,23 +1614,102 @@ class WarStatusAddon:
                 self.region_reference_error=type(error).__name__
         self.process_response(flow)
 
-    def preview_armory(self, response, endpoint, report):
+    def read_preview_plan(self):
+        """Read the inventory plan; a missing file simply means no plan is stored."""
         if not self.plan_path:
-            return "missing_plan"
+            return None, "missing_plan"
         try:
             with self.plan_path.with_name("inventory-preview.json").open("rb") as config:
                 raw_plan = config.read(65537)
-            if len(raw_plan) > 65536:
-                return "invalid_plan"
-            plan = json.loads(raw_plan)
         except FileNotFoundError:
-            return "missing_plan"
-        except (OSError, ValueError):
-            return "invalid_plan"
+            return None, "missing_plan"
+        except OSError:
+            return None, "invalid_plan"
+        if len(raw_plan) > 65536:
+            return None, "invalid_plan"
+        try:
+            plan = json.loads(raw_plan)
+        except ValueError:
+            return None, "invalid_plan"
         if not isinstance(plan, dict) or type(plan.get("enabled")) is not bool:
-            return "invalid_plan"
-        if not plan["enabled"]:
+            return None, "invalid_plan"
+        return plan, None
+
+    def capture_season_pass(self, response):
+        """Remember every warbond entry the game published, for the progression rewrite."""
+        try:
+            raw = response.content
+            if raw is None or len(raw) > MAX_BODY:
+                return
+            document = json.loads(raw)
+        except (ValueError, TypeError):
+            return
+        found = set()
+        stack = [document]
+        while stack:
+            node = stack.pop()
+            if isinstance(node, dict):
+                for key, value in node.items():
+                    if key in ("itemIds", "purchasedSeasonPassItems", "itemMixId") and \
+                            isinstance(value, (int, list)):
+                        values = value if isinstance(value, list) else [value]
+                        found.update(v for v in values if item_id(v))
+                    elif isinstance(value, (dict, list)):
+                        stack.append(value)
+            elif isinstance(node, list):
+                stack.extend(node)
+        if not found:
+            return
+        self.warbond_items |= found
+        self.progression["warbonds"] = len(self.warbond_items)
+        self.snapshot("warbond-items.json", {"updated": time.time(),
+                                             "itemIds": sorted(self.warbond_items)})
+
+    def apply_progression(self, response):
+        """Claim every warbond entry: the armory reads ownership from this list."""
+        plan, status = self.read_preview_plan()
+        if plan is None or not plan["enabled"]:
+            return status or "disabled"
+        if not (plan.get("unlockAllStratagems") or plan.get("unlockEverything")):
             return "disabled"
+        if not self.warbond_items:
+            return "no_warbonds"
+        try:
+            raw = response.content
+            if raw is None or len(raw) > MAX_BODY:
+                return "unsupported_response"
+            document = json.loads(raw)
+        except (ValueError, TypeError):
+            return "unsupported_response"
+        if not isinstance(document, dict):
+            return "unsupported_response"
+        claimed = document.get("purchasedSeasonPassItems")
+        if claimed is None:
+            claimed = []
+        if not isinstance(claimed, list):
+            return "unsupported_response"
+        have = {value for value in claimed if item_id(value)}
+        missing = sorted(self.warbond_items - have)
+        changed = len(missing)
+        if plan.get("unlockEverything"):
+            changed += patch_package_progress(document)
+        if not changed:
+            return "unchanged"
+        if missing:
+            document["purchasedSeasonPassItems"] = list(claimed) + missing
+        response.content = json.dumps(document, separators=(",", ":")).encode("utf-8")
+        for name in ("etag", "last-modified", "content-md5", "digest"):
+            response.headers.pop(name, None)
+        response.headers["cache-control"] = "no-store"
+        self.progression["added"] = changed
+        return "applied"
+
+    def preview_armory(self, response, endpoint, report):
+        plan, status = self.read_preview_plan()
+        if plan is None and status == "invalid_plan":
+            return status
+        if plan is None or not plan["enabled"]:
+            return status or "disabled"
         try:
             raw = response.content
             if raw is None or len(raw) > MAX_BODY:
@@ -1031,14 +1721,30 @@ class WarStatusAddon:
                 if items or attachments:
                     self.armory_item_ids = items
                     self.armory_attachment_ids = attachments
+                    report["categories"] = {key: len(value) for key, value in items.items()}
+                    report["permits"] = len(items.get("11", ()))
+                    # Persist only ids and counts: the UI builds its armory list
+                    # from whatever the game itself catalogued.
+                    self.snapshot("item-catalog.json", {
+                        "updated": time.time(),
+                        "weapons": items.get("1", []),
+                        "stratagems": items.get("11", []),
+                        "categories": {key: len(value) for key, value in items.items()},
+                    })
                 changed_rows, report["missing_templates"] = rewrite_weapon_catalog(rows, plan, self.armory_weapons)
-                if changed_rows is rows:
+                injected = 0
+                if plan.get("unlockAllStratagems") or plan.get("unlockEverything"):
+                    changed_rows, injected = inject_catalog_rows(
+                        changed_rows, self.warbond_items, self.item_categories)
+                report["injected"] = injected
+                if changed_rows is rows and not injected:
                     return "missing_template" if report["missing_templates"] else "unchanged"
                 changed = {**original, "items": changed_rows} if isinstance(original, dict) else changed_rows
                 added = len(changed_rows) - len(rows)
             else:
                 changed = rewrite_inventory(original, plan, self.armory_weapons,
-                                            self.armory_item_ids, self.armory_attachment_ids)
+                                            self.armory_item_ids, self.armory_attachment_ids,
+                                            self.armory_stratagems, tuple(self.warbond_items))
                 added = len(changed["items"]) - len(original["items"]) if changed is not original else 0
         except (ValueError, TypeError):
             return "unsupported_response"
@@ -1062,6 +1768,17 @@ class WarStatusAddon:
             return
         path = request.path.split("?", 1)[0]
         endpoint = ARMORY_ENDPOINTS.get(path.lower().removesuffix('/'))
+        if path.lower().startswith(SEASON_PASS.lower()) and response.status_code == 200:
+            # /api/SeasonPass and its per-warbond detail both publish item ids.
+            if "/item/buy" not in path.lower():
+                self.capture_season_pass(response)
+            return
+        if path.removesuffix('/') == PROGRESSION and response.status_code == 200:
+            self.progression["responses"] += 1
+            self.progression["http_status"] = int(response.status_code)
+            self.progression["status"] = self.apply_progression(response)
+            self.health(self.last_message)
+            return
         if endpoint:
             report = self.item_catalog if endpoint == "item_catalog" else self.inventory
             report.update(responses=report["responses"] + 1, http_status=response.status_code, added=0)
@@ -1094,6 +1811,33 @@ class WarStatusAddon:
                     self.region_reference = document
                     self.region_reference_error = None
                     self.region_reference_retry.clear()
+                # Every planet the war definition knows, dormant or live.
+                infos = document.get('planetInfos')
+                if isinstance(infos, list):
+                    self.planet_ids = {row["index"] for row in infos
+                                       if isinstance(row, dict) and type(row.get("index")) is int}
+                    self.reload_plan()
+                    options = self.plan.get("options") if isinstance(self.plan, dict) else {}
+                    if isinstance(options, dict) and options.get("openDormantPlanets") is True:
+                        # A node without a war-info identity is ignored by the
+                        # star map, so clone the identity from a real planet.
+                        template = next((row for row in infos if isinstance(row, dict)
+                                         and row.get("index") is not None), None)
+                        missing = sorted(self.planet_ids - {row["index"] for row in infos
+                                                             if isinstance(row, dict)})
+                        if missing and template is not None:
+                            identity = dict(template)
+                            for index in missing:
+                                entry = dict(identity)
+                                entry["index"] = index
+                                infos.append(entry)
+                            self.planet_ids |= set(missing)
+                            response.content = json.dumps(
+                                document, separators=(",", ":")).encode("utf-8")
+                            for name in ("etag", "last-modified", "content-md5", "digest"):
+                                response.headers.pop(name, None)
+                            response.headers["cache-control"] = "no-store"
+                            self.health("已为休眠星补 WarInfo 身份：" + str(len(missing)))
                 fields=('planetIndex','regionIndex','settingsHash','maxHealth','regionSize','flags','damageMultiplier')
                 self.snapshot('planet-region-definitions.json',{'war_id':int(path.split('/')[3]),'regions':[
                     {k:r[k] for k in fields if type(r.get(k)) in (int,float)} for r in regions if isinstance(r,dict)],'updated':time.time()})
@@ -1128,11 +1872,19 @@ class WarStatusAddon:
             recovery = {}
             changed, count = rewrite_status(
                 document, self.plan, self.allowed, self.campaign_ids, self.effect_types,
-                self.region_reference, self.defense_states, region_skips, recovery)
+                self.region_reference, self.defense_states, region_skips, recovery,
+                self.planet_ids)
             if region_skips:
                 skipped = dict(region_skips)
                 region_error = '；'.join('星球 #'+str(pid)+'：'+reason for pid, reason in sorted(skipped.items()))
             if count:
+                try:
+                    self.dormant = max(0, len(changed.get("planetStatus") or [])
+                                       - len(document.get("planetStatus") or []))
+                    self.planets_opened = max(0, len(changed.get("campaigns") or [])
+                                              - len(document.get("campaigns") or []))
+                except (TypeError, ValueError):
+                    pass
                 response.content = json.dumps(changed, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
                 for header in ("etag", "content-md5", "digest"):
                     response.headers.pop(header, None)

@@ -3,6 +3,39 @@ use serde_json::{Value, json};
 use std::{collections::BTreeSet, fs, io::Write, path::Path};
 
 pub const CATALOG: &str = include_str!("../../assets/war_catalog.json");
+pub const EFFECT_OVERRIDES: &str = include_str!("../../assets/effect_overrides.json");
+
+/// Planet ids from the packaged catalog; seeds the proxy so dormant planets can
+/// open before the game sends its own WarInfo response.
+pub fn planet_fallback() -> Vec<Value> {
+    serde_json::from_str::<Value>(CATALOG)
+        .ok()
+        .and_then(|document| document["planets"].as_array().cloned())
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|row| row["id"].as_i64().filter(|id| *id >= 0))
+        .map(|id| json!(id))
+        .collect()
+}
+
+/// Captured item id to progression category map, used to pick a catalog
+/// template of the same kind when a warbond entry has no client row yet.
+pub fn item_categories() -> Value {
+    serde_json::from_str::<Value>(include_str!("../../assets/item_directory.json"))
+        .ok()
+        .and_then(|document| document["categories"].as_object().cloned())
+        .map(Value::Object)
+        .unwrap_or_else(|| json!({}))
+}
+
+/// Warbond entries captured from a real session; the proxy unions them with
+/// whatever the running game reports so claiming works before the first capture.
+pub fn warbond_fallback() -> Vec<Value> {
+    serde_json::from_str::<Value>(include_str!("../../assets/warbond_fallback.json"))
+        .ok()
+        .and_then(|document| document["itemIds"].as_array().cloned())
+        .unwrap_or_default()
+}
 pub const ADDON_SHA256: &str = env!("CPV_ADDON_SHA256");
 
 pub fn verified_addon(path: &Path) -> Result<Vec<u8>> {
@@ -59,6 +92,23 @@ pub fn validate_targets(input: &Value) -> Result<Value> {
             }
         }
         let mut t = json!({"planet": planet, "effects": effects});
+        // Dormant planets: the star map only draws a node when planetStatus
+        // carries it, so a dormant target has to inject the node itself.
+        let dormant = row.get("dormant").cloned().unwrap_or(json!(false));
+        ensure!(dormant.is_boolean(), "Invalid dormant switch");
+        if dormant == true {
+            let position = row
+                .get("position")
+                .ok_or_else(|| anyhow::anyhow!("休眠星需要坐标 / Dormant planet needs a position"))?;
+            for axis in ["x", "y"] {
+                let value = position[axis]
+                    .as_f64()
+                    .ok_or_else(|| anyhow::anyhow!("坐标必须为数字 / Invalid position"))?;
+                ensure!((-2.0..=2.0).contains(&value), "坐标超出范围 / Position out of range");
+            }
+            t["dormant"] = json!(true);
+            t["position"] = json!({"x": position["x"], "y": position["y"]});
+        }
         for (key, default) in [
             ("enabled", true),
             ("campaign", false),
@@ -177,6 +227,7 @@ pub fn import_document(value: Value) -> Result<Value> {
 
 pub fn catalog(profile: &Path) -> Result<Value> {
     let mut meta: Value = serde_json::from_str(CATALOG)?;
+    let mut has_live_effects = false;
     if let Ok(live) = read_json(&profile.join("war-proxy/catalog.json")) {
         if let Some(rows) = live["effects"].as_array().filter(|rows| !rows.is_empty()) {
             let mut merged = Vec::new();
@@ -239,6 +290,7 @@ pub fn catalog(profile: &Path) -> Result<Value> {
                 merged.push(e);
             }
             if !merged.is_empty() {
+                has_live_effects = true;
                 meta["effects"] = json!(merged);
             }
         }
@@ -274,14 +326,89 @@ pub fn catalog(profile: &Path) -> Result<Value> {
             }
         }
     }
+    // The fork has verified type/hash bindings for some upstream fallback IDs.
+    // Keep these bindings and never append missing IDs to a live catalog.
+    let overrides: Value = serde_json::from_str(EFFECT_OVERRIDES)?;
+    if let Some(table) = overrides.as_object() {
+        let mut rows = meta["effects"].as_array().cloned().unwrap_or_default();
+        for (key, patch) in table {
+            let Ok(id) = key.parse::<i64>() else {
+                continue;
+            };
+            if meta["effect_reference"][key].get("verified_presence").is_some()
+                || meta["effect_reference"][key].get("pairedEffectId").is_some()
+            {
+                continue;
+            }
+            let Some(fields) = patch.as_object() else {
+                continue;
+            };
+            match rows.iter_mut().find(|row| row["id"] == id) {
+                Some(row) => {
+                    for (name, value) in fields {
+                        row[name] = value.clone();
+                    }
+                }
+                None if has_live_effects => continue,
+                None => {
+                    let mut row = json!({"id": id, "effectType": 0, "cached": true});
+                    for (name, value) in fields {
+                        row[name] = value.clone();
+                    }
+                    rows.push(row);
+                }
+            }
+        }
+        meta["effects"] = json!(rows);
+    }
     // Large game string dictionary stays inside the core; UI only receives display records.
     Ok(
         json!({"effects":meta["effects"],"planets":meta["planets"],"revision":meta["catalog_revision"]}),
     )
 }
 
-pub fn save_planet_catalog(profile: &Path, document: &Value) -> Result<()> {
-    let war_id = integer(&document["warId"], 1, i64::from(u32::MAX))?;
+/// Armory list for the UI: the packaged catalog plus every id the game itself
+/// reported through the proxy, so new weapons and stratagems need no edit here.
+pub fn armory_catalog(profile: &Path) -> Result<Value> {
+    let mut catalog: Value =
+        serde_json::from_str(include_str!("../../ui/assets/armory_catalog.json"))?;
+    let Ok(live) = read_json(&profile.join("war-proxy/item-catalog.json")) else {
+        return Ok(catalog);
+    };
+    let mut added = (0u32, 0u32);
+    for (section, live_key) in [("weapons", "weapons"), ("stratagems", "stratagems")] {
+        let Some(rows) = catalog[section].as_array_mut() else {
+            continue;
+        };
+        let mut known: BTreeSet<i64> = rows.iter().filter_map(|row| row["id"].as_i64()).collect();
+        let Some(ids) = live[live_key].as_array() else {
+            continue;
+        };
+        for id in ids.iter().filter_map(Value::as_i64) {
+            if id <= 0 || !known.insert(id) {
+                continue;
+            }
+            let label = if section == "weapons" { "武器" } else { "战备" };
+            rows.push(json!({
+                "id": id,
+                "kind": "primary",
+                "code": "",
+                "name": format!("{label} #{id}"),
+                "zh": null,
+                "live": true,
+            }));
+            if section == "weapons" {
+                added.0 += 1;
+            } else {
+                added.1 += 1;
+            }
+        }
+    }
+    catalog["live_added"] = json!({"weapons": added.0, "stratagems": added.1});
+    Ok(catalog)
+}
+
+pub fn save_planet_catalog(profile: &Path, document: &Value) -> Result<()> {    let war_id = integer(&document["warId"], 1, i64::from(u32::MAX))?;
     let rows = document["planets"]
         .as_array()
         .filter(|rows| !rows.is_empty() && rows.len() <= 10001)
@@ -316,8 +443,14 @@ mod tests {
         fs::remove_file(path).unwrap();
     }
     #[test]
-    fn normalize_and_reject() {
-        let t = validate_targets(&json!([{"planet":1,"effects":[1346,1346,1431]}])).unwrap();
+    fn effect_overrides_cover_new_terms() {
+        let table: Value = serde_json::from_str(EFFECT_OVERRIDES).unwrap();
+        assert_eq!(table["1435"]["name"], json!("机器人网络中队"));
+        assert!(table["1436"]["name"].as_str().is_some_and(|name| !name.is_empty()));
+    }
+
+    #[test]
+    fn normalize_and_reject() {        let t = validate_targets(&json!([{"planet":1,"effects":[1346,1346,1431]}])).unwrap();
         assert_eq!(t[0]["effects"], json!([1346, 1431]));
         assert_eq!(t[0]["defense_hours"], 48);
         assert_eq!(t[0]["campaign_count"], 20);

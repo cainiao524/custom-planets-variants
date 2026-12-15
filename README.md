@@ -15,7 +15,7 @@
 - **临时战备**：同一星球可选择多条临时配发战备。游戏内有数量限制，超出时可能无法正常使用。
 - **天气预设**：已有依据的异界风暴效果；实验性候选在界面内标注。
 - **个性化**：自定义图片或视频背景、选择 Wallpaper Engine 视频壁纸、中英文切换、主题方案、配色以及磨砂或实色卡片。
-- **军械库**：按名称、型号或 ID 多选主武器、副武器和投掷物，也可批量预览。方案在游戏重新登录并读取物品目录及库存时应用。缺少目录条目的装备使用同类模板，未命名条目属于实验性预览。配件替换匹配武器已有方案中的原配件。 [物品目录数据](https://github.com/deepseekv41flash/hd2-datamined/blob/master/docs/tables/WEAPON-CUSTOMIZATION-26251122.md) · [解锁总览](https://github.com/deepseekv41flash/hd2-network-proxy/blob/master/docs/UNLOCK-MAP-2026-11-06.md)
+- **军械库**：按名称、型号或 ID 多选主武器、副武器和投掷物，也可批量解锁。方案在游戏重新登录并读取物品目录及库存时写入解锁项。缺少目录条目的装备使用同类模板，未命名条目属于实验性解锁。配件替换匹配武器已有方案中的原配件。 [物品目录数据](https://github.com/deepseekv41flash/hd2-datamined/blob/master/docs/tables/WEAPON-CUSTOMIZATION-26251122.md) · [解锁总览](https://github.com/deepseekv41flash/hd2-network-proxy/blob/master/docs/UNLOCK-MAP-2026-11-06.md)
 - **隐藏战备资料**：在「军械库 → 浏览隐藏战备」查阅 Buzzard、REARM 与 Shredder 的研究条目。
 - **连接管理**：生成本机证书、确认后加入当前用户信任、Steam 启动桥接和可选上游 HTTP 代理。
 - **诊断模式**：检查配置目录、程序完整性、证书和代理状态，导出本地 JSON 日志。
@@ -76,7 +76,7 @@ cd ..
 
 ```powershell
 python tools/package-rust.py --output dist/release --proxy-runtime C:/path/to/mitmproxy-runtime --solid-payload build/cpv-payload.xz --launcher-only
-.\tools\build-rust.ps1 -Payload build/cpv-payload.xz -PayloadManifest dist/release/CPV_2.0.6/manifest.json
+.\tools\build-rust.ps1 -Payload build/cpv-payload.xz -PayloadManifest dist/release/CPV_2.1.1/manifest.json
 ```
 
 启动器输出为 `backend/target/release/cpv-launcher.exe`，可复制并命名为 `自定义星球和变种.exe`。源码不提交 Python 运行时或生成的二进制文件。打包会校验运行时哈希和关键图标字形；出现图标缺失提示时，请先 `flutter clean` 后重新构建。

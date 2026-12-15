@@ -3,6 +3,7 @@
 /research/
 /backend/target/
 /ui/build/
+/ui/test/failures/
 /ui/.dart_tool/
 /ui/.flutter-plugins*
 /ui/windows/flutter/ephemeral/

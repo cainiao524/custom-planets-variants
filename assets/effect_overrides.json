@@ -1,0 +1,189 @@
+{
+ "1117": {
+  "description": "机器人装甲部队编制；按此词条生成装甲单位。",
+  "englishDescription": "An Automaton formation associated with armored units.",
+  "englishName": "Panzer Division",
+  "experimental": true,
+  "groupKey": "enemies",
+  "groupLabel": "敌情与变种",
+  "name": "装甲师",
+  "note": "机器人装甲部队编制；按此词条生成装甲单位。",
+  "translation_source": "用户提供的资源 ID 对照表（2026-12-08）"
+ },
+ "1118": {
+  "description": "机器人突击部队编制；按此词条生成突击单位。",
+  "englishDescription": "An Automaton formation associated with assault units.",
+  "englishName": "Assault Division",
+  "experimental": true,
+  "groupKey": "enemies",
+  "groupLabel": "敌情与变种",
+  "name": "突击师",
+  "note": "机器人突击部队编制；按此词条生成突击单位。",
+  "translation_source": "用户提供的资源 ID 对照表（2026-12-08）"
+ },
+ "1119": {
+  "description": "机器人方阵部队编制；按此词条生成密集队形单位。",
+  "englishDescription": "An Automaton formation associated with tightly grouped units.",
+  "englishName": "Phalanx Division",
+  "experimental": true,
+  "groupKey": "enemies",
+  "groupLabel": "敌情与变种",
+  "name": "方阵师",
+  "note": "机器人方阵部队编制；按此词条生成密集队形单位。",
+  "translation_source": "用户提供的资源 ID 对照表（2026-12-08）"
+ },
+ "1120": {
+  "description": "终结族酸液变种虫群。",
+  "englishDescription": "A Terminid swarm associated with acid variants.",
+  "englishName": "Acid Brood",
+  "experimental": true,
+  "groupKey": "enemies",
+  "groupLabel": "敌情与变种",
+  "name": "酸液虫群",
+  "note": "终结族酸液变种虫群。",
+  "translation_source": "用户提供的资源 ID 对照表（2026-12-08）"
+ },
+ "1121": {
+  "description": "终结族掠食者变种虫群。",
+  "englishDescription": "A Terminid swarm associated with predator variants.",
+  "englishName": "Predator Brood",
+  "experimental": true,
+  "groupKey": "enemies",
+  "groupLabel": "敌情与变种",
+  "name": "掠食者虫群",
+  "note": "终结族掠食者变种虫群。",
+  "translation_source": "用户提供的资源 ID 对照表（2026-12-08）"
+ },
+ "1122": {
+  "description": "终结族装甲变种虫群。",
+  "englishDescription": "A Terminid swarm associated with armored variants.",
+  "englishName": "Armored Brood",
+  "experimental": true,
+  "groupKey": "enemies",
+  "groupLabel": "敌情与变种",
+  "name": "装甲虫群",
+  "note": "终结族装甲变种虫群。",
+  "translation_source": "用户提供的资源 ID 对照表（2026-12-08）"
+ },
+ "1124": {
+  "description": "呼叫撤离后，等待撤离机抵达的时间延长 100 秒。",
+  "englishDescription": "Adds 100 seconds to the extraction wait.",
+  "englishName": "Flight Delay (+100 s extraction)",
+  "experimental": true,
+  "groupKey": "tactical",
+  "groupLabel": "空间站与战术行动",
+  "name": "飞行延误(+100秒 撤离时间)",
+  "note": "",
+  "translation_source": "用户提供的资源 ID 对照表（2026-12-08）"
+ },
+ "1125": {
+  "description": "原记录为撤离等待时间缩短 200 秒，资源表已标注此效果失效。",
+  "englishDescription": "Previously reduced the extraction wait by 200 seconds. The reference marks this effect as inactive.",
+  "englishName": "Superiority Air Cover (-200 s extraction)",
+  "experimental": true,
+  "groupKey": "tactical",
+  "groupLabel": "空间站与战术行动",
+  "name": "超级制空权(-200秒 撤离时间)",
+  "note": "实际已失效",
+  "translation_source": "用户提供的资源 ID 对照表（2026-12-08）"
+ },
+ "1183": {
+  "description": "呼叫撤离后，等待撤离机抵达的时间延长 30 秒。",
+  "englishDescription": "Adds 30 seconds to the extraction wait.",
+  "englishName": "Flight Delay (+30 s extraction)",
+  "experimental": true,
+  "groupKey": "tactical",
+  "groupLabel": "空间站与战术行动",
+  "name": "飞行延误(+30秒 撤离时间)",
+  "note": "",
+  "translation_source": "用户提供的资源 ID 对照表（2026-12-08）"
+ },
+ "1184": {
+  "description": "关联 MD-14 燃烧地雷，资料未确认是否会作为临时战备出现。",
+  "englishDescription": "Linked to MD-14 Incendiary Mines. Temporary availability is unconfirmed.",
+  "englishName": "MD-14 Incendiary Mines",
+  "experimental": true,
+  "groupKey": "stratagems",
+  "groupLabel": "临时配发战备",
+  "name": "MD-14 燃烧地雷",
+  "note": "",
+  "translation_source": "用户提供的资源 ID 对照表（2026-12-08）"
+ },
+ "1185": {
+  "description": "关联 MD-6 反步兵雷区，资料未确认是否会作为临时战备出现。",
+  "englishDescription": "Linked to the MD-6 Anti-Personnel Minefield. Temporary availability is unconfirmed.",
+  "englishName": "MD-6 Anti-Personnel Minefield",
+  "experimental": true,
+  "groupKey": "stratagems",
+  "groupLabel": "临时配发战备",
+  "name": "MD-6 反步兵雷区",
+  "note": "",
+  "translation_source": "用户提供的资源 ID 对照表（2026-12-08）"
+ },
+ "122": {
+  "description": "资料仅记录了机枪激励的名称，尚未确认具体加成。",
+  "englishDescription": "The reference names this effect but specifies no bonus.",
+  "englishName": "Machine Gun Stimulant",
+  "experimental": true,
+  "groupKey": "unknown",
+  "groupLabel": "未解效果",
+  "name": "机枪激励",
+  "note": "",
+  "translation_source": "用户提供的资源 ID 对照表（2026-12-08）"
+ },
+ "123": {
+  "description": "治疗针相关的疑问式文案，尚未确认对治疗效果有影响。",
+  "englishDescription": "A question about stims. No healing changes have been confirmed.",
+  "englishName": "Stim Contains Transgenic Material?",
+  "experimental": true,
+  "groupKey": "unknown",
+  "groupLabel": "未解效果",
+  "name": "治疗针中有转基因成分？",
+  "note": "",
+  "translation_source": "用户提供的资源 ID 对照表（2026-12-08）"
+ },
+ "124": {
+  "description": "急救包相关的疑问式文案，尚未确认对补给有影响。",
+  "englishDescription": "A question about medkits. No supply changes have been confirmed.",
+  "englishName": "First Aid Kit Contains Transgenic Material?",
+  "experimental": true,
+  "groupKey": "unknown",
+  "groupLabel": "未解效果",
+  "name": "急救包中有转基因成分？",
+  "note": "",
+  "translation_source": "用户提供的资源 ID 对照表（2026-12-08）"
+ },
+ "1290": {
+  "description": "轨道炮攻击的第二个版本，资源表提示可能已失效。",
+  "englishDescription": "A second Orbital Railcannon Strike entry. The reference warns it may be inactive.",
+  "englishName": "Orbital Railcannon Strike v2",
+  "experimental": true,
+  "groupKey": "stratagems",
+  "groupLabel": "临时配发战备",
+  "name": "轨道炮攻击 v2",
+  "note": "似乎已失效",
+  "translation_source": "用户提供的资源 ID 对照表（2026-12-08）"
+ },
+ "1435": {
+  "description": "资源表记录，出现机器人网络中队的星球可能提供击沉机器人母舰的专属任务。配套图标为 #1436。",
+  "englishDescription": "The reference associates this variant with a mission to sink an Automaton mothership. See #1436 for its icon.",
+  "englishName": "Automaton Network Squadron",
+  "experimental": true,
+  "groupKey": "enemies",
+  "groupLabel": "敌情与变种",
+  "name": "机器人网络中队",
+  "note": "于2026.12.08 01:19 添加的新变种；拥有此变种的星球上可以刷出专属的击沉机器人母舰任务",
+  "translation_source": "用户提供的资源 ID 对照表（2026-12-08）"
+ },
+ "1436": {
+  "description": "机器人网络中队的星图图标，关联变种为 #1435。",
+  "englishDescription": "Map icon for the Automaton variant listed under #1435.",
+  "englishName": "Automaton Network Squadron (Icon Entry)",
+  "experimental": true,
+  "groupKey": "enemies",
+  "groupLabel": "敌情与变种",
+  "name": "机器人网络中队（图标）",
+  "note": "",
+  "translation_source": "用户提供的资源 ID 对照表（2026-12-08）"
+ }
+}

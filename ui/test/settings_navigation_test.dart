@@ -71,6 +71,10 @@ void main() {
     await tester.tap(find.text('软件设置').first);
     await tester.pumpAndSettle();
     expect(find.text('颜色模式'), findsOneWidget);
+    for (final label in ['紫', '绿', '棕', '蓝']) {
+      final chip = find.widgetWithText(ChoiceChip, label);
+      expect(tester.widget<ChoiceChip>(chip).showCheckmark, isFalse);
+    }
     expect(find.text('配色风格'), findsNothing);
     await tester.tap(find.text('更多配色设置'));
     await tester.pumpAndSettle();
@@ -88,10 +92,24 @@ void main() {
     await tester.tap(find.text('诊断与日志').first);
     await tester.pumpAndSettle();
     expect(find.text('运行诊断'), findsOneWidget);
+    final rail = find.byKey(const ValueKey('sidebar-frame'));
+    expect(tester.getSize(rail).width, 232);
     await tester.tap(find.byTooltip('收起侧边栏'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(tester.getSize(rail).width, inExclusiveRange(64, 232));
     await tester.pumpAndSettle(const Duration(milliseconds: 300));
     expect(find.byTooltip('展开侧边栏'), findsOneWidget);
     expect(core.settings['sidebarCollapsed'], isTrue);
+    expect(tester.getSize(rail).width, 64);
+    expect(
+      tester
+          .getCenter(
+            find.descendant(of: rail, matching: find.byIcon(Icons.tune)),
+          )
+          .dx,
+      tester.getCenter(rail).dx,
+    );
     await tester.tap(find.byTooltip('展开侧边栏'));
     await tester.pumpAndSettle(const Duration(milliseconds: 300));
     expect(find.byTooltip('收起侧边栏'), findsOneWidget);
