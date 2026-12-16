@@ -2,7 +2,6 @@ import 'package:cpv/planet_atlas.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:cpv/main.dart';
-import 'package:cpv/updates.dart';
 import 'package:cpv/core.dart';
 import 'package:cpv/terrain_preview.dart';
 import 'package:cpv/expressive_theme.dart';
@@ -10,6 +9,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' hide matches;
 import 'dart:io';
 import 'package:flutter/services.dart';
+
+class _StartupClient extends Fake implements HttpClient {
+  final List<Uri> requests = [];
+
+  @override
+  set connectionTimeout(Duration? timeout) {}
+
+  @override
+  set findProxy(String Function(Uri)? f) {}
+
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) async {
+    requests.add(url);
+    throw const SocketException('Offline test');
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
 
 class FakeCore implements CpvApi {
   static final options =
@@ -2568,63 +2586,81 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
-  testWidgets(
-    'about shows author and repository and update prompt contains release notes and mirror downloads',
-    (tester) async {
+  testWidgets('desktop startup only requests the game catalog', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('window_manager'),
+      (call) async => null,
+    );
+    final client = _StartupClient();
+    final core = FakeCore();
+    await HttpOverrides.runZoned(() async {
+      await tester.pumpWidget(CpvApp(core: core, initial: core.initial));
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox());
+    }, createHttpClient: (_) => client);
+    expect(client.requests, [
+      Uri.https(
+        'api.live.prod.thehelldiversgame.com',
+        '/api/WarSeason/current/WarID',
+      ),
+    ]);
+  });
+
+  for (final english in [false, true]) {
+    testWidgets('About opens only the original repository (english=$english)', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1280, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
+      const repository = 'https://github.com/127MU/custom-planets-variants';
+      const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+      final opened = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(launcher, (
+        call,
+      ) async {
+        if (call.method == 'launch') {
+          opened.add(call.arguments['url'] as String);
+        }
+        return true;
+      });
       final core = FakeCore();
-      final updates = UpdateClient(
-        fetch: (uri) async {
-          if (uri.host == 'api.github.com') {
-            throw const FormatException('blocked GitHub');
-          }
-          return {
-            'schema': 1,
-            'repository': projectRepository,
-            'version': '2.0.3',
-            'asset': 'CPV_2.0.3.exe',
-            'notes': '修复更新日志',
-            'sha256': '',
-          };
-        },
-      );
+      core.settings['language'] = english ? 'en' : 'zh';
       await tester.pumpWidget(
         CpvApp(
           core: core,
           initial: core.initial,
           nativeWindow: false,
-          updates: updates,
-          version: '2.0.2',
+          version: '2.2.0',
         ),
       );
       await openSection(tester, 3);
+      await tester.tap(find.text(english ? 'About' : '关于').first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('关于与更新').first);
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('检查更新'),
-        500,
-        scrollable: find.byType(Scrollable).last,
+      expect(
+        find.text(english ? 'Author: 127MU' : '作者: 127MU'),
+        findsOneWidget,
       );
-      expect(find.text('作者: 127MU'), findsOneWidget);
-      expect(find.text(projectUri.toString()), findsOneWidget);
-      await tester.ensureVisible(find.text('检查更新'));
+      expect(find.textContaining(' · 2.2.0'), findsOneWidget);
+      expect(find.text(repository), findsOneWidget);
+      expect(find.text(english ? 'Check for updates' : '检查更新'), findsNothing);
+      expect(
+        find.textContaining(english ? 'Checks at every launch' : '每次启动自动检查'),
+        findsNothing,
+      );
+      expect(opened, isEmpty);
+      await tester.tap(find.text(english ? 'Open repository' : '打开项目仓库'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('检查更新'));
-      await tester.pumpAndSettle();
-      expect(find.text('发现新版本 2.0.3'), findsOneWidget);
-      expect(find.text('修复更新日志'), findsOneWidget);
-      expect(find.text('GitHub 下载'), findsOneWidget);
-      expect(find.text('镜像 1 下载'), findsOneWidget);
-      expect(find.text('镜像 2 下载'), findsOneWidget);
-      await tester.tap(find.text('稍后再说'));
-      await tester.pumpAndSettle();
+      expect(opened, [repository]);
       await tester.pumpWidget(const SizedBox());
-    },
-  );
+    });
+  }
   testWidgets('responsive pages and expressive appearance previews', (
     tester,
   ) async {

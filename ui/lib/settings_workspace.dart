@@ -20,7 +20,7 @@ class SettingsWorkspace extends StatelessWidget {
     ('界面与动画', 'Interface & motion', Icons.tune),
     ('主题方案', 'Theme presets', Icons.bookmarks_outlined),
     ('诊断与日志', 'Diagnostics & logs', Icons.monitor_heart_outlined),
-    ('关于与更新', 'About & updates', Icons.info_outline),
+    ('关于', 'About', Icons.info_outline),
   ];
 
   String label(int index) => english ? sections[index].$2 : sections[index].$1;

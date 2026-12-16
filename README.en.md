@@ -63,11 +63,9 @@ The default profile is `%LOCALAPPDATA%/CPV/RustProfile`; logs are under `diagnos
 If Windows policy rejects certificate installation, the application reports the system error. Do not change global trust policy to work around it. Removing trust only targets the certificate recorded by this application.
 
 
-### Updates
+### About
 
-Every launch checks stable releases in the background. A newer release opens a dialog with release notes. If GitHub is unreachable, the app tries GH-Proxy and GHFast mirrors. Original and mirror download buttons open the default browser; installers are never executed automatically. Settings → About also offers a manual check and displays author 127MU and the repository address.
-
-When publishing, generate `latest.json` with `tools/release-manifest.py` and upload it alongside the EXE in the same stable release. Mirror-based update detection relies on this file.
+Settings → About shows the version, license and author. **Open repository** takes you to [127MU’s original project](https://github.com/127MU/custom-planets-variants). The main branch no longer checks for software updates. Planet data and official effects still sync as before.
 
 ## Build from source
 

@@ -21,7 +21,6 @@ import 'package:window_manager/window_manager.dart';
 
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player_win/video_player_win.dart';
-import 'updates.dart';
 import 'core.dart';
 import 'diagnostics.dart';
 import 'planet_catalog.dart';
@@ -191,13 +190,11 @@ class CpvApp extends StatefulWidget {
     required this.core,
     required this.initial,
     this.nativeWindow = true,
-    this.updates,
     this.version,
   });
   final CpvApi core;
   final Json initial;
   final bool nativeWindow;
-  final UpdateClient? updates;
 
   /// 发行包清单里的版本；缺省时从可执行文件同级的 `manifest.json` 读取。
   /// 测试可以显式注入。
@@ -220,6 +217,9 @@ class _CpvAppState extends State<CpvApp>
   List<Json> get effects => effectCatalog.value;
   late final ValueNotifier<List<Json>> planetCatalog;
   List<Json> get planets => planetCatalog.value;
+  static final _authorRepository = Uri.parse(
+    'https://github.com/127MU/custom-planets-variants',
+  );
   late final String currentVersion;
   int page = 7;
   int? selectedPlanet, trialPlanet;
@@ -234,12 +234,9 @@ class _CpvAppState extends State<CpvApp>
   int settingsCategory = 0;
   int settingsRevision = 0;
   bool working = false, polling = false;
-  bool checkingUpdates = false;
   bool refreshingEffects = false;
-  UpdateInfo? latestUpdate;
-  bool updateFailed = false;
   String query = '';
-  Timer? timer, saveTimer, startupVideo, startupUpdate, startupCatalog;
+  Timer? timer, saveTimer, startupVideo, startupCatalog;
   Timer? appearanceTimer;
   bool windowMinimized = false, gameRunning = false, checkingGame = false;
   Future<void>? closing;
@@ -378,9 +375,6 @@ class _CpvAppState extends State<CpvApp>
     if (widget.nativeWindow) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        startupUpdate = Timer(const Duration(milliseconds: 850), () {
-          if (mounted && closing == null) checkForUpdates(automatic: true);
-        });
         startupCatalog = Timer(const Duration(milliseconds: 1450), () {
           if (mounted && closing == null) refreshPlanets();
         });
@@ -441,7 +435,6 @@ class _CpvAppState extends State<CpvApp>
   @override
   void dispose() {
     startupVideo?.cancel();
-    startupUpdate?.cancel();
     startupCatalog?.cancel();
     planSearch.dispose();
     timer?.cancel();
@@ -3126,131 +3119,24 @@ class _CpvAppState extends State<CpvApp>
     ),
     child: Text('$label  $n'),
   );
-  Future<void> openBrowser(Uri uri) async {
-    if (uri.scheme != 'https' ||
-        !['github.com', 'gh-proxy.com', 'ghfast.top'].contains(uri.host)) {
-      return;
-    }
+  Future<void> _openAuthorRepository() async {
     try {
-      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-        note(
-          t(
-            '无法打开浏览器，可复制仓库地址手动访问',
-            'Could not open the browser; copy the repository address to open it manually',
-          ),
-        );
+      if (await launchUrl(
+        _authorRepository,
+        mode: LaunchMode.externalApplication,
+      )) {
+        return;
       }
-    } catch (e) {
-      note(t('打开浏览器失败', 'Could not open the browser'));
+    } on Exception {
+      // The selectable URL remains available if Windows has no browser handler.
     }
-  }
-
-  Future<void> checkForUpdates({bool automatic = false}) async {
-    if (checkingUpdates || !mounted) return;
-    setState(() {
-      checkingUpdates = true;
-      updateFailed = false;
-    });
-    try {
-      final result = await (widget.updates ?? UpdateClient()).check();
-      if (!mounted) return;
-      setState(() => latestUpdate = result);
-      // 开发环境读不到发行包清单时按 0.0.0 比较，仍能提示新版本。
-      if (result.newerThan(currentVersion.isEmpty ? '0.0.0' : currentVersion)) {
-        while (mounted &&
-            closing == null &&
-            (working || navigator.currentState?.canPop() == true)) {
-          await Future<void>.delayed(const Duration(milliseconds: 300));
-        }
-        if (!mounted || closing != null) return;
-        await showDialog<void>(
-          context: navigator.currentState!.overlay!.context,
-          builder: (context) => AlertDialog(
-            title: Text('${t('发现新版本', 'New version')} ${result.version}'),
-            content: SizedBox(
-              width: 650,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${t('当前版本', 'Current version')}: '
-                      '${currentVersion.isEmpty ? '—' : currentVersion}',
-                    ),
-                    const SizedBox(height: 16),
-                    SelectableText(
-                      result.notes.isEmpty
-                          ? t('此发行版未提供更新日志', 'No release notes were supplied')
-                          : result.notes,
-                    ),
-                    if (result.sha256.isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      SelectableText(
-                        'SHA-256: ${result.sha256}',
-                        style: const TextStyle(fontSize: 11),
-                      ),
-                    ],
-                    const SizedBox(height: 16),
-                    Text(
-                      t(
-                        '下载会在默认浏览器打开；镜像为第三方下载线路。',
-                        'Downloads open in your default browser. Mirrors are third-party download routes.',
-                      ),
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            actions: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  TextButton(
-                    onPressed: () => openBrowser(result.releaseUri),
-                    child: Text(t('查看发行版', 'Release page')),
-                  ),
-                  OutlinedButton(
-                    onPressed: () => openBrowser(result.downloadUri(0)),
-                    child: Text(t('GitHub 下载', 'GitHub download')),
-                  ),
-                  FilledButton(
-                    onPressed: () => openBrowser(result.downloadUri(1)),
-                    child: Text(t('镜像 1 下载', 'Mirror 1 download')),
-                  ),
-                  OutlinedButton(
-                    onPressed: () => openBrowser(result.downloadUri(2)),
-                    child: Text(t('镜像 2 下载', 'Mirror 2 download')),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(t('稍后再说', 'Later')),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        );
-      } else if (!automatic) {
-        note(t('当前已是最新正式版', 'You are running the latest stable release'));
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => updateFailed = true);
-        if (!automatic) {
-          note(
-            t(
-              '更新检查失败，已尝试 GitHub 和两条镜像线路，请稍后重试',
-              'GitHub and both mirror update sources failed; please try again later',
-            ),
-          );
-        }
-      }
-    } finally {
-      if (mounted) setState(() => checkingUpdates = false);
-    }
+    if (!mounted) return;
+    note(
+      t(
+        '无法打开浏览器，可复制仓库地址手动访问',
+        'Could not open the browser. Copy the repository address to open it manually.',
+      ),
+    );
   }
 
   Future<void> runDiagnostics() async {
@@ -3880,43 +3766,12 @@ class _CpvAppState extends State<CpvApp>
               const SizedBox(height: 14),
               Text('${t('作者', 'Author')}: 127MU'),
               const SizedBox(height: 8),
-              SelectableText(projectUri.toString()),
+              SelectableText(_authorRepository.toString()),
               const SizedBox(height: 12),
-              Wrap(
-                spacing: 12,
-                runSpacing: 10,
-                children: [
-                  OutlinedButton(
-                    onPressed: () => openBrowser(projectUri),
-                    child: Text(t('打开项目仓库', 'Open repository')),
-                  ),
-                  FilledButton.icon(
-                    onPressed: checkingUpdates ? null : () => checkForUpdates(),
-                    icon: const Icon(Icons.download),
-                    label: Text(
-                      checkingUpdates
-                          ? t('正在检查更新…', 'Checking…')
-                          : t('检查更新', 'Check for updates'),
-                    ),
-                  ),
-                ],
+              OutlinedButton(
+                onPressed: _openAuthorRepository,
+                child: Text(t('打开项目仓库', 'Open repository')),
               ),
-              const SizedBox(height: 12),
-              Text(
-                t(
-                  '每次启动自动检查；GitHub 无法访问时自动尝试两条镜像线路。',
-                  'Checks at every launch and tries two mirror routes when GitHub cannot be reached.',
-                ),
-                style: const TextStyle(fontSize: 12),
-              ),
-              if (updateFailed)
-                Text(
-                  t(
-                    '本次更新检查未成功，可点击重试。',
-                    'The last update check failed; you can retry.',
-                  ),
-                  style: const TextStyle(fontSize: 12),
-                ),
             ],
           ),
         ),

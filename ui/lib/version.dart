@@ -5,8 +5,7 @@ import 'dart:io';
 /// `backend/Cargo.toml` 生成）。便携版与单文件版都把清单放在可执行文件同级，
 /// 因此运行时读取清单即可，Dart 侧不再维护第二份版本号。
 ///
-/// 开发环境（flutter run / flutter test）没有清单，返回空串；调用方需要
-/// 自行决定展示与更新比较的兜底。
+/// 开发环境（flutter run / flutter test）没有清单时返回空串，界面省略版本号。
 String readReleaseVersion({String? executable}) {
   try {
     final exe = executable ?? Platform.resolvedExecutable;
