@@ -7,7 +7,15 @@
 
 | 中文 | 英文 | 说明 |
 |---|---|---|
-| 军械库 | Armory | 侧栏页面 |
+| 总览 | Overview | 默认入口，区分离线样本和上次战况 |
+| 星图与星球 | Map & planets | 星球方案、星图、地形与效果目录 |
+| 奖励战备 | Rewards | 全局与单星分别保存，按 MixID 去重 |
+| 全星系规则 | Galaxy rules | 普通效果、事件、DSS、预注册、数值和刷新 |
+| 方案库 | Plan library | JSON 导入导出、模板和草稿 |
+| 军械库与试验 | Armory & trials | 侧栏入口 |
+| 军械库 | Armory | 个人装备页 |
+| 战备试验 | Stratagem trial | 本机试验，单独保存 |
+| 连接与诊断 | Connection & logs | 连接状态和诊断入口 |
 | 战备 | Stratagem | 参考表“战略配备信标球 → Stratagem Ball”确认 |
 | 战备许可 | Stratagem permit | 物品目录 category 11 |
 | 解锁 | Unlock | 写入已拥有行 |

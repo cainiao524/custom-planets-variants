@@ -516,11 +516,15 @@ pub fn open_steam() -> Result<()> {
 
 #[cfg(windows)]
 fn game_running() -> bool {
+    process_running(&["helldivers2.exe"])
+}
+#[cfg(windows)]
+fn process_running(names: &[&str]) -> bool {
     use windows_sys::Win32::{Foundation::*, System::Diagnostics::ToolHelp::*};
     unsafe {
         let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
         if snapshot == INVALID_HANDLE_VALUE {
-            return false;
+            return true;
         }
         let mut entry: PROCESSENTRY32W = std::mem::zeroed();
         entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
@@ -532,8 +536,9 @@ fn game_running() -> bool {
                 .iter()
                 .position(|c| *c == 0)
                 .unwrap_or(entry.szExeFile.len());
-            if String::from_utf16_lossy(&entry.szExeFile[..len])
-                .eq_ignore_ascii_case("helldivers2.exe")
+            if names
+                .iter()
+                .any(|n| String::from_utf16_lossy(&entry.szExeFile[..len]).eq_ignore_ascii_case(n))
             {
                 found = true;
                 break;
@@ -544,7 +549,7 @@ fn game_running() -> bool {
         found
     }
 }
-pub fn upstream() -> Result<Option<String>> {
+pub fn system_upstream(include_disabled: bool) -> Result<Option<String>> {
     let output = hidden(Command::new("reg").args([
         "query",
         r"HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings",
@@ -554,7 +559,7 @@ pub fn upstream() -> Result<Option<String>> {
     let enabled = text
         .lines()
         .any(|l| l.contains("ProxyEnable") && l.split_whitespace().last() == Some("0x1"));
-    if !enabled {
+    if !enabled && !include_disabled {
         return Ok(None);
     }
     let line = text
@@ -565,7 +570,7 @@ pub fn upstream() -> Result<Option<String>> {
     if value.contains('=') {
         value = value
             .split(';')
-            .find_map(|p| p.strip_prefix("http="))
+            .find_map(|p| p.trim().strip_prefix("http="))
             .unwrap_or("")
             .to_string();
     }
@@ -590,11 +595,12 @@ pub fn upstream() -> Result<Option<String>> {
         "仅支持 HTTP 上游代理 / Only HTTP upstream proxies are supported"
     );
     ensure!(
-        !address
-            .split("://")
-            .nth(1)
-            .unwrap_or("")
-            .contains(['@', '/', '?', '#']),
+        address
+            .split_once("://")
+            .is_some_and(|(_, authority)| !authority.is_empty()
+                && authority
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || ".-:[]".contains(c))),
         "系统 HTTP 代理不支持认证或路径 / Unsupported upstream proxy"
     );
     Ok(Some(address))

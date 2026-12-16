@@ -20,6 +20,40 @@ fn main() {
         std::process::exit(2);
     }
 }
+fn bypass_list(previous: &str, relay_playfab: bool) -> String {
+    let mut hosts = previous
+        .split(',')
+        .map(str::trim)
+        .filter(|value| {
+            let domain = value.trim_start_matches('.').to_ascii_lowercase();
+            !value.is_empty()
+                && !(relay_playfab && ["playfabapi.com", "playfab.com"].contains(&domain.as_str()))
+        })
+        .collect::<Vec<_>>();
+    hosts.extend([
+        "localhost",
+        "127.0.0.1",
+        "::1",
+        "easyanticheat.net",
+        ".easyanticheat.net",
+        "easyanticheat.com",
+        ".easyanticheat.com",
+        "epicgames.com",
+        ".epicgames.com",
+        "epicgames.dev",
+        ".epicgames.dev",
+    ]);
+    if !relay_playfab {
+        hosts.extend([
+            "playfabapi.com",
+            ".playfabapi.com",
+            "playfab.com",
+            ".playfab.com",
+        ]);
+    }
+    hosts.join(",")
+}
+
 fn run() -> anyhow::Result<()> {
     let args: Vec<_> = env::args_os().collect();
     anyhow::ensure!(
@@ -93,11 +127,22 @@ fn run() -> anyhow::Result<()> {
             command.env(key, format!("http://127.0.0.1:{port}"));
         }
         let previous = env::var("NO_PROXY").unwrap_or_default();
-        let bypass = format!(
-            "{previous},localhost,127.0.0.1,::1,playfabapi.com,.playfabapi.com,playfab.com,.playfab.com,easyanticheat.net,.easyanticheat.net,easyanticheat.com,.easyanticheat.com,epicgames.com,.epicgames.com,epicgames.dev,.epicgames.dev"
-        );
+        let bypass = bypass_list(&previous, field("playfab") == 1);
+        command.env_remove("ALL_PROXY").env_remove("all_proxy");
         command.env("NO_PROXY", &bypass).env("no_proxy", &bypass);
     }
     let result = command.status()?;
     std::process::exit(result.code().unwrap_or(1));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn login_bypasses_router_unless_relay_is_enabled() {
+        assert!(bypass_list("", false).contains("playfabapi.com"));
+        let result = bypass_list(".PlayFabAPI.com, playfab.com, my.example", true);
+        assert!(!result.to_ascii_lowercase().contains("playfab"));
+        assert!(result.contains("my.example") && result.contains("127.0.0.1"));
+    }
 }

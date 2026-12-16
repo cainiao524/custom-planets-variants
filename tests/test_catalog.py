@@ -10,8 +10,8 @@ class Catalog(unittest.TestCase):
         self.rows = {row['id']: row for row in self.catalog['effects']}
 
     def test_complete_distinct_categorized(self):
-        self.assertEqual(len(self.catalog['effects']), 317)
-        self.assertEqual(len(self.rows), 317)
+        self.assertEqual(len(self.catalog['effects']), 319)
+        self.assertEqual(len(self.rows), 319)
         self.assertGreaterEqual(len({row['groupKey'] for row in self.rows.values()}), 10)
         for row in self.rows.values():
             self.assertTrue(row['name'] and row['groupLabel'])
@@ -23,20 +23,27 @@ class Catalog(unittest.TestCase):
         self.assertNotIn(1184, self.rows)
         self.assertNotIn(1185, self.rows)
 
-    def test_stratagem_license_and_unconfirmed_references(self):
+    def test_stratagem_license_and_verified_references(self):
         child = self.rows[1154]
         license_row = self.rows[1428]
         self.assertEqual(child['englishName'], 'Temporary stratagem: Orbital Railcannon Strike')
         self.assertEqual(license_row['englishName'], child['englishName'] + ' (license reference)')
         self.assertEqual(license_row['name'], child['name'] + '（许可证引用）')
         self.assertIn('MixID 0x0C064A00', license_row['aliases'])
-        for effect_id, mix_id in ((1426, '0x8DFA4622'), (1427, '0x166D0C91')):
+        for effect_id, mix_id, label in ((1426, '0x8DFA4622', '飞鹰掠过'), (1427, '0x166D0C91', '轨道彩纸秀')):
             with self.subTest(effect_id=effect_id):
                 row = self.rows[effect_id]
                 self.assertEqual(row['effectType'], 32)
-                self.assertIn('equipment unconfirmed', row['englishName'])
-                self.assertIn('装备待核实', row['name'])
+                self.assertNotIn('unconfirmed', row['englishName'])
+                self.assertEqual(row['name'], '临时配发：' + label)
                 self.assertIn(f'MixID {mix_id}', row['aliases'])
+
+    def test_all_grants_match_official_definitions(self):
+        grants = [x for x in self.rows.values() if x["effectType"] == 32]
+        self.assertEqual(len(grants), 90)
+        for row in grants:
+            self.assertGreater(row["mixId"], 0)
+            self.assertEqual(row["mixId"], self.catalog["effect_reference"][str(row["id"])]["mixId"])
 
     def test_verified_presence_and_companion_tags(self):
         refs = self.catalog['effect_reference']

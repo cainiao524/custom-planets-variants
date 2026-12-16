@@ -1,9 +1,10 @@
 import 'package:cpv/planet_atlas.dart';
-import 'dart:convert';
 import 'dart:async';
+import 'dart:convert';
 import 'package:cpv/main.dart';
 import 'package:cpv/updates.dart';
 import 'package:cpv/core.dart';
+import 'package:cpv/terrain_preview.dart';
 import 'package:cpv/expressive_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' hide matches;
@@ -11,17 +12,31 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 
 class FakeCore implements CpvApi {
+  static final options =
+      (jsonDecode(
+                File('assets/armory_catalog.json').readAsStringSync(),
+              )['hiddenStratagems']
+              as List)
+          .where(
+            (e) =>
+                e['key'].startsWith('buzzard-') && e['extraStratagemId'] == 155,
+          )
+          .toList();
   List<dynamic> targets = [];
   final Json settings = {
     'language': 'zh',
     'theme': 'light',
     'material': 'frosted',
     'opacity': .76,
-    'accent': 0,
+    'accent': 3,
+    'palette': 'tonalSpot',
     'useSystemProxy': false,
   };
   final Json state = {'active': false, 'ready': false, 'status': 'Ready'};
   Json inventory = {'enabled': true, 'items': [], 'customization': []};
+  Json trial = {'enabled': false, 'planet': null, 'types': []};
+  Json? terrainPlan;
+  Json? terrainSnapshot;
   final Json catalog = {
     'planets': [
       {'id': 64, 'name': '生化斯坦', 'englishName': 'CYBERSTAN'},
@@ -44,6 +59,8 @@ class FakeCore implements CpvApi {
     ],
   };
   Json get initial => {
+    'buzzardTrial': trial,
+    'buzzardOptions': options,
     'settings': settings,
     'state': state,
     'catalog': catalog,
@@ -54,20 +71,49 @@ class FakeCore implements CpvApi {
     switch (method) {
       case 'state':
         return state;
+      case 'terrain':
+        if (args.containsKey('plan')) {
+          terrainPlan = args['plan'];
+          return terrainPlan;
+        }
+        return {
+          'catalog': jsonDecode(
+            File('../assets/terrain_catalog.json').readAsStringSync(),
+          ),
+          'snapshot':
+              terrainSnapshot ??
+              jsonDecode(
+                File('../assets/terrain_reference.json').readAsStringSync(),
+              ),
+          'plan': terrainPlan,
+        };
       case 'catalog':
         return catalog;
       case 'settings':
         settings.addAll(args);
         return settings;
+      case 'buzzard_trial':
+        if (args.isNotEmpty) trial = args;
+        return trial;
       case 'inventory_preview':
         if (args.isNotEmpty) inventory = args;
         return inventory;
+      case 'galaxy':
+      case 'atlas':
+        return <String, dynamic>{};
       case 'restore_backup':
         targets = [
           {'planet': 64, 'effects': <int>[], 'enabled': false},
         ];
         return targets;
       case 'save_target':
+        if (args['trialTypes'] != null) {
+          trial = {
+            'planet': args['target']['planet'],
+            'enabled': (args['trialTypes'] as List).isNotEmpty,
+            'types': args['trialTypes'],
+          };
+        }
         targets = [args['target']];
         return targets;
       default:
@@ -86,6 +132,42 @@ class DelayedCertificateCore extends FakeCore {
       method == 'install_certificate'
       ? certificate.future
       : super.call(method, args);
+}
+
+const sporeGroup = {
+  'key': 'variant-1244',
+  'faction': 2,
+  'nameZhHans': '孢裂变种',
+  'nameZhHant': '孢裂變種',
+  'nameEn': 'Spore Burst Strain',
+  'effectIds': [1244, 1386],
+  'aliases': ['bugs_gloom'],
+  'basis': 'hostops-menu',
+};
+
+const invasionGroup = {
+  'key': 'variant-1413',
+  'faction': 4,
+  'nameZhHans': '入侵舰队',
+  'nameZhHant': '入侵艦隊',
+  'nameEn': 'Invasion Fleet',
+  'effectIds': [1413],
+  'basis': 'hostops-menu',
+};
+
+Future<void> openSection(WidgetTester tester, int id) async {
+  await tester.pumpAndSettle();
+  final target = find.byKey(ValueKey('nav-$id'));
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}
+
+Future<void> openTrialSection(WidgetTester tester) async {
+  await openSection(tester, 4);
+  await tester.tap(find.text('战备试验').first);
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -167,6 +249,99 @@ void main() {
     await tester.tap(find.text('重置'));
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+  });
+
+  testWidgets('plan transfer previews replacement and can send only terrain', (
+    tester,
+  ) async {
+    final preview = {
+      'document': {
+        'schema': 2,
+        'targets': [
+          {
+            'planet': 1,
+            'effects': [1437],
+          },
+          {'planet': 2, 'effects': []},
+        ],
+        'terrain': {
+          'warId': 801,
+          'layoutVersion': 730,
+          'build': 27243501,
+          'changes': [
+            {
+              'targetIndex': 1,
+              'expectedSettingsHash': 3621417917,
+              'sourceSettingsHash': 1797727633,
+            },
+          ],
+        },
+        'galaxy': {'poll': 15},
+      },
+      'current': {
+        'targets': [
+          {'planet': 1, 'effects': []},
+          {'planet': 3, 'effects': []},
+        ],
+      },
+    };
+    Json? selected;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async {
+                selected = await showDialog<Json>(
+                  context: context,
+                  builder: (_) => PlanTransferDialog(
+                    importing: true,
+                    english: false,
+                    preview: preview,
+                    terrainLabels: terrainTransferLabels(
+                      jsonDecode(
+                        File(
+                          '../assets/terrain_catalog.json',
+                        ).readAsStringSync(),
+                      ),
+                      false,
+                    ),
+                    planetName: (id) => '测试星球 $id',
+                  ),
+                );
+              },
+              child: const Text('预览'),
+            ),
+          ),
+        ),
+      ),
+    );
+    Future<void> press(String label) async {
+      final f = find.text(label);
+      await tester.ensureVisible(f);
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    await press('预览');
+    expect(find.textContaining('覆盖 1 项词条'), findsOneWidget);
+    expect(find.textContaining('针叶林 · FAMILY-FRIEND'), findsOneWidget);
+    expect(find.textContaining('新增 0 项词条'), findsOneWidget);
+    await press('替换');
+    expect(find.textContaining('将移除星球方案 #3'), findsOneWidget);
+    await press('取消');
+    expect(selected, isNull);
+    await press('预览');
+    await press('星球与作战');
+    await press('全星系');
+    await press('确认导入');
+    expect(selected!['mode'], 'merge');
+    expect(selected!['document'].keys.toSet(), {'schema', 'terrain'});
+    expect(
+      selected!['document']['terrain']['changes'].single['targetIndex'],
+      1,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('color picker synchronizes HEX, RGB and transparency', (
@@ -255,6 +430,7 @@ void main() {
     await tester.pumpWidget(
       CpvApp(core: core, initial: core.initial, nativeWindow: false),
     );
+    await openSection(tester, 0);
     await tester.pumpAndSettle();
     final search = find.byKey(const ValueKey('plan-search'));
     for (final query in ['生化', 'cyberstan', '#64']) {
@@ -285,7 +461,7 @@ void main() {
     await tester.pumpWidget(
       CpvApp(core: core, initial: core.initial, nativeWindow: false),
     );
-    await tester.tap(find.byIcon(Icons.tune_rounded));
+    await openSection(tester, 3);
     await tester.pumpAndSettle();
     final menu = find.byKey(const ValueKey('settings-menu'));
     await tester.tap(menu);
@@ -316,17 +492,20 @@ void main() {
     await tester.pumpWidget(
       CpvApp(core: core, initial: core.initial, nativeWindow: false),
     );
+    await openSection(tester, 0);
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('plan-search')), '65');
     await tester.tap(find.text('已启用  1'));
     await tester.pumpAndSettle();
+    await openSection(tester, 10);
     for (final choice in ['取消', '确认']) {
-      await tester.tap(find.byTooltip('恢复上一版方案'));
+      await tester.tap(find.text('恢复上一版'));
       await tester.pumpAndSettle();
       expect(core.targets.single['planet'], 65);
       await tester.tap(find.text(choice));
       await tester.pumpAndSettle();
     }
+    await openSection(tester, 0);
     expect(find.text('生化斯坦'), findsOneWidget);
     expect(find.text('已暂停'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
@@ -341,6 +520,7 @@ void main() {
     await tester.pumpWidget(
       CpvApp(core: core, initial: core.initial, nativeWindow: false),
     );
+    await openSection(tester, 0);
     await tester.pumpAndSettle();
     final chip = find.widgetWithText(FilterChip, '自动开放');
     for (final enabled in [false, true, false]) {
@@ -376,6 +556,7 @@ void main() {
     await tester.pumpWidget(
       CpvApp(core: core, initial: core.initial, nativeWindow: false),
     );
+    await openSection(tester, 0);
     await tester.pumpAndSettle();
     expect(find.byTooltip('卡片封面'), findsNothing);
     expect(core.settings['cardImages'], {
@@ -402,7 +583,7 @@ void main() {
       await tester.pumpWidget(
         CpvApp(core: core, initial: core.initial, nativeWindow: false),
       );
-      await tester.tap(find.byIcon(Icons.inventory_2_outlined));
+      await openSection(tester, 4);
       await tester.pumpAndSettle();
       final weaponButton = find.widgetWithText(FilledButton, '选武器');
       for (
@@ -419,6 +600,7 @@ void main() {
       expect(tester.widget<FilledButton>(weaponButton).onPressed, isNotNull);
       expect(find.text('隐藏的物品 ID'), findsNothing);
       await tester.ensureVisible(weaponButton);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('选武器'));
       await tester.pumpAndSettle();
       final weaponSearch = find.descendant(
@@ -448,6 +630,7 @@ void main() {
       await tester.tap(find.text('解锁所有武器'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('保存方案'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('保存方案'));
       await tester.pumpAndSettle();
       expect((core.inventory['items'] as List).map((row) => row['mixId']), [
@@ -457,6 +640,7 @@ void main() {
       expect(core.inventory['unlockAllWeapons'], true);
       expect(core.inventory.containsKey('remove'), isFalse);
       await tester.ensureVisible(find.text('浏览配件'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('浏览配件'));
       await tester.pumpAndSettle();
       final search = find.byType(TextField).last;
@@ -472,23 +656,521 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
-  testWidgets('planet plans open the offline terrain preview', (tester) async {
+  testWidgets(
+    'temporary stratagem tab edits Buzzard without leaking IDs into planet effects',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final core = FakeCore();
+      core.settings['animations'] = false;
+      core.catalog['variantGroups'] = [sporeGroup];
+      core.targets = [
+        {
+          'planet': 64,
+          'enabled': true,
+          'effects': [1431],
+        },
+      ];
+      await tester.pumpWidget(
+        CpvApp(core: core, initial: core.initial, nativeWindow: false),
+      );
+      await openSection(tester, 0);
+      await tester.pumpAndSettle();
+      final tab = find.widgetWithText(ChoiceChip, '临时战备');
+      final entry = find.byKey(const ValueKey('trial-effect-20'));
+      Future<void> open() async {
+        await tester.tap(find.text('编辑'));
+        await tester.pumpAndSettle();
+        await tester.tap(tab);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('8 项秃鹫试验'), findsOneWidget);
+      }
+
+      await open();
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('2 / 32'), findsOneWidget);
+      expect(find.textContaining('秃鹫试验 1 项 · 只对自己有效'), findsOneWidget);
+      expect(find.textContaining('#155'), findsNothing);
+      await tester.runAsync(
+        () => precacheImage(
+          const AssetImage('assets/cpv.png'),
+          tester.element(find.byType(Image).first),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('previews/04-temporary-buzzard.png'),
+      );
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      expect(core.trial['enabled'], false);
+      await tester.tap(find.text('放弃修改'));
+      await tester.pumpAndSettle();
+      await open();
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, '#156');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('trial-effect-156')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('3 / 32'), findsOneWidget);
+      await tester.tap(find.text('保存方案'));
+      await tester.pumpAndSettle();
+      expect(core.trial, {
+        'enabled': true,
+        'planet': 64,
+        'types': [20, 156],
+      });
+      expect(core.targets.single['effects'], [1431]);
+      expect(core.targets.single.containsKey('trialTypes'), false);
+      expect(find.textContaining('秃鹫试验 ×2'), findsOneWidget);
+      await openTrialSection(tester);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('2 / 8'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('trial-disable')));
+      await tester.pumpAndSettle();
+      await openSection(tester, 0);
+      await tester.pumpAndSettle();
+      await open();
+      expect(
+        tester
+            .widget<Checkbox>(
+              find.descendant(of: entry, matching: find.byType(Checkbox)),
+            )
+            .value,
+        false,
+      );
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.auto_awesome_mosaic_outlined));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('战备与变种'));
+      await tester.pumpAndSettle();
+      for (final query in ['禿鷲', 'buzzard', '秃鹫临时战备']) {
+        await tester.enterText(find.byType(TextField).last, query);
+        await tester.pumpAndSettle();
+        expect(entry, findsOneWidget);
+      }
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('自定义战备试验'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'temporary Buzzard entries share the ID limit and filter independently',
+    (tester) async {
+      tester.view.physicalSize = const Size(900, 650);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final core = FakeCore();
+      core.targets = [
+        {'planet': 64, 'effects': List.generate(31, (i) => i + 1)},
+      ];
+      await tester.pumpWidget(
+        CpvApp(core: core, initial: core.initial, nativeWindow: false),
+      );
+      await openSection(tester, 0);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('编辑'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ChoiceChip, '临时战备'));
+      await tester.pumpAndSettle();
+      final first = find.byKey(const ValueKey('trial-effect-20'));
+      final second = find.byKey(const ValueKey('trial-effect-46'));
+      await tester.tap(first);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('32 / 32'), findsOneWidget);
+      await tester.ensureVisible(second);
+      await tester.pumpAndSettle();
+      await tester.tap(second);
+      await tester.pumpAndSettle();
+      expect(find.text('最多选择 32 个效果'), findsOneWidget);
+      await tester.tap(find.text('仅显示已选'));
+      await tester.pumpAndSettle();
+      expect(first, findsOneWidget);
+      expect(second, findsNothing);
+      await tester.tap(find.text('保存方案'));
+      await tester.pumpAndSettle();
+      expect(core.trial['types'], [20]);
+      expect(core.targets.single['effects'], List.generate(31, (i) => i + 1));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('Buzzard trial switches planet drafts without copying choices', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final core = FakeCore();
+    core.trial = {
+      'enabled': true,
+      'planet': 64,
+      'types': [20],
+      'others': [
+        {
+          'enabled': true,
+          'planet': 198,
+          'types': [46, 156],
+        },
+      ],
+    };
+    expect(BuzzardDraft(core.trial, 198).selected, {46, 156});
+    expect(BuzzardDraft(core.trial, 5).selected, isEmpty);
     await tester.pumpWidget(
       CpvApp(core: core, initial: core.initial, nativeWindow: false),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('地形预览'));
+    await openTrialSection(tester);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 / 8'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('trial-planet-198')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2 / 8'), findsOneWidget);
+    expect(
+      tester
+          .widget<CheckboxListTile>(find.byKey(const ValueKey('buzzard-20')))
+          .value,
+      false,
+    );
+    await tester.tap(find.byKey(const ValueKey('trial-planet-64')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<CheckboxListTile>(find.byKey(const ValueKey('buzzard-20')))
+          .value,
+      true,
+    );
+    expect(core.trial['planet'], 64);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Buzzard trial is local, separate and reversible', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final core = FakeCore();
+    final inventory = core.inventory;
+    Future<void> openTrial() async {
+      await openTrialSection(tester);
+      final loaded = find.byKey(const ValueKey('trial-planet'));
+      for (
+        var attempt = 0;
+        attempt < 20 && loaded.evaluate().isEmpty;
+        attempt++
+      ) {
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 25)),
+        );
+      }
+      expect(loaded, findsOneWidget);
+      await tester.pumpAndSettle();
+    }
+
+    core.settings['animations'] = false;
+    await tester.pumpWidget(
+      CpvApp(core: core, initial: core.initial, nativeWindow: false),
+    );
+    await tester.pumpAndSettle();
+    await openTrial();
+    expect(find.textContaining('只对自己有效'), findsOneWidget);
+    expect(find.byKey(const ValueKey('buzzard-155')), findsNothing);
+    expect(find.textContaining('秃鹫使用游戏自带的重新装填'), findsOneWidget);
+    expect(find.textContaining('补给 #155'), findsNothing);
+    final apply = find.byKey(const ValueKey('trial-apply'));
+    expect(tester.widget<FilledButton>(apply).onPressed, isNull);
+    await tester.tap(find.byKey(const ValueKey('trial-planet')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('生化斯坦'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('全选'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('8 / 8'), findsOneWidget);
+    expect(find.text('占用 8 / 32'), findsOneWidget);
+    await tester.tap(find.text('清空'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(apply).onPressed, isNull);
+    await tester.tap(find.byKey(const ValueKey('buzzard-20')));
+    await tester.pumpAndSettle();
+    await tester.tap(apply);
+    await tester.pumpAndSettle();
+    expect(core.trial, {
+      'enabled': true,
+      'planet': 64,
+      'types': [20],
+    });
+    await openSection(tester, 0);
+    await tester.pumpAndSettle();
+    await openTrial();
+    expect(find.textContaining('生化斯坦 · #64'), findsOneWidget);
+    expect(
+      tester
+          .widget<CheckboxListTile>(find.byKey(const ValueKey('buzzard-20')))
+          .value,
+      isTrue,
+    );
+    core.state['active'] = true;
+    core.state['health'] = {
+      'buzzard_trial': {
+        'planet': 64,
+        'types': [20],
+        'items': 'ready',
+        'effects': 'ready',
+        'status': 'local_response',
+      },
+    };
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('已加入本机战况'), findsOneWidget);
+    await tester.runAsync(
+      () => precacheImage(
+        const AssetImage('assets/cpv.png'),
+        tester.element(find.byType(Image).first),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('previews/03-buzzard-trial.png'),
+    );
+    tester.view.physicalSize = const Size(900, 650);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('trial-disable')));
+    await tester.pumpAndSettle();
+    expect(core.trial, {
+      'enabled': false,
+      'planet': 64,
+      'types': [20],
+    });
+    expect(core.targets, isEmpty);
+    expect(core.inventory, same(inventory));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('terrain switching keeps the standalone offline export', (
+    tester,
+  ) async {
+    final core = FakeCore();
+    await tester.pumpWidget(
+      CpvApp(core: core, initial: core.initial, nativeWindow: false),
+    );
+    await openSection(tester, 0);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('地形切换'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('438 个地形'), findsOneWidget);
+    await tester.tap(find.text('离线预览与导出'));
     await tester.pumpAndSettle();
     expect(find.text('离线地形预览'), findsOneWidget);
     expect(find.text('打开地形目录'), findsOneWidget);
     expect(find.text('打开 WarInfo 快照'), findsOneWidget);
+    await tester.tap(find.text('关闭').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('关闭'));
     await tester.pumpAndSettle();
     expect(core.targets, isEmpty);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('terrain reports the last returned hash and clears it on 304', (
+    tester,
+  ) async {
+    final core = FakeCore();
+    core.terrainPlan = {
+      'changes': [
+        {'targetIndex': 1, 'sourceSettingsHash': 1797727633},
+      ],
+    };
+    core.state['health'] = {
+      'terrain': {
+        'status': 'local_response',
+        'warId': 801,
+        'layoutVersion': 730,
+        'original': {'1': 3621417917},
+        'returned': {'1': 1797727633, '198': 2100206204},
+      },
+    };
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TerrainDialog(
+          core: core,
+          english: false,
+          initialPlanet: 1,
+          preferredPlanets: const [198],
+          legacyTerrain: const {1: 2100206204},
+          planetName: (i) => '星球 $i',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('收到 3621417917 → 返回 1797727633'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('旧星图地形 #2100206204'), findsOneWidget);
+    expect(find.textContaining('本机 WarInfo 已替换 1'), findsOneWidget);
+    core.state['health'] = {
+      'terrain': {'status': 'not_modified', 'http': 304},
+    };
+    await tester.tap(find.byTooltip('刷新'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('WarInfo 返回 304'), findsOneWidget);
+    expect(find.textContaining('返回 1797727633'), findsNothing);
+    expect(find.textContaining('本机 WarInfo 已替换'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('hidden terrain follows the snapshot and saves the source hash', (
+    tester,
+  ) async {
+    final core = FakeCore();
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(fontFamily: 'Microsoft YaHei UI'),
+        home: TerrainDialog(
+          core: core,
+          english: false,
+          preferredPlanets: const [198],
+          planetName: (i) => '星球 $i',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Future<void> press(Finder f) async {
+      await tester.ensureVisible(f);
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    await press(find.text('隐藏地形 (165)'));
+    expect(find.text('全部 438'), findsOneWidget);
+    expect(find.text('独有地貌 19'), findsOneWidget);
+    final scope = find.byKey(const ValueKey('terrain-scope-hidden'));
+    expect(tester.widget<ChoiceChip>(scope).selected, isTrue);
+    await tester.enterText(find.byType(TextField), '2831860380');
+    await tester.pumpAndSettle();
+    expect(find.text('无匹配项'), findsOneWidget);
+    await press(find.text('全部 438'));
+    expect(
+      find.byKey(const ValueKey('terrain-choice-2831860380')),
+      findsOneWidget,
+    );
+    await press(find.text('独有地貌 19'));
+    await tester.enterText(find.byType(TextField), '针叶林');
+    await tester.pumpAndSettle();
+    expect(find.text('针叶林 · PINE TAR'), findsOneWidget);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('previews/14-hidden-terrain.png'),
+    );
+    await tester.enterText(find.byType(TextField), '针叶林 planet_277');
+    await tester.pumpAndSettle();
+    await press(find.text('针叶林 · PINE TAR'));
+    expect(core.terrainPlan, isNull);
+    await press(find.text('应用地形'));
+    expect(
+      core.terrainPlan!['changes'].single['sourceSettingsHash'],
+      2994862260,
+    );
+    expect(core.terrainPlan!['changes'].single['targetIndex'], 198);
+    core.terrainSnapshot = jsonDecode(
+      File('../assets/terrain_reference.json').readAsStringSync(),
+    );
+    core.terrainSnapshot!['planetInfos'].add({
+      'index': 999,
+      'settingsHash': 2994862260,
+    });
+    await press(find.byTooltip('刷新'));
+    await press(find.text('隐藏地形 (164)'));
+    await tester.enterText(find.byType(TextField), 'planet_277');
+    await tester.pumpAndSettle();
+    expect(find.text('无匹配项'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'terrain saves, refreshes and restores without changing planet settings',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final core = FakeCore();
+      await tester.pumpWidget(
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(fontFamily: 'Microsoft YaHei UI'),
+          home: TerrainDialog(
+            core: core,
+            english: false,
+            preferredPlanets: const [198],
+            planetName: (i) => i == 198 ? '马尔法克' : '星球 $i',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Future<void> press(Finder item) async {
+        await tester.ensureVisible(item);
+        await tester.tap(item);
+        await tester.pumpAndSettle();
+      }
+
+      await press(find.byKey(const ValueKey('terrain-source')));
+      await tester.enterText(find.byType(TextField), '357264243');
+      await tester.pumpAndSettle();
+      await press(find.byKey(const ValueKey('terrain-choice-357264243')));
+      expect(core.terrainPlan, isNull);
+      await press(find.text('应用地形'));
+      final saved = core.terrainPlan;
+      expect(saved!['changes'], [
+        {
+          'targetIndex': 198,
+          'expectedSettingsHash': 2831860380,
+          'sourceSettingsHash': 357264243,
+        },
+      ]);
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('previews/05-terrain.png'),
+      );
+      expect(find.textContaining('单独导出'), findsOneWidget);
+      core.state['health'] = {
+        'terrain': {
+          'status': 'local_response',
+          'warId': 801,
+          'layoutVersion': 730,
+          'applied': {'198': 357264243},
+        },
+      };
+      await press(find.byTooltip('刷新'));
+      expect(find.textContaining('本机 WarInfo 已替换 1'), findsOneWidget);
+      await press(find.text('恢复本星球'));
+      expect(core.terrainPlan, isNull);
+      expect(core.targets, isEmpty);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets('hidden stratagems can be searched without changing inventory', (
     tester,
@@ -505,7 +1187,7 @@ void main() {
     await tester.pumpWidget(
       CpvApp(core: core, initial: core.initial, nativeWindow: false),
     );
-    await tester.tap(find.byIcon(Icons.inventory_2_outlined));
+    await openSection(tester, 4);
     await tester.pumpAndSettle();
     final button = find.ancestor(
       of: find.textContaining('浏览隐藏战备'),
@@ -590,6 +1272,7 @@ void main() {
       await tester.pumpWidget(
         CpvApp(core: core, initial: core.initial, nativeWindow: false),
       );
+      await openSection(tester, 0);
       await tester.pumpAndSettle();
       await tester.tap(find.text('添加星球'));
       await tester.pumpAndSettle();
@@ -632,6 +1315,7 @@ void main() {
     await tester.pumpWidget(
       CpvApp(core: core, initial: core.initial, nativeWindow: false),
     );
+    await openSection(tester, 0);
     await tester.pumpAndSettle();
     await tester.tap(find.text('添加星球'));
     await tester.pumpAndSettle();
@@ -706,6 +1390,7 @@ void main() {
     await tester.pumpWidget(
       CpvApp(core: core, initial: core.initial, nativeWindow: false),
     );
+    await openSection(tester, 0);
     await tester.pumpAndSettle();
     await tester.tap(find.text('编辑'));
     await tester.pumpAndSettle();
@@ -739,6 +1424,551 @@ void main() {
     expect(core.targets.single['effects'], [1431, 90001]);
     await tester.pumpWidget(const SizedBox());
   });
+  testWidgets('effect mode switches on any planet before the first refresh', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final core = FakeCore();
+    core.settings['animations'] = false;
+    final snapshot = jsonDecode(
+      File('../assets/native_effects.json').readAsStringSync(),
+    );
+    final catalog = jsonDecode(
+      File('../assets/war_catalog.json').readAsStringSync(),
+    );
+    final planet = Json.from(
+      (catalog['planets'] as List).firstWhere((p) => p['id'] == 136),
+    );
+    planet['snapshotEffects'] = snapshot['byPlanet']['136'];
+    planet['snapshotDate'] = snapshot['captured'];
+    core.catalog['planets'] = [planet];
+    core.catalog['effects'] = catalog['effects'];
+    Future<void> press(Finder item) async {
+      await tester.ensureVisible(item);
+      await tester.pumpAndSettle();
+      await tester.tap(item);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpWidget(
+      CpvApp(core: core, initial: core.initial, nativeWindow: false),
+    );
+    await openSection(tester, 0);
+    await tester.pumpAndSettle();
+    await press(find.text('添加星球'));
+    await press(find.text('#136'));
+    expect(find.text('在官方基础上追加'), findsOneWidget);
+    await press(find.text('官方词条'));
+    expect(find.textContaining('内置快照 · 2026-12-15'), findsOneWidget);
+    expect(find.text('随官方战况保留'), findsNWidgets(4));
+    await press(find.text('全部覆盖'));
+    expect(find.textContaining('保存后清空本星球的官方词条'), findsOneWidget);
+    await press(find.text('全部加入已选'));
+    await press(find.byKey(const ValueKey('official-effect-1342')));
+    await press(find.byKey(const ValueKey('official-effect-1344')));
+    expect(find.textContaining('覆盖后 2 / 32'), findsOneWidget);
+    await tester.runAsync(
+      () => precacheImage(
+        const AssetImage('assets/cpv.png'),
+        tester.element(find.byType(Image).first),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('previews/07-native-effects.png'),
+    );
+    await press(find.text('保存方案'));
+    final saved = core.targets.single;
+    expect(saved['planet'], 136);
+    expect(saved['effect_mode'], 'replace');
+    expect(saved.containsKey('exclude_effects'), false);
+    expect(saved['effects'], [1400, 1401]);
+    expect(saved['enabled'], true);
+    expect(saved['force_open'], false);
+    expect(saved['campaign'], false);
+    await press(find.text('编辑'));
+    expect(find.textContaining('覆盖后 2 / 32'), findsOneWidget);
+    await press(find.text('在官方基础上追加'));
+    expect(find.textContaining('预计合并后 4 / 32'), findsOneWidget);
+    await press(find.text('保存方案'));
+    expect(core.targets.single['effect_mode'], 'append');
+    expect(core.targets.single['effects'], [1400, 1401]);
+    expect(core.targets.single['force_open'], false);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'effect mode respects empty live status, cancel and deliberate clear',
+    (tester) async {
+      tester.view.physicalSize = const Size(1000, 760);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final core = FakeCore();
+      core.settings['animations'] = false;
+      core.catalog['planets'] = [
+        {
+          'id': 16,
+          'name': '联合堡',
+          'snapshotEffects': [1287],
+          'snapshotDate': '2026-12-09',
+          'originalEffects': <int>[],
+        },
+      ];
+      core.targets = [
+        {
+          'planet': 16,
+          'enabled': false,
+          'effects': <int>[],
+          'campaign': true,
+          'campaign_type': 3,
+          'campaign_race': 2,
+          'exclude_effects': [1287],
+        },
+      ];
+      await tester.pumpWidget(
+        CpvApp(core: core, initial: core.initial, nativeWindow: false),
+      );
+      await openSection(tester, 0);
+      await tester.pumpAndSettle();
+      Future<void> press(String label) async {
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+
+      await press('编辑');
+      await press('官方词条');
+      expect(find.textContaining('上次战况 · 修改前'), findsOneWidget);
+      expect(find.text('上次战况中没有官方词条。'), findsOneWidget);
+      expect(find.textContaining('旧版排除 #1287 将随本次保存取消'), findsOneWidget);
+      await press('全部覆盖');
+      await press('取消');
+      await press('放弃修改');
+      expect(core.targets.single['exclude_effects'], [1287]);
+      expect(core.targets.single.containsKey('effect_mode'), false);
+      await press('编辑');
+      await press('官方词条');
+      await press('全部覆盖');
+      await press('保存方案');
+      final saved = core.targets.single;
+      expect(saved.containsKey('exclude_effects'), false);
+      expect(saved['effect_mode'], 'replace');
+      expect(saved['effects'], isEmpty);
+      expect(saved['enabled'], false);
+      expect(saved['campaign_type'], 3);
+      expect(saved['campaign_race'], 2);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'quick variants use the full catalog, isolate candidates and preserve manual IDs',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final core = FakeCore();
+      core.settings['animations'] = false;
+      core.targets = [
+        {
+          'planet': 64,
+          'enabled': true,
+          'effects': [1244, 1432],
+        },
+      ];
+      final all =
+          (jsonDecode(
+                    File(
+                      '../assets/hostops_planet_effects.json',
+                    ).readAsStringSync(),
+                  )['variantGroups']
+                  as List)
+              .cast<Json>();
+      core.catalog['variantGroups'] = all;
+      core.catalog['effects'] = jsonDecode(
+        File('../assets/war_catalog.json').readAsStringSync(),
+      )['effects'];
+      await tester.pumpWidget(
+        CpvApp(core: core, initial: core.initial, nativeWindow: false),
+      );
+      await openSection(tester, 0);
+      await tester.pumpAndSettle();
+      Future<void> press(Finder item) async {
+        await tester.ensureVisible(item);
+        await tester.pumpAndSettle();
+        await tester.tap(item);
+        await tester.pumpAndSettle();
+      }
+
+      Finder key(String value) => find.byKey(ValueKey(value));
+      final open = key('quick-variants-64');
+      await press(open);
+      expect(find.text('19 组变种'), findsOneWidget);
+      expect(find.textContaining('1/2'), findsOneWidget);
+      expect(find.text('CPV 候选'), findsOneWidget);
+      await press(key('variant-1244'));
+      expect(find.textContaining('3 / 32'), findsOneWidget);
+      await press(key('variant-1360'));
+      expect(find.textContaining('5 / 32'), findsOneWidget);
+      await tester.runAsync(
+        () => precacheImage(
+          const AssetImage('assets/cpv.png'),
+          tester.element(find.byType(Image).first),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('previews/06-quick-variants.png'),
+      );
+      await press(key('variant-batch-2'));
+      expect(find.textContaining('17 / 32'), findsOneWidget);
+      await press(key('variant-batch-3'));
+      expect(find.textContaining('24 / 32'), findsOneWidget);
+      await press(key('variant-batch-4'));
+      expect(find.textContaining('31 / 32'), findsOneWidget);
+      await press(key('variant-1435'));
+      expect(find.text('最多选择 32 个效果'), findsOneWidget);
+      await press(find.text('保存方案'));
+      final target = core.targets.single;
+      final expected = all.where(
+        (r) => r['basis'] == 'hostops-menu' && r['faction'] != 0,
+      );
+      expect(
+        target['variant_groups'],
+        unorderedEquals(expected.map((r) => r['key'])),
+      );
+      expect(
+        target['effects'],
+        unorderedEquals([
+          1432,
+          for (final row in expected) ...row['effectIds'] as List,
+        ]),
+      );
+      expect(target['effects'], isNot(contains(1435)));
+      await press(open);
+      await press(key('variant-batch-3'));
+      expect(find.textContaining('22 / 32'), findsOneWidget);
+      await tester.enterText(key('effect-search-ids'), '虫族');
+      await tester.pumpAndSettle();
+      expect(key('variant-batch-2'), findsNothing);
+      await press(find.text('取消'));
+      expect(core.targets.single['effects'], hasLength(31));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('English variant quick pick fits dark theme and narrow layouts', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(940, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final core = FakeCore();
+    core.settings.addAll({
+      'language': 'en',
+      'theme': 'dark',
+      'animations': false,
+    });
+    core.targets = [
+      {'planet': 64, 'effects': <int>[]},
+    ];
+    core.catalog['variantGroups'] = jsonDecode(
+      File('../assets/hostops_planet_effects.json').readAsStringSync(),
+    )['variantGroups'];
+    await tester.pumpWidget(
+      CpvApp(core: core, initial: core.initial, nativeWindow: false),
+    );
+    await openSection(tester, 0);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('quick-variants-64')));
+    await tester.pumpAndSettle();
+    expect(find.text('19 variant groups'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('variant-faction')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Automaton').last);
+    await tester.pumpAndSettle();
+    expect(find.text('7 variant groups'), findsOneWidget);
+    await tester.tap(find.text('Add 6 groups'));
+    await tester.pumpAndSettle();
+    expect(find.text('Remove 6 groups'), findsOneWidget);
+    expect(find.textContaining('9 / 32'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Save plan'));
+    await tester.pumpAndSettle();
+    expect(
+      core.targets.single['effects'],
+      unorderedEquals([1360, 1361, 1248, 1249, 1202, 1203, 1355, 1357, 1359]),
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'quick variant batch overflow keeps the entire draft on narrow screens',
+    (tester) async {
+      tester.view.physicalSize = const Size(900, 650);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final core = FakeCore();
+      final ids = List.generate(21, (i) => 90000 + i);
+      core.targets = [
+        {'planet': 64, 'effects': ids},
+      ];
+      core.catalog['variantGroups'] = jsonDecode(
+        File('../assets/hostops_planet_effects.json').readAsStringSync(),
+      )['variantGroups'];
+      await tester.pumpWidget(
+        CpvApp(core: core, initial: core.initial, nativeWindow: false),
+      );
+      await openSection(tester, 0);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('quick-variants-64')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('variant-batch-2')));
+      await tester.pumpAndSettle();
+      expect(find.text('最多选择 32 个效果'), findsOneWidget);
+      expect(find.textContaining('21 / 32'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('effect-categories')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('环境与路线').last);
+      await tester.pumpAndSettle();
+      expect(find.text('环境与路线'), findsOneWidget);
+      expect(find.byKey(const ValueKey('variant-batch-2')), findsNothing);
+      await tester.tap(find.text('保存方案'));
+      await tester.pumpAndSettle();
+      expect(core.targets.single['effects'], ids);
+      expect(core.targets.single.containsKey('variant_groups'), false);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'variant groups fill missing IDs, toggle as a group and save exact IDs',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 850);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final core = FakeCore()
+        ..targets = [
+          {
+            'planet': 64,
+            'effects': [1386, 987654],
+          },
+        ];
+      core.catalog['variantGroups'] = [sporeGroup, invasionGroup];
+      await tester.pumpWidget(
+        CpvApp(core: core, initial: core.initial, nativeWindow: false),
+      );
+      await openSection(tester, 0);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('编辑'));
+      await tester.pumpAndSettle();
+      final editor = find.byType(PlanetEditor);
+      final search = find.descendant(
+        of: editor,
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(search, '孢裂變種');
+      await tester.pumpAndSettle();
+      final group = find.byKey(const ValueKey('variant-1244'));
+      final checkbox = find.descendant(
+        of: group,
+        matching: find.byType(Checkbox),
+      );
+      expect(tester.widget<Checkbox>(checkbox).value, isNull);
+      expect(find.textContaining('1/2'), findsOneWidget);
+      await tester.tap(checkbox);
+      await tester.pumpAndSettle();
+      expect(tester.widget<Checkbox>(checkbox).value, isTrue);
+      expect(find.textContaining('3 / 32'), findsOneWidget);
+      await tester.tap(group);
+      await tester.pumpAndSettle();
+      expect(tester.widget<Checkbox>(checkbox).value, isFalse);
+      expect(find.textContaining('1 / 32'), findsOneWidget);
+      await tester.tap(group);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('变种组合'));
+      await tester.pumpAndSettle();
+      await tester.enterText(search, '#1413');
+      await tester.pumpAndSettle();
+      final invasion = find.byKey(const ValueKey('variant-1413'));
+      await tester.tap(invasion);
+      await tester.pumpAndSettle();
+      expect(find.text('添加编号'), findsOneWidget);
+      await tester.tap(find.text('保存方案'));
+      await tester.pumpAndSettle();
+      final target = core.targets.single;
+      expect(target['effects'], [987654, 1244, 1386, 1413]);
+      expect(target['explicit_effects'], isTrue);
+      expect(target['variant_groups'], ['variant-1244', 'variant-1413']);
+      expect(find.textContaining('孢裂变种 · 入侵舰队'), findsOneWidget);
+      await tester.tap(find.text('编辑'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('整组套用'), findsNWidgets(2));
+      await tester.tap(find.text('单条词条'));
+      await tester.pumpAndSettle();
+      await tester.enterText(search, '#1244');
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, '未收录效果 #1244'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('保存方案'));
+      await tester.pumpAndSettle();
+      expect(core.targets.single['effects'], [987654, 1386, 1413]);
+      expect(core.targets.single['variant_groups'], ['variant-1413']);
+      // Plans from before group metadata existed still have all the IDs.
+      await tester.pumpWidget(const SizedBox());
+      core.targets.single.remove('variant_groups');
+      await tester.pumpWidget(
+        CpvApp(core: core, initial: core.initial, nativeWindow: false),
+      );
+      await openSection(tester, 0);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('编辑'));
+      await tester.pumpAndSettle();
+      await tester.enterText(search, '#1413');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('单独选择'), findsOneWidget);
+      await tester.tap(invasion);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('整组套用'), findsOneWidget);
+      await tester.tap(find.text('保存方案'));
+      await tester.pumpAndSettle();
+      expect(core.targets.single['effects'], [987654, 1386, 1413]);
+      expect(core.targets.single['variant_groups'], ['variant-1413']);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'group overflow changes nothing and a one-ID group can fill slot 32',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 850);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final original = List.generate(31, (index) => 90000 + index);
+      final core = FakeCore()
+        ..targets = [
+          {'planet': 64, 'effects': original},
+        ];
+      core.catalog['variantGroups'] = [sporeGroup, invasionGroup];
+      core.catalog['referenceEffects'] = [
+        {'id': 1386, 'name': '孢裂图标', 'catalogMissing': true},
+      ];
+      await tester.pumpWidget(
+        CpvApp(core: core, initial: core.initial, nativeWindow: false),
+      );
+      await openSection(tester, 0);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('编辑'));
+      await tester.pumpAndSettle();
+      final group = find.byKey(const ValueKey('variant-1244'));
+      final checkbox = find.descendant(
+        of: group,
+        matching: find.byType(Checkbox),
+      );
+      expect(find.textContaining('当前目录缺少 #1386'), findsOneWidget);
+      await tester.tap(checkbox);
+      await tester.pumpAndSettle();
+      expect(find.text('最多选择 32 个效果'), findsOneWidget);
+      expect(tester.widget<Checkbox>(checkbox).value, isFalse);
+      expect(find.textContaining('31 / 32'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('variant-1413')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('32 / 32'), findsOneWidget);
+      await tester.tap(find.text('保存方案'));
+      await tester.pumpAndSettle();
+      expect(core.targets.single['effects'], [...original, 1413]);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'search adds effect IDs on Enter or click and rejects bad batches atomically',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 850);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final core = FakeCore();
+      core.targets = [
+        {
+          'planet': 64,
+          'effects': [1431],
+        },
+      ];
+      await tester.pumpWidget(
+        CpvApp(core: core, initial: core.initial, nativeWindow: false),
+      );
+      await openSection(tester, 0);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('编辑'));
+      await tester.pumpAndSettle();
+      final search = find.byKey(const ValueKey('effect-search-ids'));
+      Future<void> add(String text, {bool button = false}) async {
+        await tester.enterText(search, text);
+        await tester.pumpAndSettle();
+        if (button) {
+          await tester.tap(find.text('添加编号'));
+        } else {
+          await tester.testTextInput.receiveAction(TextInputAction.done);
+        }
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+      }
+
+      core.catalog['effects'] = [
+        ...core.catalog['effects'],
+        {
+          'id': 50103,
+          'effectType': 32,
+          'groupKey': 'stratagems',
+          'name': '临时配发：飞鹰掠过',
+          'autoNamed': true,
+          'mixId': 400000012,
+          'aliases': ['400000012', '0x17D7840C'],
+        },
+      ];
+      core.state['itemsUpdated'] = 1;
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      await add('400000012');
+      expect(find.text('临时配发：飞鹰掠过'), findsOneWidget);
+      expect(find.textContaining('自动识别'), findsOneWidget);
+      await add('0x17d7840c');
+      expect(find.text('临时配发：飞鹰掠过'), findsOneWidget);
+      await add('#1346');
+      expect(find.textContaining('2 / 32'), findsOneWidget);
+      await add('1431，1346, #1360\r\n1361、＃1360 1361', button: true);
+      expect(find.textContaining('4 / 32'), findsOneWidget);
+      await add('1360 1361');
+      expect(find.text('这些编号都已选择。'), findsOneWidget);
+      await add('1413, 2147483648');
+      expect(find.textContaining('2,147,483,647'), findsOneWidget);
+      await add(List.generate(29, (i) => 2000 + i).join(' '));
+      expect(find.text('合并后超过 32 项，本次未添加。'), findsOneWidget);
+      await tester.tap(find.text('保存方案'));
+      await tester.pumpAndSettle();
+      expect(core.targets.single['effects'], [1431, 1346, 1360, 1361]);
+      expect(core.targets.single['explicit_effects'], true);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets('direct effect ID entry shares the planet selection limit', (
     tester,
@@ -765,6 +1995,74 @@ void main() {
     expect(tester.widget<OutlinedButton>(addById).onPressed, isNotNull);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets(
+    'filter factions, inspect a group, and keep the draft across a catalog refresh',
+    (tester) async {
+      tester.view.physicalSize = const Size(900, 650);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final core = FakeCore()
+        ..targets = [
+          {
+            'planet': 64,
+            'effects': [1244],
+          },
+        ];
+      core.settings['language'] = 'en';
+      core.catalog['variantGroups'] = [sporeGroup, invasionGroup];
+      core.catalog['referenceEffects'] = [
+        {
+          'id': 1386,
+          'name': '孢裂图标',
+          'englishName': 'Spore icon',
+          'catalogMissing': true,
+        },
+      ];
+      (core.catalog['planets'] as List).first['originalEffects'] = [1386, 1373];
+      await tester.pumpWidget(
+        CpvApp(core: core, initial: core.initial, nativeWindow: false),
+      );
+      await openSection(tester, 0);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Variant groups'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('variant-faction')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Terminid').last);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('variant-1413')), findsNothing);
+      await tester.tap(find.byTooltip('View group members'));
+      await tester.pumpAndSettle();
+      expect(find.text('Spore icon'), findsOneWidget);
+      await tester.tap(find.text('Add group'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Missing from current catalog: #1386'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('2 original, 3 / 32 merged'), findsOneWidget);
+      core.catalog['referenceEffects'] = [];
+      core.catalog['effects'] = [
+        {'id': 1244, 'name': '孢裂变种'},
+        {'id': 1386, 'name': '孢裂图标'},
+      ];
+      core.state['catalogUpdated'] = 2;
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Missing from current catalog'), findsNothing);
+      expect(find.textContaining('Linked'), findsOneWidget);
+      await tester.tap(find.text('Save plan'));
+      await tester.pumpAndSettle();
+      expect(core.targets.single['variant_groups'], ['variant-1244']);
+      expect(core.targets.single['effects'], [1244, 1386]);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
   testWidgets('temporary stratagem warning allows saving multiple entries', (
     tester,
   ) async {
@@ -913,6 +2211,7 @@ void main() {
     await tester.pumpWidget(
       CpvApp(core: core, initial: core.initial, nativeWindow: false),
     );
+    await openSection(tester, 0);
     await tester.pumpAndSettle();
     await tester.tap(find.text('星图'));
     await tester.pumpAndSettle();
@@ -1153,6 +2452,58 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
+  testWidgets('connection shows the skipped group and clears it on recovery', (
+    tester,
+  ) async {
+    final core = FakeCore();
+    core.state['health'] = {
+      'effect_report': {
+        'replaced_effects': {
+          '7': [1400, 1401],
+          '16': <int>[],
+        },
+        'deferred_replacements': {
+          '42': [9999],
+        },
+        'excluded_effects': {
+          '127': [1241],
+        },
+        'absent_exclusions': {
+          '85': [1252],
+        },
+        'skipped_exclusions': {
+          '51': [1252],
+        },
+        'unavailable_effects': {
+          '64': [1386],
+        },
+        'skipped_groups': {
+          '64': [
+            [1244, 1386],
+          ],
+        },
+      },
+    };
+    await tester.pumpWidget(
+      CpvApp(core: core, initial: core.initial, nativeWindow: false),
+    );
+    await openSection(tester, 2);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('#64 · 目录缺少 · #1386'), findsOneWidget);
+    expect(find.textContaining('#7 · 已全部覆盖 · #1400, #1401'), findsOneWidget);
+    expect(find.textContaining('#16 · 已全部覆盖 · 已清空官方词条'), findsOneWidget);
+    expect(find.textContaining('#42 · 覆盖暂缓，保留官方词条 · #9999'), findsOneWidget);
+    expect(find.textContaining('#127 · 本机已排除原生词条 · #1241'), findsOneWidget);
+    expect(find.textContaining('#85 · 本次未出现 · #1252'), findsOneWidget);
+    expect(find.textContaining('#51 · 目录未确认，保留原生词条 · #1252'), findsOneWidget);
+    expect(find.textContaining('#64 · 已跳过整组 · #1244 + #1386'), findsOneWidget);
+    core.state['health'] = {'effect_report': <String, dynamic>{}};
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('已跳过整组'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
   testWidgets('certificate actions align and diagnostics retain icon widgets', (
     tester,
   ) async {
@@ -1164,12 +2515,12 @@ void main() {
     await tester.pumpWidget(
       CpvApp(core: core, initial: core.initial, nativeWindow: false),
     );
-    await tester.tap(find.byIcon(Icons.cable_rounded));
+    await openSection(tester, 2);
     await tester.pumpAndSettle();
     final y = tester.getCenter(find.text('生成证书')).dy;
     expect((tester.getCenter(find.text('安装信任')).dy - y).abs(), lessThan(1));
     expect((tester.getCenter(find.text('移除信任')).dy - y).abs(), lessThan(1));
-    await tester.tap(find.byIcon(Icons.tune_rounded));
+    await openSection(tester, 3);
     await tester.pumpAndSettle();
     await tester.tap(find.text('诊断与日志').first);
     await tester.pumpAndSettle();
@@ -1201,7 +2552,7 @@ void main() {
       await tester.pumpWidget(
         CpvApp(core: core, initial: core.initial, nativeWindow: false),
       );
-      await tester.tap(find.byIcon(Icons.cable_rounded));
+      await openSection(tester, 2);
       await tester.pumpAndSettle();
       await tester.tap(find.text('安装信任'));
       await tester.pumpAndSettle();
@@ -1249,7 +2600,7 @@ void main() {
           version: '2.0.2',
         ),
       );
-      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await openSection(tester, 3);
       await tester.pumpAndSettle();
       await tester.tap(find.text('关于与更新').first);
       await tester.pumpAndSettle();
@@ -1296,9 +2647,10 @@ void main() {
         core: core,
         initial: core.initial,
         nativeWindow: false,
-        version: '2.0.1',
+        version: '2.2.0',
       ),
     );
+    await openSection(tester, 0);
     await tester.pumpAndSettle();
     // Image decoding can complete after pumpAndSettle in a cold test process.
     // Wait for the logo before capturing the preview in both isolated and full runs.
@@ -1319,13 +2671,11 @@ void main() {
       find.byType(MaterialApp),
       matchesGoldenFile('previews/01-plans-light.png'),
     );
-    for (final icon in [
-      Icons.auto_awesome_mosaic_outlined,
-      Icons.cable_rounded,
-      Icons.tune_rounded,
-    ]) {
-      await tester.tap(find.byIcon(icon));
-      await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.auto_awesome_mosaic_outlined));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    for (final id in [2, 3]) {
+      await openSection(tester, id);
       expect(tester.takeException(), isNull);
     }
     await tester.scrollUntilVisible(
@@ -1361,7 +2711,7 @@ void main() {
     tester.view.physicalSize = const Size(900, 650);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await tester.tap(find.byIcon(Icons.dashboard_outlined));
+    await openSection(tester, 0);
     await tester.pumpAndSettle();
     expect(
       (tester.widget<GridView>(find.byType(GridView)).gridDelegate

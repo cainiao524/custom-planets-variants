@@ -6,7 +6,13 @@ import 'package:crypto/crypto.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
-const _build = 26926980;
+import 'core.dart';
+
+part 'terrain_dialog.dart';
+
+const _build = 27243501;
+// Both builds use the same planet table for terrain JSON files.
+const _compatibleBuilds = {_build, 26926980};
 const _planetTableSha256 =
     'aaa219597075d517bd483bbbf531f306c9539b0d010cf4dfd4b2166449164809';
 // SHA-256 of the verified table's identity fields, sorted by settingsHash.
@@ -54,11 +60,11 @@ class _Terrain {
 
 List<_Terrain> _readCatalog(Object input, String identitySha256) {
   if (input is! Map ||
-      input['build'] != _build ||
+      !_compatibleBuilds.contains(input['build']) ||
       input['planetTableSha256'] != _planetTableSha256 ||
       input['planets'] is! List ||
       (input['planets'] as List).length != 438) {
-    throw const FormatException('Invalid 8.0 terrain catalog');
+    throw const FormatException('Invalid 8.0.1 terrain catalog');
   }
   final identity = <int, List<Object>>{};
   final result = <_Terrain>[];
@@ -96,7 +102,14 @@ List<_Terrain> _readCatalog(Object input, String identitySha256) {
   return result;
 }
 
-({int war, int layout, Map<int, int> planets}) _readSnapshot(Object input) {
+Map<int, String> terrainTransferLabels(Object catalog, bool english) => {
+  for (final row in _readCatalog(catalog, _planetIdentitySha256))
+    row.hash: '${_regionLabel(row.region, english)} · ${row.name}',
+};
+
+typedef _Snapshot = ({int war, int layout, Map<int, int> planets});
+
+_Snapshot _readSnapshot(Object input) {
   if (input is! Map ||
       input['warId'] is! int ||
       input['layoutVersion'] is! int ||
@@ -145,7 +158,7 @@ class TerrainPreviewDialog extends StatefulWidget {
 
 class _TerrainPreviewDialogState extends State<TerrainPreviewDialog> {
   List<_Terrain> catalog = const [];
-  ({int war, int layout, Map<int, int> planets})? snapshot;
+  _Snapshot? snapshot;
   int? target;
   _Terrain? source;
   String query = '';
@@ -188,7 +201,10 @@ class _TerrainPreviewDialogState extends State<TerrainPreviewDialog> {
             absentOnly = false;
           }
           message = terrain
-              ? t('请选择完整的 8.0 地形目录。', 'Choose a complete 8.0 terrain catalog.')
+              ? t(
+                  '请选择完整的 8.0.1 地形目录。',
+                  'Choose a complete 8.0.1 terrain catalog.',
+                )
               : t('请选择有效的 WarInfo 快照。', 'Choose a valid WarInfo snapshot.');
         });
       }

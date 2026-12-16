@@ -113,12 +113,30 @@ abstract final class ExpressiveTheme {
   }
 
   static ThemeData build(Color seed, Brightness brightness, String palette) {
-    final colors = ColorScheme.fromSeed(
+    final scheme = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: brightness,
       dynamicSchemeVariant:
           palettes[palette] ?? DynamicSchemeVariant.expressive,
     );
+    final colors =
+        seed == seeds[3] &&
+            palette == 'tonalSpot' &&
+            brightness == Brightness.light
+        ? scheme.copyWith(
+            primary: const Color(0xff0964c5),
+            onPrimary: Colors.white,
+            surface: const Color(0xfff3f6fa),
+            surfaceContainerLowest: Colors.white,
+            surfaceContainerLow: const Color(0xfff2f6fc),
+            surfaceContainer: const Color(0xffe8eff8),
+            surfaceContainerHigh: const Color(0xffe0e9f4),
+            surfaceContainerHighest: const Color(0xffdae5f4),
+            onSurface: const Color(0xff172234),
+            onSurfaceVariant: const Color(0xff53687d),
+            outlineVariant: const Color(0xffcad6e3),
+          )
+        : scheme;
     final base = ThemeData(
       colorScheme: colors,
       useMaterial3: true,

@@ -38,9 +38,14 @@ Future<Map<String, dynamic>> fetchPlanetCatalog() async {
       }
       return {
         'warId': id,
+        'layoutVersion': info['layoutVersion'],
         'planets': [
           for (final row in info['planetInfos'] as List)
-            {'index': row['index'], 'nameHash': row['planetNameId32']},
+            {
+              'index': row['index'],
+              'nameHash': row['planetNameId32'],
+              'settingsHash': row['settingsHash'],
+            },
         ],
       };
     })().timeout(const Duration(seconds: 9));

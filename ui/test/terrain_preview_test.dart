@@ -38,7 +38,7 @@ void main() {
         terrain(1000 + i, 'Other $i', 'planet_other_$i', 'region_other'),
     ];
     final catalog = {
-      'build': 26926980,
+      'build': 27243501,
       'planetTableSha256':
           'aaa219597075d517bd483bbbf531f306c9539b0d010cf4dfd4b2166449164809',
       'planets': terrainRows,
@@ -63,7 +63,10 @@ void main() {
     input = {...catalog, 'build': 25480438};
     await tester.tap(find.text('Open terrain catalog'));
     await tester.pumpAndSettle();
-    expect(find.text('Choose a complete 8.0 terrain catalog.'), findsOneWidget);
+    expect(
+      find.text('Choose a complete 8.0.1 terrain catalog.'),
+      findsOneWidget,
+    );
 
     input = catalog;
     await tester.tap(find.text('Open terrain catalog'));
@@ -122,7 +125,10 @@ void main() {
     };
     await tester.tap(find.text('Replace terrain catalog'));
     await tester.pumpAndSettle();
-    expect(find.text('Choose a complete 8.0 terrain catalog.'), findsOneWidget);
+    expect(
+      find.text('Choose a complete 8.0.1 terrain catalog.'),
+      findsOneWidget,
+    );
     expect(tester.widget<FilledButton>(export).onPressed, isNull);
     expect(saved, isNull);
 
@@ -136,7 +142,10 @@ void main() {
     };
     await tester.tap(find.text('Open terrain catalog'));
     await tester.pumpAndSettle();
-    expect(find.text('Choose a complete 8.0 terrain catalog.'), findsOneWidget);
+    expect(
+      find.text('Choose a complete 8.0.1 terrain catalog.'),
+      findsOneWidget,
+    );
     expect(tester.widget<FilledButton>(export).onPressed, isNull);
     expect(saved, isNull);
 
@@ -148,7 +157,7 @@ void main() {
     await tester.tap(find.text('Export offline plan'));
     await tester.pumpAndSettle();
     expect(saved, {
-      'build': 26926980,
+      'build': 27243501,
       'warId': 801,
       'layoutVersion': 727,
       'changes': [

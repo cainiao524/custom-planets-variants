@@ -5,18 +5,30 @@
 
 A standalone planet and variant configuration tool for Helldivers 2. Search planets, combine effects, configure operations and regions, and keep reusable plans in one place.
 
-## Features
+[Download for Windows x64](https://github.com/cainiao524/custom-planets-variants/releases/latest) · [Release history](https://github.com/cainiao524/custom-planets-variants/releases)
 
-- **Planet plans:** search names or IDs, add, edit, enable, import and export plans.
-- **Offline terrain preview:** in Planet Plans → Terrain preview, import the 8.0 terrain catalog from the release and a local WarInfo JSON. Choose the entry planet and terrain source, then export an offline plan.
+## Start in Overview
+
+- **Rewards → Global** lists official trials and your own global picks. Muted rows remain visible. Restore all re-enables current trials locally. The source label distinguishes bundled sample data from the last recorded status.
+- **Rewards → Planet** shows inherited rewards and picks for one planet. Save each scope separately. Replace all replaces native effects and skips ordinary global additions while retaining eligible global rewards. Entries with the same MixID count once. If Hot Dog remains after muting #1438, check View sources for #9034.
+- **Galaxy rules** covers ordinary effects, values, events, DSS and the refresh interval. Preregistration requests 100 extra stratagems at login by default. After both catalogs load, switch registered picks between missions and wait for the next status response. Restart the game after changing preregistration, values or polling.
+- **Plan library** previews JSON imports and supports merging, replacing and exporting saved planets, galaxy settings and terrain separately. Undo import checks for later edits. Reward and rule drafts last for the current session. The planet editor can also keep drafts on disk.
+- **Connection & logs** shows local status. Saving writes a local file. Applied means the current plan was used to process a status response. Confirm actual grants in a mission.
+
+![Global rewards and sources](ui/test/previews/13-rewards-global.png)
+
+## Planets and tools
+
+- **Map & planets** supports searches by name or ID, variant groups, map filters, cities and factories, bulk edits and plan templates.
+- **Terrain** includes the build 27243501 catalog, a hidden-terrain filter, source comparisons and an offline preview. Hidden terrain and special mission combinations need in-game verification.
 - **Effect library:** bilingual search, categories, multi-selection and selected-only filtering. Drag the category strip with a mouse, use the wheel or drag its horizontal scrollbar.
 - **Add effects by ID:** enter an ID in a planet plan's Effects tab. Unlisted IDs can be saved and only apply when present in the current war catalog.
 - **Operations:** campaign type, operation count, enemy faction, missing-region initialization and defense settings. City and special-planet campaigns need enough operation slots (default 20).
-- **Temporary stratagems:** select multiple temporary stratagems per planet. The game has its own limit, and extra selections may not work in-game.
+- **Rewards** supports name, effect ID and MixID searches. New temporary grants are matched against game catalogs when possible. Unresolved entries retain their IDs. Previews use extended names. Buzzard picks do not add #155. A warning appears above six rewards because availability depends on the mission and combination.
 - **Weather presets:** documented Exostorm effects; experimental candidates are labeled in the interface.
 - **Appearance:** custom image and video backgrounds, Wallpaper Engine video selection, Chinese / English, theme presets, colors, and frosted or solid cards.
 - **Armory:** search and select primary weapons, secondary weapons and throwables, or unlock them in bulk. Saved plans write unlock rows when the game logs in again and fetches the item catalog and inventory. Missing catalog entries use a template from the same equipment category. Unnamed entries are experimental. Attachment replacements match the original attachment in existing presets. [Catalog data](https://github.com/deepseekv41flash/hd2-datamined/blob/master/docs/tables/WEAPON-CUSTOMIZATION-26251122.md) · [Unlock map](https://github.com/deepseekv41flash/hd2-network-proxy/blob/master/docs/UNLOCK-MAP-2026-11-06.md)
-- **Hidden stratagem reference:** browse the research entries for Buzzard, REARM and Shredder from the Armory.
+- **Armory & trials** saves trials separately from planet plans. Exports omit personal trials. The armory includes a hidden stratagem reference.
 - **Connection management:** local certificate generation, explicitly confirmed current-user trust, Steam launch bridge and an optional upstream HTTP proxy.
 - **Diagnostics:** check profile access, application integrity, certificate and proxy state, then export a local JSON report.
 
@@ -24,9 +36,9 @@ A standalone planet and variant configuration tool for Helldivers 2. Search plan
 
 Windows 10 / 11, 64-bit, is required.
 
-1. Run the single-file **自定义星球和变种.exe**. It verifies and extracts its runtime on first launch; Qt, Flutter and Python do not need to be installed separately.
-2. Add a planet, choose effects and operation / region settings, then save the plan.
-3. Generate a local certificate on the Connection page. After reviewing its purpose, select Trust certificate. Authorize the Windows UAC prompt to install automatically. Only the **current-user** trust store is used; the main application does not remain elevated.
+1. Run **CPV_2.2.0.exe** from Releases, or extract the entire Windows ZIP and open **自定义星球和变种.exe**. The single file verifies and extracts its own runtime.
+2. In Map & planets, add a planet and save its effects, operations and regions. You can go directly from Overview to Rewards to manage global trials.
+3. Generate a local certificate in Connection & logs. After reviewing its purpose, select Trust certificate. Authorize the Windows UAC prompt to install automatically. Only the **current-user** trust store is used; the main application does not remain elevated.
 4. Copy the generated Steam launch options into the game's Properties → General → Launch Options.
 5. Fully exit the game, enable the proxy, and launch the game from Steam.
 
@@ -43,7 +55,7 @@ Open Settings → Diagnostics & logs. Enable diagnostic mode, run the checks, an
 If the window cannot open, start it from PowerShell:
 
 ```powershell
-& '.\自定义星球和变种.exe' --diagnostic
+& '.\CPV_2.2.0.exe' --diagnostic
 ```
 
 The default profile is `%LOCALAPPDATA%/CPV/RustProfile`; logs are under `diagnostics`. If that location is not writable, the launcher tries `.CPV/Profile` next to the executable. Set `CPV_PROFILE` to choose another profile directory.
@@ -76,7 +88,7 @@ Prepare an official-mitmproxy-based Windows Python runtime containing `python.ex
 
 ```powershell
 python tools/package-rust.py --output dist/release --proxy-runtime C:/path/to/mitmproxy-runtime --solid-payload build/cpv-payload.xz --launcher-only
-.\tools\build-rust.ps1 -Payload build/cpv-payload.xz -PayloadManifest dist/release/CPV_2.1.1/manifest.json
+.\tools\build-rust.ps1 -Payload build/cpv-payload.xz -PayloadManifest dist/release/CPV_2.2.0/manifest.json
 ```
 
 The launcher is written to `backend/target/release/cpv-launcher.exe`; copy and rename it to `自定义星球和变种.exe`. Python runtimes and generated binaries are not committed. Packaging verifies runtime hashes and required icon glyphs. If it detects missing glyphs, run `flutter clean` and rebuild.
@@ -98,7 +110,8 @@ The launcher is written to `backend/target/release/cpv-launcher.exe`; copy and r
 - [hd2-datamined](https://github.com/deepseekv41flash/hd2-datamined) — game data structures and resource research.
 - [hd2-srkit](https://github.com/deepseekv41flash/hd2-srkit) — related tools and technical references.
 - [Morrow](https://github.com/StarrySky7D4/morrow) — interface design reference.
-- [SHODAN Stat Editor](https://github.com/127MU/SHODAN-Stat-Editor) — origin of the standalone tool.
+- [HD2 Strain Lab](https://github.com/BitterG/hd2-strain-lab) provided the reference labels for effects #1404 and #1405. CPV keeps #1406 separate. Labels do not imply in-game validation.
+- [SHODAN Stat Editor](https://github.com/127MU/SHODAN-Stat-Editor) is a historical source for the standalone tool. The Windows build excludes that editor, its menus and runtime components.
 - [mitmproxy](https://github.com/mitmproxy/mitmproxy), Flutter, Rust and the other open-source dependencies.
 
 ## License

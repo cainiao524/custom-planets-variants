@@ -68,7 +68,7 @@ void main() {
     expect(find.byKey(const ValueKey('appearance-reveal')), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('appearance-reveal')), findsNothing);
-    await tester.tap(find.text('软件设置').first);
+    await tester.tap(find.byKey(const ValueKey('nav-3')));
     await tester.pumpAndSettle();
     expect(find.text('颜色模式'), findsOneWidget);
     for (final label in ['紫', '绿', '棕', '蓝']) {
@@ -105,7 +105,7 @@ void main() {
     expect(
       tester
           .getCenter(
-            find.descendant(of: rail, matching: find.byIcon(Icons.tune)),
+            find.descendant(of: rail, matching: find.byIcon(Icons.settings)),
           )
           .dx,
       tester.getCenter(rail).dx,

@@ -15,7 +15,7 @@ from pathlib import Path
 
 HOST = "api.live.prod.thehelldiversgame.com"
 STATUS = re.compile(r"^/api/WarSeason/[0-9]+/Status$")
-WAR_INFO = re.compile(r"^/api/WarSeason/[0-9]+/WarInfo$")
+WAR_INFO = re.compile(r"(?:/api)?/WarSeason/([0-9]+)/warinfo/?", re.ASCII | re.IGNORECASE)
 INVENTORY = "/api/Progression/inventory"
 ITEM_CATALOG = "/api/Progression/items"
 PROGRESSION = "/api/Progression"
@@ -29,9 +29,685 @@ MAX_BODY = 8 * 1024 * 1024
 EFFECT_PAIRS = ((1202,1203),(1243,1245),(1244,1386),(1248,1249),(1303,1310),
                 (1306,1309),(1307,1308),(1360,1361),(1377,1378),(1380,1379),
                 (1401,1400),(1402,1403),(1413,1414))
+EXTENDED_EFFECT_PAIRS = EFFECT_PAIRS + ((1430,1431),(1434,1433),(1435,1436))
 # Verified native bots_cyborgs presence. Only use ORIGINAL server effects to
 # infer a liberated planet's enemy; user-added cross-faction effects don't count.
 NATIVE_ENEMY_EFFECTS = {1361: 3}
+
+
+# Verified local catalog constants. Keep in sync with assets/atlas.json.
+EXTENDED = {9001: (1595311067, 1595311067, 2),
+ 9002: (4057060964, 4057060964, 3),
+ 9003: (2428534546, 2428534546, 1),
+ 9004: (4092289539, 4092289539, 2),
+ 9005: (843717858, 843717858, 2),
+ 9006: (363224733, 363224733, 1),
+ 9007: (1790243961, 1790243961, 3),
+ 9008: (3281702796, 3281702796, 2),
+ 9009: (762584056, 3106925116, 0),
+ 9010: (3082503125, 1160644752, 0),
+ 9011: (992079466, 2138935687, 0),
+ 9012: (854563507, 2616066963, 0),
+ 9013: (3353508219, 2369837022, 0),
+ 9014: (2002187052, 2437239365, 0),
+ 9015: (512147393, 316296057, 0),
+ 9016: (2028427002, 2587822579, 0),
+ 9017: (563851843, 841332828, 3),
+ 9018: (3288352984, 4001788629, 0),
+ 9019: (3748434442, 3413503378, 0),
+ 9020: (2271469939, 2427670661, 0),
+ 9021: (3572024208, 1214427163, 0),
+ 9022: (1119259337, 1382081790, 0),
+ 9023: (272480476, 1382612374, 0),
+ 9024: (929878807, 2169155633, 3),
+ 9025: (3001049275, 2773910920, 2),
+ 9026: (1238358532, 700547364, 2),
+ 9027: (3656370131, 1220665708, 4),
+ 9028: (2808191861, 2025422424, 4),
+ 9029: (4261593827, 2961443701, 0),
+ 9030: (1813634375, 4189624954, 0),
+ 9031: (474724029, 669794144, 0),
+ 9032: (3343676429, 1159284196, 0),
+ 9033: (485866824, 3791047893, 0),
+ 9034: (1125307795, 4252990341, 0),
+ 9035: (960389145, 914471076, 0),
+ 9036: (2934950455, 4095488231, 0),
+ 9037: (3086305673, 1299305542, 3),
+ 9038: (4239785897, 1228689284, 0),
+ 9039: (3455841218, 3659583399, 0),
+ 9040: (2229216190, 894488513, 0),
+ 9041: (774795224, 4080785205, 0),
+ 9042: (1582497738, 461790327, 0),
+ 9043: (4146034362, 2938888268, 0),
+ 9044: (1063322614, 2928105092, 0),
+ 9045: (1560416221, 2831720448, 0),
+ 9046: (1695682779, 1695682779, 0),
+ 9047: (3523620028, 2391781446, 0),
+ 9048: (3796132384, 3941786368, 0),
+ 9049: (2266266587, 2266266587, 0),
+ 9050: (867876502, 548295611, 0),
+ 9051: (717707279, 3467463065, 0),
+ 9052: (1337271929, 906184838, 0),
+ 9053: (336693041, 4030799106, 0),
+ 9054: (905054095, 905054095, 1),
+ 9055: (2663642538, 2663642538, 1),
+ 9056: (3989310204, 3989310204, 0),
+ 9057: (1053576110, 1053576110, 0),
+ 9058: (3868299561, 3868299561, 1),
+ 9059: (3722314010, 3722314010, 0),
+ 9060: (599201298, 599201298, 0),
+ 9061: (4177070437, 4177070437, 1),
+ 9062: (3193487269, 3193487269, 1),
+ 9063: (1091253198, 1091253198, 1),
+ 9064: (255298804, 255298804, 1),
+ 9065: (1295431756, 1295431756, 0),
+ 9066: (2587901119, 2587901119, 1),
+ 9067: (3316399568, 3316399568, 1),
+ 9068: (3275255096, 3275255096, 1),
+ 9069: (1567517764, 1567517764, 1),
+ 9070: (3753216434, 3753216434, 2),
+ 9071: (4007058507, 4007058507, 0),
+ 9072: (2715641240, 2715641240, 0),
+ 9073: (344455342, 344455342, 0),
+ 9074: (65564476, 65564476, 0),
+ 9075: (913592461, 913592461, 0),
+ 9076: (2720892179, 2720892179, 0),
+ 9077: (1606251952, 1606251952, 0),
+ 9078: (2670122272, 2670122272, 0),
+ 9079: (681028671, 681028671, 0),
+ 9080: (716273285, 716273285, 0),
+ 9081: (716088572, 716088572, 0),
+ 9082: (115737856, 115737856, 0),
+ 9083: (2230051894, 2230051894, 0),
+ 9084: (871315230, 871315230, 0),
+ 9085: (1503060624, 1503060624, 0),
+ 9086: (509712523, 509712523, 0),
+ 9087: (705279885, 705279885, 0),
+ 9088: (685210453, 685210453, 0),
+ 9089: (863373678, 863373678, 0),
+ 9090: (1232978203, 1232978203, 0),
+ 9091: (1005987791, 1005987791, 0),
+ 9092: (2985177386, 2985177386, 0),
+ 9093: (1449420233, 1449420233, 0),
+ 9094: (650447969, 650447969, 0),
+ 9095: (1824787072, 1824787072, 0),
+ 9096: (2319566343, 2319566343, 0),
+ 9097: (3928947721, 3928947721, 0),
+ 9098: (2186648412, 2186648412, 0),
+ 9099: (1426041086, 1426041086, 0),
+ 9100: (3300666223, 3300666223, 0)}
+NUMERIC = {55: [25, 0, 100, -90, 500, 2, 76488365],
+ 87: [56, 0, 1, -5, 20, 1, 3514565128],
+ 95: [21, 1, 1, -120, 300, 1, 4067482618],
+ 113: [63, 0, 2, -4, 20, 1, 1040794349],
+ 114: [56, 0, -1, -5, 20, 1, 3861654825],
+ 1134: [25, 0, -50, -90, 500, 2, 646639239],
+ 1135: [36, 1, -90, -99, 500, 2, 4027573343],
+ 1140: [25, 0, -50, -90, 500, 2, 619186385],
+ 1144: [25, 0, 0, -90, 500, 2, 2784761516],
+ 1182: [21, 1, -90, -120, 300, 1, 23818252],
+ 1191: [72, 1, 0, -100, 5000, 2, 3512129478],
+ 1192: [72, 1, -100, -100, 5000, 2, 1831503828],
+ 1250: [23, 0, 30, -95, 300, 2, 3310029577],
+ 1251: [23, 0, -45, -120, 300, 1, 3643201624],
+ 1253: [24, 0, -90, -95, 500, 2, 295734132],
+ 1257: [56, 0, -50, -90, 500, 2, 474781084],
+ 1258: [69, 0, -1, -10, 50, 1, 1185184206],
+ 1261: [36, 1, -35, -99, 500, 2, 2050925525],
+ 1262: [36, 1, -35, -99, 500, 2, 238981512],
+ 1264: [80, 0, -1, -4, 20, 1, 1269218559],
+ 1265: [36, 1, 100, -99, 500, 2, 2802820557],
+ 1272: [69, 0, 2, -10, 50, 1, 2892067749],
+ 1273: [23, 0, 60, -120, 300, 1, 934177149],
+ 1275: [36, 1, 15, -300, 600, 1, 1885689062],
+ 1278: [25, 0, -25, -90, 500, 2, 1519985697],
+ 1283: [72, 1, 50, -100, 5000, 2, 3323678927],
+ 1285: [72, 1, 101, -100, 5000, 2, 2550506322],
+ 1288: [72, 1, 200, -100, 5000, 2, 4158923159],
+ 1289: [36, 1, -120, -300, 600, 1, 6833908],
+ 1293: [72, 1, 45, -100, 5000, 2, 700766248],
+ 1294: [72, 1, -100, -100, 5000, 2, 691339417],
+ 1296: [72, 1, 400, -100, 5000, 2, 902550128],
+ 1297: [72, 1, 125, -100, 5000, 2, 2320001104],
+ 1298: [36, 1, 100, -99, 500, 2, 2761307382],
+ 1299: [21, 1, 150, -120, 300, 1, 2763368911],
+ 1300: [25, 0, 50, -90, 500, 2, 3166913296],
+ 1305: [21, 1, 50, -120, 300, 1, 981069940],
+ 1312: [21, 1, 20, -120, 300, 1, 1362615920],
+ 1313: [21, 1, 30, -120, 300, 1, 1628213888],
+ 1314: [23, 0, 20, -95, 300, 2, 2231387466],
+ 1315: [21, 1, 40, -120, 300, 1, 3957075233],
+ 1316: [23, 0, 30, -95, 300, 2, 3981571385],
+ 1317: [56, 0, -50, -90, 500, 2, 1933406498],
+ 1318: [69, 0, -1, -10, 50, 1, 435602687],
+ 1319: [56, 0, -50, -90, 500, 2, 993532852],
+ 1320: [23, 0, 30, -95, 300, 2, 4116919288],
+ 1321: [21, 1, 20, -120, 300, 1, 525406374],
+ 1322: [21, 1, 40, -120, 300, 1, 1510456834],
+ 1323: [23, 0, 30, -95, 300, 2, 2215568379],
+ 1325: [23, 0, 15, -95, 300, 2, 1768196933],
+ 1326: [21, 1, 25, -120, 300, 1, 2642820989],
+ 1336: [56, 0, -25, -90, 500, 2, 316109761],
+ 1337: [36, 1, 30, -300, 600, 1, 932731762],
+ 1338: [36, 1, 60, -300, 600, 1, 1894035506],
+ 1339: [36, 1, 150, -300, 600, 1, 1456667677],
+ 1340: [36, 1, 150, -300, 600, 1, 2909474996],
+ 1354: [72, 1, 101, -100, 5000, 2, 3487019763],
+ 1356: [72, 1, 1000, -100, 5000, 2, 3354749077],
+ 1358: [72, 1, 1000, -100, 5000, 2, 3816067723],
+ 1363: [21, 1, 30, -120, 300, 1, 1762114919],
+ 1364: [21, 1, -30, -120, 300, 1, 23818252],
+ 1365: [36, 1, 40, -300, 600, 1, 3368107320],
+ 1366: [56, 0, 0, -90, 500, 2, 3373261145],
+ 1367: [61, 0, -1, -4, 20, 1, 2870476391],
+ 1368: [80, 0, 1, -4, 20, 1, 2355276929],
+ 1369: [61, 0, 1, -4, 20, 1, 423874996],
+ 1370: [23, 0, 15, -120, 300, 1, 2646332237],
+ 1371: [72, 1, 50, -100, 5000, 2, 2858132773],
+ 1384: [36, 1, -35, -99, 500, 2, 2556356384],
+ 1385: [36, 1, -35, -99, 500, 2, 1536839978],
+ 1394: [36, 1, -30, -300, 600, 1, 351032219],
+ 1415: [72, 1, -70, -100, 5000, 2, 3447873011],
+ 1424: [36, 1, -120, -300, 600, 1, 4067568618],
+ 1429: [72, 1, 3000, -100, 5000, 2, 1028487615]}
+REGION_HASHES = {3175334400, 3263317504, 3421372928, 2033316867, 476417027, 1676064266, 3644870667, 1881788943, 1050611219, 3034375188, 3380242454, 586167831, 3363260441, 1344426011, 167295516, 763067932, 2849889311, 1338066975, 3600431647, 1123715107, 3212629027, 2190098981, 1512842277, 1023474728, 491224618, 316170794, 3216000044, 1415969325, 3964263469, 281317935, 3106360883, 3849073717, 518148662, 1578230839, 2300130357, 1543050297, 3311068219, 3647907388, 3921926208, 1954453569, 1178227778, 2788606019, 991650372, 3896987202, 484247622, 660742724, 452138560, 2936987719, 1017291850, 741084747, 3510978126, 1273177678, 1761215575, 16522331, 2491531357, 314025568, 4087006817, 3067104866, 1599927394, 4248413283, 1762725992, 2541809256, 2895050350, 3090254958, 4127238767, 1039071856, 3320001654, 3495232119, 4028778105, 1199462527, 2541292675, 2500124294, 1161134727, 2903117961, 3634134154, 1713282699, 1201038992, 3373033616, 755864726, 1199071894, 2391484056, 1122447002, 1725242014, 1475859103, 3756959393, 3568007842, 3147829923, 2577020579, 2591044773, 4121418923, 1468847276, 1451291824, 4196558004, 3841350324, 2853318855, 3878380748, 2126832849, 3858818769, 2098963156, 4038285524, 3404329179, 1978368732, 1750980320, 4151302370, 873382628, 1230494439, 2735744233, 502504685, 550918906, 1954581243, 2507971325, 2006541056, 3900513024, 3116199682, 832046850, 3185820932, 2634960640, 3603744514, 3626214155, 1063822606, 2184145680, 1028801816, 4187567384, 483548446, 1999301409, 1329166626, 2919580452, 718092071, 1878476075, 1193052974, 687069999, 3342476592, 511490869, 2057457464, 1032709433, 649934138, 3958784315, 4221006651, 786867005, 1000010048, 770916674, 3513777986, 3006088005, 3732722501, 2519594311, 3212687176, 2024755529, 3184875338, 874781515, 1428185423, 2634421583, 438247765, 521454425, 3188612954, 539875676, 1143862620, 4162876257, 4204734822, 472831334, 2258293610, 2563609963, 1097134956, 189783404, 1235784042, 2143424881, 2472296828, 400630653, 2876102528, 2231267715, 2106184075, 2762012044, 2547946895, 4253491601, 3491570579, 559843220, 1121037205, 3540948886, 2409136536, 391918492, 3263074211, 2180989349, 2332413862, 829716394, 1061744043, 1702672301, 1365889454, 2557369266, 27836851, 3036848565, 4179557814, 4051063223, 523284406, 4264188855, 1897395642, 324613052, 2253802431, 2696938432, 3455315905, 119875523, 3385219022, 334066640, 3066706899, 2775422932, 3550784979, 3910908375, 3924472281, 2340207578, 706797536, 311758306, 974467043, 1872830438, 1239520232, 579852265, 3851016682, 3028191212, 3054618608, 855833074, 3205582835, 905823730, 1501066740, 481340922, 4275209727}
+WORLD_HASHES = {997855239, 301092871, 457459722, 3973023754, 3923589145, 1496025116, 1316898847, 4130121765, 1722929190, 3825459240, 207323189, 945664053, 696145979, 3990945853, 1531805760, 417099853, 1377257553, 982935642, 768352347, 3087050848, 3407890530, 430094434, 3709894755, 2299441253, 641745001, 3894638699, 3031668844, 1223630977, 449319042, 2956267651, 2453835909, 386932878, 4125730959, 1267519632, 438925458, 1126502547, 1597423767, 2623879324, 1321031843, 3450067110, 2442303658, 1557881004, 312754351, 2994862260, 3556243646, 3315509438, 158585041, 458291410, 2151164116, 1138804949, 3265310936, 101839064, 1046304993, 1812451556, 1108826348, 3671746797, 3795087598, 1655533806, 843081973, 2627332343, 1524642040, 1159313659, 3244992775, 2935376141, 3604506896, 925874448, 703506709, 2612672794, 3544477981, 1606226206, 1249196326, 3966660905, 939299113, 922433838, 1297056046, 1486045487, 1555026222, 1366049074, 3052439858, 1730154803, 2995599666, 2830340410, 2360232252, 3531149629, 2391509311, 3087944000, 572242261, 3538905431, 3634094425, 3756972388, 1640169839, 2112907641, 662854011, 2798506372, 293058952, 252504470, 897386910, 3074955678, 3533355425, 412801448, 3992185257, 1657395632, 3118907831, 205330875, 10324412, 1383762373, 4148701638, 635122119, 356540875, 2695815635, 3638342106, 1581052380, 1937725917, 3512826333, 2282459618, 3461540330, 910588397, 4135188973, 2071495162, 3717376507, 572365311, 429955586, 2165203458, 3404343820, 4234355218, 3575106066, 2564387350, 2306843160, 638110234, 2127508003, 2174423588, 688773671, 1018677806, 248400433, 2344219187, 3650236983, 3602852408, 3265059383, 910436923, 1109752394, 975759959, 4206815834, 600607323, 1526977116, 3465898597, 1756822119, 3115954791, 3213455987, 3674393208, 2100206204, 2136773246, 1406573183, 2243203717, 3856827013, 1143730827, 2654907023, 1156965013, 3550298780, 2831860380, 2845725342, 2729833133, 3480296110, 264536752, 2595930801, 4171074231, 792705719, 215016124, 36651719, 3266374354, 1556929234, 101741274, 3084757731, 1043181, 1367796466, 1923795699, 1270268663, 3517952761, 701410047, 3290149632, 2539875090, 3659340575, 457558822, 1588671273, 2872263469, 4182360890, 352961341, 3339959103, 4225545023, 1272337220, 1076755284, 902359892, 1653510998, 4283005796, 1750606702, 2525961073, 694418289, 357264243, 3921453955, 752016260, 17046409, 1616302990, 612402065, 3472221087, 2543303604, 3548580792, 2767954873, 3621417917, 2078192573, 721718208, 964201429, 2003553249, 1231236069, 4020204519, 1678797801, 3215655918, 1586523119, 3766232050, 2706883571, 2875368439, 3685868535, 2007360508, 3407029244, 1886266372, 1125831687, 1730968584, 4053031948, 229350423, 1299274778, 539364379, 1371866141, 3781016616, 2146401321, 499915819, 1826401325, 1805868079, 584272944, 280001593, 4039961663, 996779072, 3692735566, 36406352, 3822560341, 760056919, 1344035939, 279293045, 529527934, 1391690878, 2013504640, 2807946366, 4060269695, 1008084099, 3060137094, 2768073863, 997215371, 435094671, 563995798, 4172053662, 2157554849, 4169407650, 2414771368, 3715077297, 1529228469, 160818366, 984145086, 2174989502, 1017957570, 3757403334, 2115544264, 1538639048, 3487417548, 3117259984, 3791008976, 4254371037, 1554138344, 1413440747, 1969390828, 4231826668, 1029706994, 2378790132, 2198453495, 2426410233, 3789806846, 770159872, 4017257734, 1669152006, 1986037000, 2633633039, 1569522965, 943068451, 4068066596, 2659689769, 2871915822, 2437002548, 1550292276, 4190033207, 957113655, 232742202, 4238148929, 670993741, 726381918, 40826223, 4046521716, 2580049274, 745407869, 1387273604, 46552461, 3172148623, 2131959183, 2442155408, 1797727633, 1838271887, 1003822495, 912379297, 1423930789, 3837447591, 728004013, 642854317, 298165685, 2655630774, 1831450049, 2969736642, 1398996417, 3764590020, 3478070727, 260933067, 4097379787, 714233297, 3482441182, 1534729714, 2877873656, 2658926073, 319528443, 1096398337, 575825411, 1922612740, 3897302531, 2517847560, 1389686288, 2281137684, 3809134104, 2542431771, 23809574, 3515684391, 839493170, 1231076923, 1257502272, 2371182145, 2792842826, 912524883, 3625072224, 2748759648, 2097290850, 1050117740, 167872110, 3064614513, 4009717368, 1260646010, 1341206145, 3860924039, 3900315277, 2273175182, 3749877391, 2036924050, 230950549, 2862366365, 1049999007, 2822176416, 2974582451, 1192040123, 3228999359, 3508924100, 90283719, 2459737800, 104621771, 3088889549, 2598991571, 2529588949, 224163544, 160106209, 1317273314, 433678065, 559027961, 3844933373, 3659425534, 1344759552, 3508592390, 3161413384, 255676170, 3238002446, 4056948497, 1644011282, 1019569949, 2563880739, 3882819373, 666353454, 3951456049, 2740025151, 3843221315, 137703244, 2076606288, 2435651414, 3515299681, 635797345, 440274794, 4065501043, 1039531899, 410562438, 2658611086, 2621050767, 2585302931, 2473967507, 2254239637, 49391513, 1697634205, 1025193891, 835280806, 31903659, 3945891756, 1438199726, 2640422831, 1982461871, 2216912817, 3293929397, 1806559160, 3148797885, 784275392, 4011448258, 2695598028, 3828432844, 487135181, 3822147543, 1640052698, 1893896155, 3551496165, 2898292715, 33972203, 2016899055, 1776828403}
+
+
+# Type -> (item ID, catalog mix ID, initial uses, native extra stratagem type).
+# Generated from assets/stratagem_trials.json, checked by the offline suite.
+TRIAL_TABLE = {
+    1: (2002187052, 2437239365, 0, 0),
+    2: (1692135420, 2686392625, 0, 0),
+    3: (4119049995, 1982351727, 1, 54),
+    4: (2084654169, 1078307866, 0, 0),
+    5: (1695682779, 1695682779, 0, 0),
+    6: (2232989803, 3212037062, 0, 0),
+    7: (871315230, 871315230, 0, 0),
+    8: (474724029, 669794144, 0, 0),
+    9: (762584056, 3106925116, 0, 0),
+    10: (1290499887, 754365924, 3, 0),
+    11: (3722314010, 3722314010, 0, 0),
+    12: (2239174926, 783152568, 0, 0),
+    13: (14345846, 1978117092, 0, 0),
+    14: (3748434442, 3413503378, 0, 0),
+    15: (4007058507, 4007058507, 0, 0),
+    16: (3753216434, 3753216434, 2, 0),
+    17: (2934950455, 4095488231, 0, 0),
+    18: (2720892179, 2720892179, 0, 0),
+    19: (1238358532, 700547364, 2, 54),
+    20: (3281702796, 3281702796, 2, 155),
+    21: (650447969, 650447969, 0, 0),
+    22: (1091253198, 1091253198, 1, 0),
+    23: (3279813377, 808823003, 0, 0),
+    24: (2281932031, 70017975, 0, 0),
+    25: (960389145, 914471076, 0, 0),
+    26: (2185045091, 3123380863, 0, 0),
+    27: (875551083, 841182351, 0, 0),
+    28: (2636699686, 2996892424, 0, 0),
+    29: (295629711, 3857719901, 3, 0),
+    30: (3082503125, 1160644752, 0, 0),
+    31: (2985177386, 2985177386, 0, 0),
+    32: (1042447730, 1788177336, 0, 0),
+    33: (2808191861, 2025422424, 4, 54),
+    34: (1053576110, 1053576110, 0, 0),
+    35: (533318241, 4038802832, 0, 0),
+    36: (867876502, 548295611, 0, 0),
+    37: (1280711447, 3551336597, 0, 0),
+    38: (929878807, 2169155633, 3, 54),
+    39: (65564476, 65564476, 0, 0),
+    40: (2587901119, 2587901119, 1, 0),
+    41: (1685231450, 1062482104, 2, 54),
+    42: (1813634375, 4189624954, 0, 0),
+    43: (2230051894, 2230051894, 0, 0),
+    44: (3193297673, 1134323464, 0, 0),
+    45: (3989310204, 3989310204, 0, 0),
+    46: (843717858, 843717858, 2, 155),
+    47: (3843705076, 485637029, 0, 0),
+    48: (3085503322, 3157053145, 0, 0),
+    49: (4261593827, 2961443701, 0, 0),
+    50: (644090457, 1326547218, 0, 0),
+    51: (101457192, 101457192, 0, 0),
+    52: (681028671, 681028671, 0, 0),
+    53: (71548051, 2381989410, 5, 54),
+    54: (3837064536, 3064457538, 0, 0),
+    55: (460870572, 2237630340, 0, 0),
+    56: (3572024208, 1214427163, 0, 0),
+    57: (3183339606, 3428286935, 0, 0),
+    58: (717707279, 3467463065, 0, 0),
+    59: (2007887745, 3201417018, 0, 0),
+    60: (73468749, 230501979, 0, 0),
+    61: (3078242205, 295440526, 0, 0),
+    62: (1125307795, 4252990341, 0, 0),
+    63: (2744472229, 2197477188, 0, 0),
+    64: (2028427002, 2587822579, 0, 0),
+    65: (2480128092, 1736727415, 0, 0),
+    66: (4264661046, 4264661046, 0, 0),
+    67: (4152191751, 1725541340, 0, 0),
+    68: (3796132384, 3941786368, 0, 0),
+    69: (2822568285, 961518079, 0, 0),
+    70: (4146034362, 2938888268, 0, 0),
+    71: (1426041086, 1426041086, 0, 0),
+    72: (3656370131, 1220665708, 4, 54),
+    73: (623391597, 2446402932, 0, 0),
+    74: (272480476, 1382612374, 0, 0),
+    75: (992079466, 2138935687, 0, 0),
+    76: (3275255096, 3275255096, 1, 0),
+    77: (344455342, 344455342, 0, 0),
+    78: (685210453, 685210453, 0, 0),
+    79: (4092289539, 4092289539, 2, 155),
+    80: (1606251952, 1606251952, 0, 0),
+    81: (1503060624, 1503060624, 0, 0),
+    82: (485866824, 3791047893, 0, 0),
+    83: (3713568312, 1363304012, 0, 0),
+    84: (3923676543, 202236804, 0, 0),
+    85: (3928947721, 3928947721, 0, 0),
+    86: (2229216190, 894488513, 0, 0),
+    87: (2186648412, 2186648412, 0, 0),
+    88: (2319566343, 2319566343, 0, 0),
+    89: (3343676429, 1159284196, 0, 0),
+    90: (774795224, 4080785205, 0, 0),
+    91: (1567517764, 1567517764, 1, 0),
+    92: (1560416221, 2831720448, 0, 0),
+    93: (3868299561, 3868299561, 1, 0),
+    94: (599201298, 599201298, 0, 0),
+    95: (1232978203, 1232978203, 0, 0),
+    96: (2271469939, 2427670661, 0, 0),
+    97: (563851843, 841332828, 3, 0),
+    98: (1337271929, 906184838, 0, 0),
+    99: (255298804, 255298804, 1, 0),
+    100: (3086305673, 1299305542, 3, 0),
+    101: (458198946, 934703916, 0, 0),
+    102: (863373678, 863373678, 0, 0),
+    103: (913592461, 913592461, 0, 0),
+    104: (3702563421, 3702563421, 0, 0),
+    105: (3353508219, 2369837022, 0, 0),
+    106: (890972990, 3564779466, 0, 0),
+    107: (716088572, 716088572, 0, 0),
+    108: (3288352984, 4001788629, 0, 0),
+    109: (4057060964, 4057060964, 3, 155),
+    110: (3330450692, 2771075958, 0, 0),
+    111: (1907808218, 336620886, 0, 0),
+    112: (705279885, 705279885, 0, 0),
+    113: (905054095, 905054095, 1, 0),
+    114: (2402590523, 1671728820, 0, 0),
+    115: (363224733, 363224733, 1, 155),
+    116: (3935317067, 2074801524, 0, 0),
+    117: (2902516083, 691091357, 0, 0),
+    118: (970450596, 1520012896, 3, 0),
+    119: (1005987791, 1005987791, 0, 0),
+    120: (1295431756, 1295431756, 0, 0),
+    121: (3455841218, 3659583399, 0, 0),
+    122: (509712523, 509712523, 0, 0),
+    123: (1432571981, 1944161163, 0, 0),
+    124: (336693041, 4030799106, 0, 0),
+    125: (1595311067, 1595311067, 2, 155),
+    126: (2265180087, 1247082912, 0, 0),
+    127: (951988742, 4277455125, 0, 0),
+    128: (1449420233, 1449420233, 0, 0),
+    129: (1582497738, 461790327, 0, 0),
+    130: (3523620028, 2391781446, 0, 0),
+    131: (12688472, 3039399791, 0, 0),
+    132: (45875024, 66059712, 0, 0),
+    133: (4239785897, 1228689284, 0, 0),
+    134: (1824787072, 1824787072, 0, 0),
+    135: (4177070437, 4177070437, 1, 0),
+    136: (2266266587, 2266266587, 0, 0),
+    137: (3108516875, 4158531749, 0, 0),
+    138: (2715641240, 2715641240, 0, 0),
+    139: (4196275240, 2961949068, 2, 54),
+    140: (1790243961, 1790243961, 3, 155),
+    141: (512147393, 316296057, 0, 0),
+    142: (3300666223, 3300666223, 0, 0),
+    143: (716273285, 716273285, 0, 0),
+    144: (1119259337, 1382081790, 0, 0),
+    145: (1298599997, 1594211884, 0, 0),
+    146: (153819019, 3560739565, 0, 0),
+    147: (2663642538, 2663642538, 1, 0),
+    148: (2040137691, 1427614189, 2, 54),
+    149: (1753436707, 3863540692, 0, 0),
+    150: (2846457047, 3657826519, 0, 0),
+    151: (1063322614, 2928105092, 0, 0),
+    152: (854563507, 2616066963, 0, 0),
+    153: (2670122272, 2670122272, 0, 0),
+    154: (2742141597, 3111134131, 0, 0),
+    155: (2218957487, 2218957487, 0, 0),
+    156: (2428534546, 2428534546, 1, 155),
+    157: (1979913877, 3723465233, 3, 54),
+    158: (2207713849, 376960160, 0, 0),
+    159: (4267557474, 376245393, 0, 0),
+    160: (5185868, 3484474549, 0, 0),
+    161: (3316399568, 3316399568, 1, 0),
+    162: (2919842659, 3827587060, 0, 0),
+    163: (3193487269, 3193487269, 1, 0),
+    164: (3001049275, 2773910920, 2, 54),
+    165: (3413606544, 1207425221, 0, 0),
+    166: (115737856, 115737856, 0, 0),
+    167: (2625074523, 1597673685, 0, 0),
+}
+TRIAL_BASE = 0x43500000
+MANUAL_BASE = 0x43600000
+BUZZARD_REARM = 155
+EXTENSION_FOR_TYPE = {t:e for e,grant in EXTENDED.items() for t,row in TRIAL_TABLE.items()
+                      if row[:3]==grant}
+
+
+def trial_items(rows):
+    return sorted({(r['itemId'], r['mixId']) for r in rows if
+        isinstance(r,dict) and r.get('progressionCategory')==10 and
+        all(type(r.get(k)) is int and 0<r[k]<=0xffffffff for k in ('itemId','mixId'))})
+
+
+def companion_types(types):
+    # The game provides Buzzard Rearm. Only grant #155 when explicitly selected.
+    return sorted({TRIAL_TABLE[t][3] for t in types} - {0, BUZZARD_REARM})
+
+
+class BuzzardTrial:
+    """Local response overlay, separate from inventory and normal effect IDs."""
+
+    def __init__(self):
+        self.ready=set()
+        self.extensions=set()
+        self.pre_register=False
+        self.registered={'items':set(), 'effects':set()}
+        self.collisions={'items':set(), 'effects':set()}
+        self.observed={}
+        self.official={}
+        self.reset()
+
+    def reset(self, status="off"):
+        if getattr(self,'types',()) or getattr(self,'manual',{}):
+            self.ready.clear()
+        self.selections = {}
+        self.manual = {}
+        self.manual_ids = {}
+        self.bindings = {}
+        self.types = ()
+        self.report = {"status": status}
+
+    def refresh(self, plan_path):
+        try:
+            if not plan_path:
+                self.reset()
+                return
+            with plan_path.with_name("buzzard-trial.json").open("rb") as file:
+                raw = file.read(2097153)
+            if len(raw) > 2097152:
+                raise ValueError()
+            plan = json.loads(raw)
+            if not isinstance(plan, dict) or not isinstance(plan.get("others", []), list):
+                raise ValueError()
+            selections, manual = {}, {}
+            for row in [plan, *plan.get("others", [])]:
+                if not isinstance(row, dict) or type(row.get("enabled")) is not bool:
+                    raise ValueError()
+                if not row["enabled"]:
+                    continue
+                planet, selected = row["planet"], row["types"]
+                custom = row.get("itemIds", [])
+                if (type(planet) is not int or not 0<=planet<=10000 or planet in selections or
+                        not isinstance(selected,list) or not isinstance(custom,list) or
+                        any(type(t) is not int or t not in TRIAL_TABLE for t in selected) or
+                        any(type(n) is not int or not 0<n<=0xffffffff for n in custom)):
+                    raise ValueError()
+                slots = len(set(selected).union(companion_types(selected))) + len(set(custom))
+                if not 1<=slots<=32:
+                    raise ValueError()
+                selections[planet] = tuple(sorted(set(selected)))
+                if custom:
+                    manual[planet] = tuple(sorted(set(custom)))
+            if not selections:
+                self.reset()
+                return
+            types = tuple(sorted({t for group in selections.values() for t in group}))
+        except FileNotFoundError:
+            self.reset()
+            return
+        except (KeyError, ValueError, OSError, RecursionError):
+            self.reset("invalid")
+            return
+        if not set(types).issubset(self.types):
+            self.ready.clear()
+            self.report = {"items":"waiting","effects":"waiting"}
+            self.bindings={}
+        if self.selections!=selections or self.manual!=manual:
+            self.selections, self.types, self.manual = selections, types, manual
+            all_manual=sorted({n for ids in manual.values() for n in ids})
+            # Keep each live-only ID stable across edits. Dropping one planet
+            # must not invalidate grants already in use by a different planet.
+            for n in all_manual:
+                if n not in self.manual_ids:
+                    self.manual_ids[n]=MANUAL_BASE+len(self.manual_ids)
+            first=next(iter(selections))
+            self.report.update(planet=first,types=list(selections[first]),status="waiting",
+                planets={p:{"types":list(ids),"itemIds":list(manual.get(p,())),
+                            "companions":companion_types(ids),"status":"waiting"} for p,ids in selections.items()})
+            if all_manual and not self.observed:
+                try:
+                    prior=json.loads(plan_path.with_name("item-catalog.json").read_bytes())
+                    self.observed={x:y for x,y in prior.get("trialItems",[]) if type(x) is int and type(y) is int}
+                except (OSError,ValueError,TypeError,AttributeError):
+                    self.observed={}
+
+    def sync_extended(self, plan):
+        ids = {i for row in plan.get('targets',[]) if row.get('enabled',True)
+               for i in row.get('effects',[]) if i in EXTENDED}
+        ids.update(set(plan.get('galaxy',{}).get('effects',[])) & EXTENDED.keys())
+        self.pre_register=plan.get('preRegister',plan.get('galaxy',{}).get('preRegister',plan.get('schema')==2)) is True
+        self.extensions=set(EXTENDED) if self.pre_register else ids
+
+    def invalidate(self,key):
+        self.ready.discard(key)
+        self.registered[key].clear()
+        self.collisions[key].clear()
+
+    def registrations(self):
+        regs={TRIAL_BASE+t:TRIAL_TABLE[t][:3] for t in self.types
+              if not (self.pre_register and t in EXTENSION_FOR_TYPE)}
+        regs.update({k:EXTENDED[k] for k in sorted(self.extensions)})
+        for t in companion_types(self.types):
+            regs[TRIAL_BASE+t]=TRIAL_TABLE[t][:3]
+        # Unknown item IDs can be saved in advance. Never invent catalog items for them.
+        requested={i for ids in self.manual.values() for i in ids}
+        for item,eid in self.manual_ids.items():
+            if item in requested and item in self.observed:
+                regs[eid]=(item,self.observed[item],0)
+        return regs
+
+    def catalog(self, response, key):
+        self.invalidate(key)
+        regs=self.registrations()
+        if not regs and not self.manual:
+            return
+        if self.selections:
+            self.report.update(status="waiting")
+            self.report[key]="incompatible"
+        if response.status_code!=200 or not response.content or len(response.content)>MAX_BODY:
+            return
+        try:
+            doc=json.loads(response.content)
+            field='items' if key=='items' else 'galacticEffects'
+            rows=doc.get(field) if isinstance(doc,dict) else doc
+            if not isinstance(rows,list) or not all(isinstance(r,dict) for r in rows):
+                return
+            additions=[]
+            conflicts=self.collisions[key]
+            trial_collision=False
+            if key=='items':
+                if not any(r.get('progressionCategory')==10 for r in rows):
+                    return
+                self.observed=dict(trial_items(rows))
+                regs=self.registrations()
+                live={}
+                occupied={}
+                for row in rows:
+                    if type(row.get('mixId')) is int and type(row.get('itemId')) is int:
+                        live.setdefault(row['mixId'],set()).add((row['itemId'],row.get('progressionCategory')))
+                        occupied.setdefault(row['itemId'],set()).add(row['mixId'])
+                for eid,(stable,mix,_) in regs.items():
+                    # Dark Fluid Vessel is a mission item. The original #1389
+                    # grant points to its category-0 mix, never add a second row.
+                    category=0 if (stable,mix)==TRIAL_TABLE[32][:2] else 10
+                    if live.get(mix)=={(stable,category)} and occupied.get(stable)=={mix}:
+                        continue
+                    if mix in live or stable in occupied or category==0:
+                        if eid in EXTENDED:
+                            conflicts.add(eid)
+                        else:
+                            trial_collision=True
+                        continue
+                    # Independent temporary item, never a permit or a module upgrade.
+                    additions.append(dict(itemId=stable,mixId=mix,isConsumable=False,
+                        progressionCategory=10,requiredLevel=0,tags=[],requiredItems=[],buyPrice=[],sellPrice=[]))
+                    live[mix]={(stable,category)}
+                    occupied[stable]={mix}
+            else:
+                candidates=[r for r in rows if r.get('effectType')==32 and r.get('valueTypes')==[4,1]
+                            and isinstance(r.get('values'),list) and len(r['values'])==2]
+                if not candidates:
+                    return
+                template=next((r for r in candidates if r.get('id')==1279),candidates[0])
+                self.official={r['id']:r['values'][0] for r in candidates if type(r.get('id')) is int
+                               and type(r['values'][0]) is int and 0<r['values'][0]<=0xffffffff}
+                self.bindings={item:self.observed[item] for item,eid in self.manual_ids.items() if eid in regs}
+                occupied={r.get('id') for r in rows}
+                for eid,(_,mix,uses) in regs.items():
+                    if eid in occupied:
+                        if eid in EXTENDED:
+                            conflicts.add(eid)
+                        else:
+                            trial_collision=True
+                        continue
+                    additions.append({**template,'id':eid,'values':[mix,uses]})
+            if trial_collision and not self.extensions:
+                self.report[key]='collision'
+                return
+            if additions:
+                result=rows+additions
+                local_body(response,{**doc,field:result} if isinstance(doc,dict) else result)
+            self.registered[key]=self.extensions-conflicts
+            if self.selections:
+                self.report[key]='collision' if trial_collision else 'ready'
+            if not trial_collision:
+                self.ready.add(key)
+        except (ValueError,KeyError,TypeError,RecursionError):
+            return
+
+    def available(self):
+        return self.registered['items'] & self.registered['effects']
+
+    def overlay(self, document):
+        if not self.selections:
+            return document,0
+        available=self.available()
+        trial_ready=self.ready=={'items','effects'}
+        if not trial_ready and not (available and self.pre_register):
+            return document,0
+        rows=document['planetActiveEffects']
+        current={p['index']:set() for p in document['planetStatus']}
+        for row in rows:
+            if row['index'] in current:
+                current[row['index']].add(row['galacticEffectId'])
+        added=[]
+        for planet,types in self.selections.items():
+            if planet not in current:
+                self.report['planets'][planet]['status']='missing_planet'
+        event_mix=event_rewards(document,current,self.official)
+        for planet,active in current.items():
+            types=self.selections.get(planet,())
+            manual=self.manual.get(planet,())
+            if not types and not manual:
+                continue
+            state=self.report.get('planets',{}).get(planet)
+            companions=companion_types(types)
+            present={self.official[e] for e in active if e in self.official} | event_mix.get(planet,set())
+            present.update(EXTENDED[e][1] for e in active if e in EXTENDED)
+            missing=[]
+            local=[]
+            for t in dict.fromkeys((*types,*companions)):
+                item,mix=TRIAL_TABLE[t][:2]
+                if mix not in present:
+                    ext_id=EXTENSION_FOR_TYPE.get(t) if self.pre_register else None
+                    if (ext_id is not None and ext_id not in available) or (ext_id is None and not trial_ready):
+                        missing.append(t)
+                        continue
+                    local.append(ext_id or TRIAL_BASE+t)
+                    present.add(mix)
+            pending=[]
+            for item in manual:
+                if not trial_ready or item not in self.observed or self.bindings.get(item)!=self.observed[item]:
+                    pending.append(item)
+                elif self.observed[item] not in present:
+                    local.append(self.manual_ids[item])
+                    present.add(self.observed[item])
+            if state is not None:
+                state['pendingItems']=pending
+                state['pendingTypes']=missing
+            extra=[e for e in local if e not in active]
+            if len(active)+len(extra)>32:
+                if state is not None:
+                    state['status']='full'
+                continue
+            added.extend({'index':planet,'galacticEffectId':eid} for eid in extra)
+            if state is not None:
+                state['status']='pending_items' if pending or missing else 'local_response'
+        if self.selections:
+            self.report['status']=self.report['planets'][self.report['planet']]['status']
+        return {**document,'planetActiveEffects':rows+added},len(added)
+
+
+def terrain_reference(document, war_id):
+    """Only persist the native entry IDs/hashes needed to validate a later edit."""
+    layout = document.get("layoutVersion")
+    rows = document.get("planetInfos")
+    if (type(document.get("warId")) is not int or document["warId"] != war_id or
+            type(layout) is not int or not 0 <= layout <= 0xffffffff or
+            not isinstance(rows, list) or not 1 <= len(rows) <= 10001):
+        return None
+    entries = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            return None
+        index, value = row.get("index"), row.get("settingsHash")
+        if (type(index) is not int or not 0 <= index <= 10000 or index in entries or
+                type(value) is not int or not 0 < value <= 0xffffffff):
+            return None
+        entries[index] = value
+    return {"warId": war_id, "layoutVersion": layout, "planetInfos": [
+        {"index": index, "settingsHash": value} for index, value in entries.items()]}
+
+
+def apply_terrain(document, reference, plan, allowed):
+    """WarServer override semantics. Validate the entire set before copying any row."""
+    if plan is None:
+        return document, {"status": "off"}
+    if reference is None:
+        return document, {"status": "incompatible"}
+    if (not isinstance(plan, dict) or type(plan.get("build")) is not int or
+            plan["build"] not in (27243501, 26926980) or not isinstance(plan.get("changes"), list) or
+            not 1 <= len(plan["changes"]) <= 64):
+        return document, {"status": "invalid"}
+    if any(type(plan.get(k)) is not int or plan[k] != reference[k] for k in ("warId", "layoutVersion")):
+        return document, {"status": "stale"}
+    native = {r["index"]: r["settingsHash"] for r in reference["planetInfos"]}
+    changes = {}
+    for row in plan["changes"]:
+        if not isinstance(row, dict):
+            return document, {"status": "invalid"}
+        index, expected, source = (row.get(k) for k in
+                                   ("targetIndex", "expectedSettingsHash", "sourceSettingsHash"))
+        if (any(type(n) is not int for n in (index, expected, source)) or index in changes
+                or source == expected or source not in allowed):
+            return document, {"status": "invalid"}
+        if native.get(index) != expected:
+            return document, {"status": "stale"}
+        changes[index] = source
+    rows = [{**row, "settingsHash": changes[row["index"]]} if row["index"] in changes else row
+            for row in document["planetInfos"]]
+    return {**document, "planetInfos": rows}, {
+        "status": "local_response", "warId": reference["warId"],
+        "layoutVersion": reference["layoutVersion"], "applied": changes}
 
 
 class InventorySchemaError(ValueError):
@@ -240,7 +916,9 @@ def rewrite_inventory(document, plan, weapon_ids=(), item_ids=None, attachment_i
         if not isinstance(row, dict) or not all(uint(row.get(key)) and row[key]
                 for key in ("weapon", "from", "to")) or row["from"] == row["to"]:
             return document
-        swaps.setdefault(row["weapon"], {})[row["from"]] = row["to"]
+        # Saved preview files can be used before first opening the armory editor.
+        alias = {1531812051: 3001259111}
+        swaps.setdefault(row["weapon"], {})[alias.get(row["from"], row["from"])] = alias.get(row["to"], row["to"])
     result_items = list(items)
     owned = {row["mixId"] for row in result_items}
 
@@ -290,6 +968,8 @@ def rewrite_inventory(document, plan, weapon_ids=(), item_ids=None, attachment_i
         raise InventorySchemaError()
     replacements = {(row["mixId32"], row["index"]): {key: row[key] for key in fields}
                     for row in overrides}
+    for entry in replacements.values():
+        entry["slots"] = [3001259111 if v == 1531812051 else v for v in entry["slots"]]
     result_customized = []
     for row in customized:
         replacement = replacements.pop((row["mixId32"], row["index"]), None)
@@ -460,9 +1140,25 @@ def request_signed(token, path, body=None, method="POST", timeout=20):
 class ApiOnlyRouter:
     """Loopback CONNECT dispatcher. Only the exact game API enters mitmproxy.
 
-    All other TLS connections retain end-to-end encryption and connect directly;
-    their headers, bodies and destination names are never persisted.
+    PlayFab can use a local upstream CONNECT tunnel without TLS inspection.
+    All other TLS connections remain direct. No destination data is persisted.
     """
+    @staticmethod
+    def login_route(value, api_port, router_port):
+        if not value:
+            return None
+        from ipaddress import ip_address
+        host, _, port = value.rpartition(":")
+        addr = ip_address(host.removeprefix("[").removesuffix("]"))
+        if not addr.is_loopback or not 0 < int(port) <= 65535 or int(port) in (api_port, router_port):
+            raise ValueError("Invalid login route")
+        return (str(addr), int(port))
+
+    @staticmethod
+    def login_host(host, port):
+        return port == 443 and len(host) <= 253 and re.fullmatch(
+            r"(?:[a-z0-9-]{1,63}\.)*playfab(?:api)?\.com", host.lower()) is not None
+
     def __init__(self, api_port):
         import socket
         import socketserver
@@ -497,14 +1193,19 @@ class ApiOnlyRouter:
                     if not host or not 1 <= port <= 65535:
                         return
                     is_api = method == "CONNECT" and host.lower() == HOST and port == 443
-                    upstream = socket.create_connection(("127.0.0.1", api_port) if is_api else (host, port), timeout=10)
-                    if is_api:
+                    relay = login_route and method == "CONNECT" and ApiOnlyRouter.login_host(host, port)
+                    if is_api or relay:
+                        endpoint = ("127.0.0.1", api_port) if is_api else login_route
+                        upstream = socket.create_connection(endpoint, timeout=10)
+                        name = HOST if is_api else host.lower()
                         # Rebuild the public CONNECT line only; don't forward
                         # Proxy-Authorization or unrelated client headers.
-                        upstream.sendall(("CONNECT " + HOST + ":443 HTTP/1.1\r\nHost: " + HOST + ":443\r\n\r\n").encode("ascii"))
+                        upstream.sendall(("CONNECT " + name + ":443 HTTP/1.1\r\nHost: " + name + ":443\r\n\r\n").encode("ascii"))
                     elif method == "CONNECT":
+                        upstream = socket.create_connection((host, port), timeout=10)
                         self.request.sendall(b"HTTP/1.1 200 Connection established\r\n\r\n")
                     else:
+                        upstream = socket.create_connection((host, port), timeout=10)
                         # Anti-cheat/update clients may use plain HTTP. Send
                         # origin-form requests directly, not through mitmproxy.
                         path = (url.path or "/") + ("?" + url.query if url.query else "")
@@ -537,6 +1238,11 @@ class ApiOnlyRouter:
             allow_reuse_address = False
         self.server = Server(("127.0.0.1", 0), Handler)
         self.port = self.server.server_address[1]
+        try:
+            login_route = self.login_route(os.environ.get("CPV_PLAYFAB_UPSTREAM"), api_port, self.port)
+        except ValueError:
+            self.server.server_close()
+            raise
         self.thread = Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
 
@@ -585,11 +1291,11 @@ class LocalRevocationService:
         self.thread.join(timeout=2)
 
 
-def normalize_targets(plan):
+def normalize_targets(plan,generated=0):
     if plan.get("schema", 2) != 2:
         raise ValueError("不支持的方案版本")
     targets = plan.get("targets")
-    if not isinstance(targets, list) or len(targets) > 64:
+    if not isinstance(targets, list) or len(targets) > 64+generated:
         raise ValueError("方案最多包含 64 颗星球")
     result, seen = [], set()
     for raw in targets:
@@ -606,8 +1312,40 @@ def normalize_targets(plan):
         effects = raw.get("effects")
         if effects is None:
             effects = plan.get("variants", {}).get(raw.get("variant"), [])
-        if not isinstance(effects, list) or len(effects) > 32 or any(type(e) is not int or e <= 0 for e in effects):
+        if not isinstance(effects, list) or any(type(e) is not int or not 1 <= e <= 0x7fffffff for e in effects):
             raise ValueError("效果配置无效")
+        effects = list(dict.fromkeys(effects))
+        mode = raw.get("effect_mode", "append")
+        if mode not in ("append", "replace"):
+            raise ValueError("词条保存方式无效")
+        excluded = raw.get("exclude_effects", [])
+        if not isinstance(excluded, list) or any(type(e) is not int or not 1 <= e <= 0x7fffffff for e in excluded):
+            raise ValueError("原生词条排除列表无效")
+        excluded = sorted(set(excluded))
+        if excluded and "effect_mode" in raw:
+            raise ValueError("不能混用旧版排除列表和词条保存方式")
+        if set(effects).intersection(excluded):
+            raise ValueError("同一词条不能同时添加和排除")
+        if len(effects) > 32:
+            raise ValueError("每颗星球最多 32 个效果")
+        explicit_effects = raw.get("explicit_effects", False)
+        if type(explicit_effects) is not bool:
+            raise ValueError("词条选择模式必须是布尔值")
+        keys = raw.get('variant_groups', [])
+        definitions = plan.get('variant_definitions', {})
+        if not isinstance(keys, list) or len(keys) > 32 or not isinstance(definitions, dict):
+            raise ValueError("变种组合无效")
+        groups = {}
+        for key in keys:
+            members = definitions.get(key) if isinstance(key, str) else None
+            if not isinstance(members, list) or not members or len(members) > 32:
+                raise ValueError("变种组合未定义")
+            for member in members:
+                if (not isinstance(member, dict) or
+                        any(type(member.get(k)) is not int for k in ('id', 'effectType', 'nameHash')) or
+                        member['id'] not in effects or member['id'] in groups):
+                    raise ValueError("变种组合成员无效或重复")
+                groups[member['id']] = members
         owner, campaign_type = raw.get("owner", 0), raw.get("campaign_type", 0)
         campaign_race = raw.get("campaign_race", 0)
         if type(campaign_race) is not int or campaign_race not in (0, 1, 2, 3, 4):
@@ -656,7 +1394,13 @@ def normalize_targets(plan):
                 if type(value) not in (int, float) or not -2 <= value <= 2:
                     raise ValueError('休眠星坐标无效')
                 position[axis] = float(value)
-        result.append(dict(planet=planet, effects=list(dict.fromkeys(effects)), owner=owner, campaign=campaign, force_open=force_open, campaign_type=campaign_type, campaign_race=campaign_race,open_regions=open_regions,initialize_regions=initialize_regions,campaign_count=campaign_count, dormant=dormant, position=position, **defense))
+        result.append(dict(planet=planet, effects=effects, variant_members=groups,
+                           effect_mode=mode, exclude_effects=excluded,
+                           explicit_effects=explicit_effects or bool(groups) or "effect_mode" in raw,
+                           owner=owner, campaign=campaign, force_open=force_open,
+                           campaign_type=campaign_type, campaign_race=campaign_race,
+                           open_regions=open_regions, initialize_regions=initialize_regions,
+                           campaign_count=campaign_count, dormant=dormant, position=position, **defense))
     return result
 
 
@@ -802,9 +1546,366 @@ def enemy_for_plan(target, planet, campaigns, entries):
     return next(iter(effects)) if len(effects) == 1 else None
 
 
+FRACTURED_EFFECTS = {1241: (71, 260372133), 1252: (71, 1664620687)}
+
+
+def exclude_native_effects(target, pairs, allowed, effect_types, effect_hashes, recovery):
+    """Compatibility for saved exclusion lists predating the mode selector."""
+    planet = target['planet']
+    removed = set()
+    for eid in target['exclude_effects']:
+        identity = ((effect_types or {}).get(eid), (effect_hashes or {}).get(eid))
+        if (planet, eid) not in pairs:
+            reason = 'absent_exclusions'
+        elif (allowed is None or eid not in allowed or
+              (eid in FRACTURED_EFFECTS and identity != FRACTURED_EFFECTS[eid])):
+            reason = 'skipped_exclusions'
+        else:
+            removed.add((planet, eid))
+            reason = 'excluded_effects'
+        if recovery is not None:
+            recovery.setdefault(reason, {}).setdefault(planet, []).append(eid)
+    return removed
+
+
+def resolve_effects(target, original, allowed, effect_types, effect_hashes, recovery):
+    """Admit a selected group as a unit, counting retained native IDs first."""
+    planet = target['planet']
+    working = set(original)
+    visited = set()
+    accepted = set()
+    for eid in target['effects']:
+        if eid in visited:
+            continue
+        members = target['variant_members'].get(eid, [])
+        ids = [row['id'] for row in members] or [eid]
+        visited.update(ids)
+        missing = [i for i in ids if allowed is None or i not in allowed]
+        changed = [row['id'] for row in members if target['explicit_effects'] and row['id'] not in missing and
+                   ((effect_types or {}).get(row['id']) != row['effectType'] or
+                    (effect_hashes or {}).get(row['id']) != row['nameHash'])]
+        if missing or changed:
+            if recovery is None:
+                raise ValueError("效果 #" + str((missing or changed)[0]) + " 不在本次战争目录中或定义不匹配，已保持原样")
+            if missing:
+                recovery.setdefault('unavailable_effects', {}).setdefault(planet, []).extend(missing)
+            if changed:
+                recovery.setdefault('changed_effects', {}).setdefault(planet, []).extend(changed)
+            if members:
+                recovery.setdefault('skipped_groups', {}).setdefault(planet, []).append(ids)
+            continue
+        if len(working.union(ids)) > 32 and not working.issuperset(ids):
+            if recovery is None:
+                raise ValueError("与原生词条合并后超过 32 个效果")
+            recovery.setdefault('effect_overflow', {}).setdefault(planet, []).extend(ids)
+            if members:
+                recovery.setdefault('skipped_groups', {}).setdefault(planet, []).append(ids)
+            continue
+        working.update(ids)
+        accepted.update(ids)
+    return [eid for eid in target['effects'] if eid in accepted]
+
+
+def active_maps(plan):
+    return {t['planet']: t['atlas'] for t in plan.get('targets', [])
+            if t.get('enabled', True) and t.get('atlas')}
+
+
+def map_definitions(info, plan, terrain_ids=()):
+    """Apply local definition overrides to an isolated copy of a WarInfo."""
+    edits = active_maps(plan)
+    if not edits or not isinstance(info, dict) or not isinstance(info.get('planetInfos'), list):
+        return info
+    out = copy.deepcopy(info)
+    planets = {p['index']: p for p in out['planetInfos']}
+    regions = out.setdefault('planetRegions', [])
+    for pid, edit in edits.items():
+        if edit.get('new'):
+            if pid in planets or edit.get('terrain') not in WORLD_HASHES:
+                continue
+            source = next((p for p in planets.values() if p.get('settingsHash') == edit['terrain']), {})
+            row = {k:source.get(k,0) for k in ('planetNameId32','planetBiomeId32','sector')}
+            row.update(index=pid, initialOwner=1, maxHealth=1000000, disabled=False, waypoints=[])
+            out['planetInfos'].append(row)
+            planets[pid] = row
+        if pid not in planets:
+            continue
+        p = planets[pid]
+        if 'x' in edit:
+            p['position'] = {'x': edit['x'], 'y': edit['y']}
+        if (edit.get('new') or pid not in terrain_ids) and edit.get('terrain') in WORLD_HASHES:
+            p['settingsHash'] = edit['terrain']
+        for key in ('maxHealth', 'sector', 'waypoints'):
+            if key in edit:
+                p[key] = edit[key]
+        if 'regions' in edit:
+            if not all(r['settingsHash'] in REGION_HASHES for r in edit['regions']):
+                raise ValueError('未知的城市或工厂模板')
+            regions[:] = [r for r in regions if r['planetIndex'] != pid]
+            for index, region in enumerate(edit['regions']):
+                entry = {k: region[k] for k in ('settingsHash','maxHealth','flags','regionSize','damageMultiplier')}
+                regions.append(dict(entry, planetIndex=pid, regionIndex=index))
+    return out
+
+
+def compact_worlds(info):
+    result = {}
+    for p in info.get('planetInfos', []):
+        if isinstance(p,dict) and type(p.get('index')) is int:
+            result[str(p['index'])] = {k:p[k] for k in ('position','maxHealth','waypoints','sector','settingsHash') if k in p}
+            result[str(p['index'])]['regions'] = []
+    for r in sorted(info.get('planetRegions',[]),key=lambda r:r.get('regionIndex',0)):
+        if str(r['planetIndex']) in result:
+            result[str(r['planetIndex'])]['regions'].append({k:r[k] for k in ('settingsHash','maxHealth','flags','regionSize','damageMultiplier') if k in r})
+    return {'worlds':result}
+
+
+def filter_events(doc, planets, blocked, options):
+    # Split events by recipient sets. An empty index list means galaxy-wide,
+    # so never turn a fully cancelled local event into an empty recipient list.
+    all_blocked = set(options.get('blocked', []))
+    moved = {}
+    if 'globalEvents' in doc and isinstance(doc['globalEvents'],list):
+        for event in doc['globalEvents']:
+            indices = event.get('planetIndices') or sorted(planets)
+            if not isinstance(event.get('effectIds'),list):
+                continue
+            keep = []
+            for eid in event['effectIds']:
+                if eid in all_blocked:
+                    continue
+                enabled = [pid for pid in indices if eid not in blocked.get(pid, ())]
+                if len(enabled) == len(indices):
+                    keep.append(eid)
+                else:
+                    existing = {(e['index'],e['galacticEffectId']) for e in doc['planetActiveEffects']}
+                    for pid in enabled:
+                        if pid not in planets:
+                            continue
+                        moved.setdefault(pid, {})[eid] = None
+                        if (pid,eid) not in existing:
+                            doc['planetActiveEffects'].append(dict(index=pid, galacticEffectId=eid))
+                            existing.add((pid,eid))
+            event['effectIds'] = keep
+    if isinstance(doc.get('spaceStations'),list):
+        stations = []
+        for station in doc['spaceStations']:
+            dis = blocked.get(station.get('planetIndex'),set()) | all_blocked
+            if options.get('stationOff') or 1217 in dis:
+                continue
+            if isinstance(station.get('activeEffectIds'),list):
+                station['activeEffectIds'] = [x for x in station['activeEffectIds'] if x not in dis]
+            stations.append(station)
+        doc['spaceStations'] = stations
+    return moved
+
+
+def event_rewards(doc, planets, mixes):
+    """Reserve event and station grants without altering native event records."""
+    rewards={}
+    for key,field in (('globalEvents','effectIds'),('spaceStations','activeEffectIds')):
+        for row in doc.get(key) or []:
+            if not isinstance(row,dict) or not isinstance(row.get(field),list):
+                continue
+            values={mixes[e] for e in row[field] if type(e) is int and e in mixes}
+            if not values:
+                continue
+            recipients=(row.get('planetIndices') or planets) if key=='globalEvents' else [row.get('planetIndex')]
+            for pid in recipients:
+                if type(pid) is int:
+                    rewards.setdefault(pid,set()).update(values)
+    return rewards
+
+
+def distinct_rewards(ids, mixes, seen, pid, recovery):
+    keep=[]
+    for eid in ids:
+        mix=mixes.get(eid)
+        if mix and mix in seen:
+            if recovery is not None:
+                recovery.setdefault('duplicate_rewards',{}).setdefault(pid,[]).append(eid)
+            continue
+        if mix:
+            seen.add(mix)
+        keep.append(eid)
+    return keep
+
+
+def manual_effect(eid, options):
+    # The opt-in covers ordinary IDs only. Never bypass registration or group checks.
+    return (options.get('allowUnlisted') is True and type(eid) is int and
+            0 < eid < TRIAL_BASE and eid not in EXTENDED)
+
+
 def rewrite_status(document, plan, allowed, campaign_ids=None, effect_types=None,
+                   region_reference=None, defense_states=None, region_skips=None,
+                   recovery=None, effect_hashes=None, reward_mix=None, planet_ids=()):
+    options = plan.get('galaxy') or {}
+    mixes={eid:spec[1] for eid,spec in EXTENDED.items()}
+    mixes.update(reward_mix or {})
+    edits = active_maps(plan)
+    if not options and not edits:
+        return base_rewrite_status(document,plan,allowed,campaign_ids,effect_types,
+                                     region_reference,defense_states,region_skips,recovery,effect_hashes,
+                                     reward_mix=mixes, planet_ids=planet_ids)
+    if not isinstance(document,dict) or not isinstance(document.get('planetStatus'),list) or not isinstance(document.get('planetActiveEffects'),list):
+        raise ValueError('星图数据格式不兼容')
+    doc = copy.deepcopy(document)
+    working = copy.deepcopy(plan)
+    info = region_reference or {}
+    if not (info.get('warId') == doc.get('warId') and info.get('layoutVersion') == doc.get('layoutVersion')):
+        info = {}
+    worlds = {p['index']:p for p in info.get('planetInfos',[])}
+    planets = {p['index']:p for p in doc['planetStatus']}
+    targets = {r['planet']:r for r in working['targets'] if r.get('enabled', True)}
+    auto_open = options.get('dormant',False)
+    for pid, p in worlds.items():
+        edit = edits.get(pid,{})
+        if pid in planets or not (auto_open or edit.get('new') or edit.get('dormant')):
+            continue
+        if pid not in targets and any(t['planet']==pid for t in working['targets']):
+            continue
+        race = options.get('race',3)
+        pos = p.get('position') or {'x':0,'y':0}
+        if not any(pos.values()) and pid != 0 and 'x' not in edit:
+            pos = dict(x=round(math.cos(pid*2.4)*.72,5),y=round(math.sin(pid*2.4)*.72,5))
+        planet = dict(index=pid,position=pos,health=p.get('maxHealth',1000000),regenPerSecond=0,players=0,owner=race)
+        doc['planetStatus'].append(planet)
+        planets[pid] = planet
+        if pid not in targets:
+            targets[pid]=dict(planet=pid,effects=[],force_open=True,campaign_race=race)
+            working['targets'].append(targets[pid])
+    blocked={pid:set(e.get('blocked',[])) for pid,e in edits.items()}
+    global_block=set(options.get('blocked',[]))
+    if options.get('stationOff'):
+        global_block.add(1217)
+    ready_regions=set()
+    for pid,edit in edits.items():
+        if pid not in planets:
+            continue
+        row = planets[pid]
+        if 'x' in edit:
+            row['position'] = {'x':edit['x'],'y':edit['y']}
+        if 'health' in edit or 'maxHealth' in edit:
+            row['health']=min(edit.get('health',row.get('health',1)),worlds.get(pid,{}).get('maxHealth',2147483647))
+        if 'regen' in edit:
+            row['regenPerSecond']=edit['regen']
+        if 'regions' in edit:
+            definitions=sorted([r for r in info.get('planetRegions',[]) if r.get('planetIndex')==pid],
+                               key=lambda r:r.get('regionIndex',0))
+            if pid not in worlds or [r['settingsHash'] for r in definitions]!=[r['settingsHash'] for r in edit['regions']]:
+                if recovery is not None:
+                    recovery.setdefault('pending_regions',[]).append(pid)
+                continue
+            ready_regions.add(pid)
+            doc['planetRegions']=[r for r in doc.get('planetRegions',[]) if r['planetIndex']!=pid]
+            for i,reg in enumerate(edit['regions']):
+                race=reg.get('owner') or targets[pid].get('campaign_race') or row.get('owner') or 1
+                doc['planetRegions'].append(dict(planetIndex=pid,regionIndex=i,owner=race,
+                    health=reg.get('health',reg['maxHealth']),regerPerSecond=reg.get('regen',0),
+                    isAvailable=reg.get('isAvailable',True),availabilityFactor=reg.get('availabilityFactor',1),players=0))
+    moved = {}
+    if global_block or any(blocked.values()):
+        moved = filter_events(doc, planets,blocked,options)
+        doc['planetActiveEffects']=[r for r in doc['planetActiveEffects'] if
+            r['galacticEffectId'] not in global_block and r['galacticEffectId'] not in blocked.get(r['index'],())]
+    # Auto-open can exceed the stored 64-planet limit. Only the local generated
+    # list is allowed to expand beyond it, never an imported target list.
+    extra=len(working['targets'])-len(plan['targets'])
+    out,changes=base_rewrite_status(doc,working,allowed,campaign_ids,effect_types,
+                                    info or None,defense_states,region_skips,recovery,effect_hashes,
+                                    generated=extra,reward_mix=mixes, planet_ids=planet_ids)
+    for r in out.get('planetRegions',[]):
+        if r['planetIndex'] not in ready_regions:
+            continue
+        regions=edits[r['planetIndex']]['regions']
+        if 0<=r['regionIndex']<len(regions):
+            spec=regions[r['regionIndex']]
+            for key in ('owner','health','availabilityFactor','isAvailable'):
+                if key in spec and not (key=='owner' and spec[key]==0):
+                    r[key]=spec[key]
+    current={pid:set() for pid in planets}
+    for r in out['planetActiveEffects']:
+        current.setdefault(r['index'],set()).add(r['galacticEffectId'])
+    event_mix=event_rewards(out,planets,mixes)
+    for pid in planets:
+        replace = targets.get(pid,{}).get('effect_mode')=='replace'
+        granted=event_mix.get(pid,set()) | {mixes[e] for e in current[pid] if e in mixes}
+        # A local opt-out splits the event into planet rows. Replacement may
+        # remove those rows, but its other recipients still inherit the trial.
+        inherited = list(moved.get(pid, ())) if replace else []
+        inherited.extend(options.get('effects', []))
+        for eid in inherited:
+            if replace and eid not in mixes and (effect_types or {}).get(eid)!=32:
+                continue
+            if eid in blocked.get(pid,()) or eid in global_block or eid in current[pid]:
+                continue
+            mix=mixes.get(eid)
+            if mix and mix in granted:
+                if recovery is not None:
+                    recovery.setdefault('duplicate_rewards',{}).setdefault(pid,[]).append(eid)
+                continue
+            if (eid not in (allowed or ()) and not manual_effect(eid,options)) or len(current[pid])>=32:
+                if recovery is not None:
+                    recovery.setdefault('global_skipped',{}).setdefault(pid,[]).append(eid)
+                continue
+            current[pid].add(eid)
+            if mix:
+                granted.add(mix)
+            out['planetActiveEffects'].append(dict(index=pid,galacticEffectId=eid))
+    return out, max(changes,int(out!=document))
+
+
+def public_effect(row):
+    info = {k: row[k] for k in ("id", "effectType", "nameHash", "descriptionGamePlayShortHash")
+            if type(row.get(k)) is int}
+    # Weapon experimentation shares a title hash across different stratagems.
+    # Keep only the public item reference needed for the catalog label.
+    values = row.get("values")
+    types = row.get("valueTypes")
+    # Reviewed effect titles identify specific subjects and sometimes quantities.
+    # Keep only these two public numeric fields to detect a reused definition.
+    if (info.get("effectType") in (50, 56, 70, 71, 72, 80, 96, 97)
+            and isinstance(values, list) and len(values) == 2
+            and all(type(v) in (int, float) and -0x80000000 <= v <= 0xffffffff
+                    and int(v) == v for v in values)):
+        info["identityValues"] = [int(v) for v in values]
+    # Only the first slot identifies the item. Extra grant parameters can vary.
+    if (info.get("effectType") == 32 and isinstance(values, list) and values
+            and (types is None or (isinstance(types, list) and types
+                 and type(types[0]) is int and types[0] == 4))):
+        mix = values[0]
+        if type(mix) in (int, float) and 0 < mix <= 0xffffffff and int(mix) == mix:
+            info["stratagemMixId"] = int(mix)
+    return info
+
+
+def numeric_effects(rows, bindings):
+    changed=0
+    for row in rows:
+        eid=row['id']
+        if str(eid) not in bindings or eid not in NUMERIC:
+            continue
+        kind,slot,_,lo,hi,vt,name=NUMERIC[eid]
+        value=bindings[str(eid)]
+        if (row.get('effectType')==kind and row.get('nameHash')==name and type(value) is int and lo<=value<=hi
+                and len(row.get('values',[]))>slot and len(row.get('valueTypes',[]))>slot
+                and row['valueTypes'][slot]==vt):
+            row['values'][slot]=value
+            changed+=1
+    return changed
+
+
+def local_body(response,obj):
+    response.content=json.dumps(obj,ensure_ascii=False,separators=(',',':')).encode()
+    for h in ('etag','content-md5','last-modified','digest'):
+        response.headers.pop(h,None)
+    response.headers['cache-control']='no-store'
+
+
+def base_rewrite_status(document, plan, allowed, campaign_ids=None, effect_types=None,
                    region_reference=None, defense_states=None,
-                   region_skips=None, recovery=None, planet_ids=()):
+                   region_skips=None, recovery=None, effect_hashes=None, generated=0,reward_mix=None, planet_ids=()):
     """Pure transformation; malformed/unknown schema must fail before mutation."""
     if not isinstance(document, dict):
         raise ValueError("战况响应不是对象，已保持原样")
@@ -821,7 +1922,7 @@ def rewrite_status(document, plan, allowed, campaign_ids=None, effect_types=None
         pairs.add((entry["index"], entry["galacticEffectId"]))
     known_planets = {p["index"] for p in planets if isinstance(p, dict) and type(p.get("index")) is int}
     additions = []
-    targets = normalize_targets(plan)
+    targets = normalize_targets(plan,generated)
     # Dormant planets: everything the war definition knows but this status does
     # not list has no star-map node and can never be entered. The plan can ask
     # for all of them to be opened at once (positions are derived from the id).
@@ -919,7 +2020,8 @@ def rewrite_status(document, plan, allowed, campaign_ids=None, effect_types=None
                 "campaign_count": 20, "defense_source": defense_source,
                 "defense_level": 20,
                 "defense_hours": 48, "defense_count": 38,
-                "dormant": index not in listed,
+                "dormant": index not in listed, "effect_mode": "append",
+                "exclude_effects": set(), "explicit_effects": False, "variant_members": {},
                 "position": {"x": round(radius * __import__("math").cos(angle), 4),
                              "y": round(radius * __import__("math").sin(angle), 4)},
             })
@@ -941,41 +2043,85 @@ def rewrite_status(document, plan, allowed, campaign_ids=None, effect_types=None
         known_planets.add(target["planet"])
     if dormant_nodes:
         planets = planets + dormant_nodes
-        document["planetStatus"] = planets
+        document = {**document, "planetStatus": planets}
     if recovery is not None:
         missing = [t['planet'] for t in targets if t['planet'] not in known_planets]
         if missing:
             recovery['missing_planets'] = missing
         targets = [t for t in targets if t['planet'] in known_planets]
-        for target in targets:
-            unsupported = [eid for eid in target['effects'] if allowed is None or eid not in allowed]
-            if unsupported:
-                recovery.setdefault('unavailable_effects', {})[target['planet']] = unsupported
-                target['effects'] = [eid for eid in target['effects'] if eid not in unsupported]
     if recovery is None:
         target_owners = {t['planet']:t['owner'] for t in targets if t['owner']}
         for target in targets:
             if target['campaign_type'] == 4 and target['defense_source'] in target_owners and target_owners[target['defense_source']] != target['campaign_race']:
                 raise ValueError('进攻来源的另一份方案会改变其阵营，请先解决冲突')
-    # Both members must be present in this session's authoritative catalog and
-    # retain their verified types. Cached display data never grants permission.
+    # Old plans inferred partners from single IDs. Explicit plans already store
+    # the IDs the user selected, and must not silently pick additional effects.
     if effect_types and allowed is not None:
+        opts = plan.get('galaxy',{})
+        edits = active_maps(plan)
         for target in targets:
-            for tag, presence in EFFECT_PAIRS:
+            opt_in = opts.get('autoPairs') and target['effect_mode']=='append'
+            if target['explicit_effects'] and not opt_in:
+                continue
+            table = EXTENDED_EFFECT_PAIRS if opt_in else EFFECT_PAIRS
+            for tag, presence in table:
+                if opt_in:
+                    blocked=set(opts.get('blocked',[]))|set(edits.get(target['planet'],{}).get('blocked',[]))
+                    if blocked.intersection((tag,presence)) or any(k in target['variant_members'] for k in (tag,presence)):
+                        continue
+                if tag in target['exclude_effects'] or presence in target['exclude_effects']:
+                    continue
                 if (tag in target['effects'] or presence in target['effects']) and effect_types.get(tag)==40 and effect_types.get(presence)==71 and tag in allowed and presence in allowed:
+                    # Keep a legacy inferred pair together if native IDs leave
+                    # space for only one more effect. No new hash requirement.
+                    members = [{'id': tag}, {'id': presence}]
+                    if opt_in:
+                        members=[dict(id=k,effectType=effect_types[k],nameHash=(effect_hashes or {}).get(k)) for k in (tag,presence)]
                     for eid in (tag, presence):
+                        target['variant_members'][eid] = members
                         if eid not in target['effects']:
                             target['effects'].append(eid)
     campaigns = document.get("campaigns", [])
     if any(t["campaign"] or t["owner"] or t["campaign_race"] for t in targets) and (not isinstance(campaigns, list) or any(not isinstance(c, dict) or type(c.get("id")) is not int or type(c.get("planetIndex")) is not int for c in campaigns)):
         raise ValueError("战役结构不兼容，已保持原样")
+    mixes=reward_mix or {}
+    event_mix=event_rewards(document,known_planets,mixes)
+    options=plan.get('galaxy') or {}
+    removed = set()
     for target in targets:
         planet = target["planet"]
         if planet not in known_planets:
             raise ValueError("星球 #"+str(planet)+" 不在本次战况中，已保持原样")
-        for effect in target["effects"]:
-            if allowed is None or effect not in allowed:
-                raise ValueError("效果 #"+str(effect)+" 不在本次战争目录中，已保持原样")
+        granted=event_mix.get(planet,set()).copy()
+        permitted=allowed
+        if options.get('allowUnlisted') is True:
+            permitted=set(allowed or ()) | {i for i in target['effects'] if
+                manual_effect(i,options) and i not in target['variant_members']}
+        if target['effect_mode'] == 'replace':
+            # Resolve against an empty list before touching any original rows.
+            # Never turn a pending catalog or a broken group into an accidental clear.
+            selected = target['effects'] = distinct_rewards(target['effects'],mixes,granted,planet,recovery)
+            resolved = resolve_effects(target, set(), permitted, effect_types, effect_hashes, recovery)
+            if resolved != selected:
+                if recovery is not None:
+                    recovery.setdefault('deferred_replacements', {})[planet] = [
+                        eid for eid in selected if eid not in resolved]
+                continue
+            if recovery is not None:
+                recovery.setdefault('replaced_effects', {})[planet] = resolved
+            replacement = [{"index": planet, "galacticEffectId": eid} for eid in resolved]
+            current = [entry for entry in entries if entry['index'] == planet]
+            if current != replacement:
+                removed.update((planet, entry['galacticEffectId']) for entry in current)
+                additions.extend(replacement)
+            continue
+        matches = exclude_native_effects(target, pairs, allowed, effect_types, effect_hashes, recovery)
+        removed.update(matches)
+        pairs.difference_update(matches)
+        original = {eid for pid, eid in pairs if pid == planet}
+        granted.update(mixes[e] for e in original if e in mixes)
+        target['effects']=distinct_rewards(target['effects'],mixes,granted,planet,recovery)
+        target['effects'] = resolve_effects(target, original, permitted, effect_types, effect_hashes, recovery)
         for effect in target["effects"]:
             if (planet, effect) not in pairs:
                 additions.append({"index": planet, "galacticEffectId": effect})
@@ -983,8 +2129,10 @@ def rewrite_status(document, plan, allowed, campaign_ids=None, effect_types=None
     # Work on copies only: one bad target must never leave a partially changed body.
     result = copy.deepcopy(document)
     next_defense_states = copy.deepcopy(defense_states) if defense_states is not None else {}
-    result["planetActiveEffects"] = entries + additions
-    changes = len(additions)
+    retained = [row for row in result["planetActiveEffects"]
+                if (row["index"], row["galacticEffectId"]) not in removed]
+    result["planetActiveEffects"] = retained + additions
+    changes = len(entries) - len(retained) + len(additions)
     definitions = None
     if (isinstance(region_reference, dict)
             and region_reference.get('warId') == document.get('warId')
@@ -1168,8 +2316,15 @@ class WarStatusAddon:
         self.special_digest = None
         self.special_log = []
         self.special = {"token": False, "runs": 0, "action": "", "ok": False, "message": "尚未使用"}
+        self.buzzard = BuzzardTrial()
+        self.status_cache = None
+        self.cache_hits=0
+        self.terrain_hashes = frozenset(json.loads(os.environ.get("CPV_TERRAIN_HASHES", "[]")))
+        self.terrain_report = {"status": "waiting"}
         self.allowed = None
         self.effect_types = {}
+        self.effect_hashes = {}
+        self.effect_report = {}
         self.rewrites = 0
         self.dormant = 0
         self.planets_opened = 0
@@ -1178,6 +2333,8 @@ class WarStatusAddon:
         self.plan_stamp = None
         self.plan_digest = None
         self.applied_plan_digest = None
+        self.last_status_at = None
+        self.poll_seconds = 300
         self.campaign_ids = {}
         self.defense_states = {}
         self.statuses = 0
@@ -1202,7 +2359,24 @@ class WarStatusAddon:
         try:
             target = Path(self.health_path)
             temporary = target.with_suffix(".tmp")
-            temporary.write_text(json.dumps({"message": message, "ready": self.ready, "router_port": self.api_router.port if self.api_router else 0, "failures": self.failures, "connection": self.connection, "inventory": self.inventory, "item_catalog": self.item_catalog, "progression": self.progression, "planets": len(self.planet_ids), "dormant": self.dormant, "opened": self.planets_opened, "special": self.special, "rewrites": self.rewrites, "statuses": self.statuses, "catalog_count": self.catalog_count, "war_id": self.war_id, "applied_plan_digest": self.applied_plan_digest, "updated": time.time()}, ensure_ascii=False), encoding="utf-8")
+            temporary.write_text(json.dumps({
+                "message": message, "ready": self.ready,
+                "router_port": self.api_router.port if self.api_router else 0,
+                "failures": self.failures, "connection": self.connection, "inventory": self.inventory,
+                "progression": self.progression, "planets": len(self.planet_ids),
+                "dormant": self.dormant, "opened": self.planets_opened, "special": self.special,
+                "item_catalog": self.item_catalog, "rewrites": self.rewrites, "statuses": self.statuses,
+                "catalog_count": self.catalog_count, "war_id": self.war_id,
+                "applied_plan_digest": self.applied_plan_digest, "effect_report": self.effect_report,
+                "atlas_cache_hits": self.cache_hits,
+                "last_status_at":self.last_status_at, "status_poll_seconds":self.poll_seconds,
+                "extended_total":len(EXTENDED),
+                "extended_pending":sorted(self.buzzard.extensions-self.buzzard.available()
+                                          -set.union(*self.buzzard.collisions.values())),
+                "extended_collisions":sorted(set.union(*self.buzzard.collisions.values())),
+                "extended_ready":len(self.buzzard.available()),
+                "buzzard_trial": self.buzzard.report, "terrain": self.terrain_report, "updated": time.time(),
+            }, ensure_ascii=False), encoding="utf-8")
             os.replace(temporary, target)
         except OSError:
             pass  # Diagnostics must not break forwarding.
@@ -1242,6 +2416,9 @@ class WarStatusAddon:
             candidate = json.loads(raw)
             normalize_targets(candidate)
             self.plan = candidate
+            self.effect_report = {}
+            if self.plan.get('galaxy',{}).get('poll',300)==300:
+                self.status_cache=None
             self.plan_stamp = self.plan_path.stat().st_mtime_ns
             self.plan_digest = digest
             self.health("方案已更新，等待下一次游戏战况刷新；当前地图和已生成作战可能仍使用缓存")
@@ -1455,12 +2632,21 @@ class WarStatusAddon:
                 pass  # Capture must never break forwarding.
         path = request.path.split('?', 1)[0]
         if request.method == 'GET' and request.pretty_host.lower() == HOST and (
-                STATUS.fullmatch(path) or path == "/api/WarSeason/GalacticWarEffects"
+                STATUS.fullmatch(path) or WAR_INFO.fullmatch(path) or path == "/api/WarSeason/GalacticWarEffects"
                 or path.lower().removesuffix('/') in ARMORY_ENDPOINTS
                 or path.lower().startswith(SEASON_PASS.lower()) or path.removesuffix('/') == PROGRESSION):
+            if STATUS.fullmatch(path) and (self.plan or {}).get('galaxy',{}).get('poll',300)<300 and self.status_cache:
+                key,stamp,raw=self.status_cache
+                if request.path==key and time.monotonic()-stamp<300:
+                    from mitmproxy import http
+                    flow.response=http.Response.make(200,raw,{'content-type':'application/json','cache-control':'no-store'})
+                    flow.metadata['cpv_cached']=True
+                    self.cache_hits+=1
+                    return
             # Request a full response for the public catalogs and locally previewed inventory.
-            for name in ('if-none-match', 'if-modified-since'):
-                request.headers.pop(name, None)
+            for name in list(request.headers):
+                if name.lower() in ('if-none-match', 'if-modified-since'):
+                    request.headers.pop(name, None)
             request.headers['cache-control']='no-cache'
 
     def running(self):
@@ -1614,6 +2800,58 @@ class WarStatusAddon:
                 self.region_reference_error=type(error).__name__
         self.process_response(flow)
 
+    def terrain(self, response, document, war_id):
+        reference = terrain_reference(document, war_id)
+        if reference:
+            self.snapshot("terrain-reference.json", reference)
+        plan = None
+        if self.plan_path:
+            try:
+                with self.plan_path.with_name("terrain-plan.json").open("rb") as f:
+                    raw = f.read(32769)
+                plan = json.loads(raw) if len(raw) <= 32768 else False
+            except FileNotFoundError:
+                pass
+            except (OSError, ValueError, RecursionError):
+                plan = False
+        changed, report = apply_terrain(document, reference, plan, self.terrain_hashes)
+        if not reference:
+            self.terrain_report = {"status": "incompatible", "http": 200}
+            self.health("WarInfo 星球定义不兼容，保留原响应")
+            return
+        # Reserve dedicated targets even when stale: never silently fall back
+        # to a different legacy map template after a layout change.
+        reserved = set()
+        if isinstance(plan, dict) and isinstance(plan.get("changes"), list):
+            reserved = {r["targetIndex"] for r in plan["changes"]
+                        if isinstance(r, dict) and type(r.get("targetIndex")) is int}
+        edits = active_maps(self.plan or {})
+        legacy = {i: e["terrain"] for i, e in edits.items() if "terrain" in e}
+        if edits:
+            changed = map_definitions(changed, self.plan, reserved)
+        native = {row["index"]: row["settingsHash"] for row in reference["planetInfos"]}
+        tracked = reserved.union(legacy)
+        returned = {r["index"]: r["settingsHash"] for r in changed["planetInfos"]
+                    if r["index"] in tracked}
+        applied = {i: h for i, h in returned.items() if h != native.get(i)}
+        if changed != document:
+            local_body(response, changed)
+            if edits:
+                self.region_reference = changed
+        report.update(http=200, warId=war_id, layoutVersion=reference["layoutVersion"],
+                      original={i: native[i] for i in returned if i in native},
+                      returned=returned, applied=applied,
+                      ignoredAtlas={i: legacy[i] for i in reserved.intersection(legacy)})
+        if report["status"] == "off" and applied:
+            report["status"] = "local_response"
+        self.terrain_report = report
+        if report["status"] in ("invalid", "incompatible", "stale"):
+            self.health("地形方案校验失败，已跳过地形切换。请刷新并核对战局和原地形")
+        elif applied:
+            self.health("已替换本机 WarInfo 地形哈希，请在新行动中确认地貌")
+        else:
+            self.health("已收到 WarInfo，未替换地形")
+
     def read_preview_plan(self):
         """Read the inventory plan; a missing file simply means no plan is stored."""
         if not self.plan_path:
@@ -1716,6 +2954,11 @@ class WarStatusAddon:
                 return "unsupported_response"
             original = json.loads(raw)
             if endpoint == "item_catalog":
+                # Personal preview needs the item definition even in selected-only mode.
+                # It never adds a planet effect or changes the user's saved rewards.
+                if isinstance(plan.get('items'),list):
+                    chosen={r['mixId'] for r in plan['items'] if isinstance(r,dict) and type(r.get('mixId')) is int}
+                    self.buzzard.extensions.update(i for i in range(9001,9006) if EXTENDED[i][1] in chosen)
                 rows = original.get("items") if isinstance(original, dict) else original
                 items, attachments = progression_ids(rows)
                 if items or attachments:
@@ -1759,6 +3002,16 @@ class WarStatusAddon:
 
     def process_response(self, flow):
         request, response = flow.request, flow.response
+        path = request.path.split("?", 1)[0]
+        war_info = WAR_INFO.fullmatch(path)
+        if war_info and request.method == "GET" and request.pretty_host.lower() == HOST:
+            # Reset before parsing so a failed refresh cannot report a previous success.
+            self.terrain_report = {
+                "status": {200: "incompatible", 304: "not_modified"}.get(response.status_code, "http_error"),
+                "http": response.status_code,
+            }
+            if response.status_code == 304:
+                self.health("WarInfo 返回 304，没有收到可替换的星球定义")
         if request.pretty_host.lower() == HOST:
             self.connection["responses"] += 1
             self.connection["last_status"] = int(response.status_code)
@@ -1766,7 +3019,20 @@ class WarStatusAddon:
                 self.health("游戏 API 返回 HTTP " + str(int(response.status_code)) + "；未修改此响应")
         if request.method != "GET" or request.pretty_host.lower() != HOST:
             return
-        path = request.path.split("?", 1)[0]
+        if path.rstrip('/')=='/api/Configuration/GameClient' and response.status_code==200:
+            interval=(self.plan or {}).get('galaxy',{}).get('poll',300)
+            self.poll_seconds=300
+            if interval in (15,30,60):
+                try:
+                    client=json.loads(response.content)
+                    for entry in client.get('pollingConfiguration',[]):
+                        if entry.get('id32')==1370749971 and type(entry.get('interval')) is int:
+                            entry['interval']=interval
+                            local_body(response,client)
+                            self.poll_seconds=interval
+                except (TypeError,AttributeError,ValueError):
+                    pass
+            return
         endpoint = ARMORY_ENDPOINTS.get(path.lower().removesuffix('/'))
         if path.lower().startswith(SEASON_PASS.lower()) and response.status_code == 200:
             # /api/SeasonPass and its per-warbond detail both publish item ids.
@@ -1779,69 +3045,84 @@ class WarStatusAddon:
             self.progression["status"] = self.apply_progression(response)
             self.health(self.last_message)
             return
+        is_gwe = path == "/api/WarSeason/GalacticWarEffects"
+        if endpoint == "item_catalog" or is_gwe or STATUS.fullmatch(path):
+            if self.plan_path and self.plan_path.is_file():
+                try:
+                    self.reload_plan()
+                except (ValueError,OSError):
+                    self.health("新方案未通过校验，继续使用上次有效方案")
+            self.buzzard.refresh(self.plan_path)
+            self.buzzard.sync_extended(self.plan or {})
+        if is_gwe:
+            self.buzzard.invalidate("effects")
+            self.buzzard.official={}
+        if is_gwe and (self.buzzard.types or self.buzzard.manual):
+            # Do not retain a successful result across a failed catalog refresh.
+            self.buzzard.report.update(effects="incompatible", status="waiting")
         if endpoint:
             report = self.item_catalog if endpoint == "item_catalog" else self.inventory
             report.update(responses=report["responses"] + 1, http_status=response.status_code, added=0)
             if endpoint == "item_catalog":
                 report["missing_templates"] = 0
+                if response.status_code==200:
+                    try:
+                        payload=json.loads(response.content)
+                        items=payload.get('items',[]) if isinstance(payload,dict) else payload
+                        snap={k:sorted({r['itemId'] for r in items if isinstance(r,dict)
+                            and r.get('progressionCategory')==cat and type(r.get('itemId')) is int})
+                            for k,cat in [('weapons',1),('stratagems',10)]}
+                        snap['trialItems']=trial_items(items)
+                        self.snapshot('item-catalog.json',snap)
+                    except (ValueError,TypeError,RecursionError):
+                        pass
             report["status"] = self.preview_armory(response, endpoint, report) if response.status_code == 200 else "http_error"
+            if endpoint == "item_catalog":
+                self.buzzard.catalog(response, "items")
             self.health(self.last_message)
             return
         if response.status_code != 200:
             return
-        if path != "/api/WarSeason/GalacticWarEffects" and not STATUS.fullmatch(path) and not WAR_INFO.fullmatch(path):
+        if path != "/api/WarSeason/GalacticWarEffects" and not STATUS.fullmatch(path) and not war_info:
             return
         try:
             if path == "/api/WarSeason/GalacticWarEffects":
                 self.allowed = None
                 self.effect_types = {}
+                self.effect_hashes = {}
+                self.effect_report = {}
                 self.catalog_count = 0
             raw = response.content
             if raw is None or len(raw) > MAX_BODY:
                 raise ValueError("响应为空或过大，已保持原样")
             document = json.loads(raw)
-            if WAR_INFO.fullmatch(path):
+            if war_info:
+                self.status_cache=None
                 if not isinstance(document,dict):
                     raise ValueError("WarInfo 不是对象")
+                war_id = int(war_info.group(1))
                 regions=document.get('planetRegions',[])
                 if not isinstance(regions,list):
                     raise ValueError("WarInfo 分区定义格式不兼容")
-                if (document.get('warId') == int(path.split('/')[3])
-                        and type(document.get('layoutVersion')) is int):
+                fields=('planetIndex','regionIndex','settingsHash','maxHealth','regionSize','flags','damageMultiplier')
+                self.snapshot('planet-region-definitions.json',{'war_id':war_id,'regions':[
+                    {k:r[k] for k in fields if type(r.get(k)) in (int,float)} for r in regions if isinstance(r,dict)],'updated':time.time()})
+                if document.get('warId') != war_id:
+                    raise ValueError("WarInfo 战局编号不匹配")
+                if self.plan_path and self.plan_path.is_file():
+                    self.reload_plan()
+                if type(document.get('layoutVersion')) is int:
                     self.region_reference = document
                     self.region_reference_error = None
                     self.region_reference_retry.clear()
-                # Every planet the war definition knows, dormant or live.
-                infos = document.get('planetInfos')
+                infos = document.get("planetInfos")
                 if isinstance(infos, list):
-                    self.planet_ids = {row["index"] for row in infos
-                                       if isinstance(row, dict) and type(row.get("index")) is int}
-                    self.reload_plan()
-                    options = self.plan.get("options") if isinstance(self.plan, dict) else {}
-                    if isinstance(options, dict) and options.get("openDormantPlanets") is True:
-                        # A node without a war-info identity is ignored by the
-                        # star map, so clone the identity from a real planet.
-                        template = next((row for row in infos if isinstance(row, dict)
-                                         and row.get("index") is not None), None)
-                        missing = sorted(self.planet_ids - {row["index"] for row in infos
-                                                             if isinstance(row, dict)})
-                        if missing and template is not None:
-                            identity = dict(template)
-                            for index in missing:
-                                entry = dict(identity)
-                                entry["index"] = index
-                                infos.append(entry)
-                            self.planet_ids |= set(missing)
-                            response.content = json.dumps(
-                                document, separators=(",", ":")).encode("utf-8")
-                            for name in ("etag", "last-modified", "content-md5", "digest"):
-                                response.headers.pop(name, None)
-                            response.headers["cache-control"] = "no-store"
-                            self.health("已为休眠星补 WarInfo 身份：" + str(len(missing)))
-                fields=('planetIndex','regionIndex','settingsHash','maxHealth','regionSize','flags','damageMultiplier')
-                self.snapshot('planet-region-definitions.json',{'war_id':int(path.split('/')[3]),'regions':[
-                    {k:r[k] for k in fields if type(r.get(k)) in (int,float)} for r in regions if isinstance(r,dict)],'updated':time.time()})
-                self.health("已采集原生星球分区定义，未修改 WarInfo；分区作战生成仍未验证")
+                    observed = {row["index"] for row in infos
+                                if isinstance(row, dict) and type(row.get("index")) is int}
+                    if observed:
+                        self.planet_ids = observed
+                    self.snapshot("atlas-live.json", compact_worlds(document))
+                self.terrain(response, document, war_id)
                 return
             if path == "/api/WarSeason/GalacticWarEffects":
                 rows = document.get("galacticEffects") if isinstance(document, dict) else document
@@ -1852,9 +3133,17 @@ class WarStatusAddon:
                     raise ValueError("效果目录 ID 重复或类型无效，禁止改写")
                 self.allowed = {r["id"] for r in rows}
                 self.effect_types = {r['id']: r.get('effectType') for r in rows}
+                self.effect_hashes = {r['id']: r['nameHash'] for r in rows if type(r.get('nameHash')) is int}
                 self.catalog_count = len(rows)
-                public = [{k: row[k] for k in ("id", "effectType", "nameHash", "descriptionGamePlayShortHash") if type(row.get(k)) is int} for row in rows]
+                public = [public_effect(row) for row in rows]
                 self.snapshot("catalog.json", {"effects": public, "updated": time.time()})
+                # Only the client sees this overlay. Keep the original allowlist
+                # and the stored effect catalog free of local trial IDs.
+                bindings = (self.plan or {}).get('galaxy',{}).get('values',{})
+                if numeric_effects(rows,bindings):
+                    local_body(response,document)
+                self.buzzard.catalog(response, "effects")
+                self.buzzard.official={r['id']:r['stratagemMixId'] for r in public if 'stratagemMixId' in r}
                 self.health("已收到本次效果目录，等待战况响应")
                 return
             self.reload_plan()
@@ -1866,14 +3155,52 @@ class WarStatusAddon:
             self.statuses += 1
             planets = document.get("planetStatus", []) if isinstance(document, dict) else []
             public = [{k: p[k] for k in ("index", "owner", "health", "players") if type(p.get(k)) in (int, float)} for p in planets if isinstance(p, dict) and type(p.get("index")) is int]
-            self.snapshot("planets.json", {"planets": public, "war_id": war_id, "updated": time.time()})
             region_error = None
             region_skips = []
             recovery = {}
             changed, count = rewrite_status(
-                document, self.plan, self.allowed, self.campaign_ids, self.effect_types,
-                self.region_reference, self.defense_states, region_skips, recovery,
-                self.planet_ids)
+                document, self.plan, ((self.allowed - EXTENDED.keys()) | self.buzzard.available()) if self.allowed is not None else None, self.campaign_ids, self.effect_types,
+                self.region_reference, self.defense_states, region_skips, recovery, self.effect_hashes,
+                reward_mix=self.buzzard.official, planet_ids=self.planet_ids)
+            # A locally replayed response must not advance the server timestamp.
+            cached = bool(getattr(flow, 'metadata', {}).get('cpv_cached'))
+            if not cached:
+                events = document.get('globalEvents')
+                stations = document.get('spaceStations', [])
+                if isinstance(events, list) and isinstance(stations, list) and all(
+                    isinstance(row, dict) and all(
+                        isinstance(row.get(key, []), list) and all(type(v) is int for v in row.get(key, []))
+                        for key in ('effectIds', 'planetIndices')
+                    ) for row in events
+                ) and all(
+                    isinstance(row, dict) and type(row.get('planetIndex')) is int
+                    and isinstance(row.get('activeEffectIds', []), list)
+                    and all(type(v) is int for v in row.get('activeEffectIds', []))
+                    for row in stations
+                ):
+                    self.snapshot('atlas-events.json', {
+                        'warId': war_id, 'updated': time.time(),
+                        'events': [{k: r.get(k, []) for k in ('effectIds', 'planetIndices')} for r in events],
+                        'stations': [{'planetIndex':r['planetIndex'], 'activeEffectIds':r.get('activeEffectIds', [])}
+                                     for r in stations],
+                    })
+                if (self.plan or {}).get('galaxy',{}).get('poll',300)<300:
+                    self.status_cache=(request.path,time.monotonic(),raw)
+            changed, trial_count = self.buzzard.overlay(changed)
+            count += trial_count
+            original = {}
+            for entry in document['planetActiveEffects']:
+                original.setdefault(entry['index'], set()).add(entry['galacticEffectId'])
+            for row in public:
+                row['originalEffects'] = sorted(original.get(row['index'], ()))
+            self.snapshot("planets.json", {"planets": public, "war_id": war_id, "updated": time.time()})
+            self.effect_report = {k: recovery[k] for k in (
+                'unavailable_effects', 'changed_effects', 'effect_overflow', 'skipped_groups',
+                'excluded_effects', 'absent_exclusions', 'skipped_exclusions',
+                'replaced_effects', 'deferred_replacements','global_skipped','duplicate_rewards'
+            ) if recovery.get(k)}
+            if recovery.get('pending_regions'):
+                self.effect_report['pending_regions']={pid:[] for pid in recovery['pending_regions']}
             if region_skips:
                 skipped = dict(region_skips)
                 region_error = '；'.join('星球 #'+str(pid)+'：'+reason for pid, reason in sorted(skipped.items()))
@@ -1886,6 +3213,8 @@ class WarStatusAddon:
                 except (TypeError, ValueError):
                     pass
                 response.content = json.dumps(changed, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+                if trial_count or recovery.get('excluded_effects') or recovery.get('replaced_effects'):
+                    response.headers["cache-control"] = "no-store"
                 for header in ("etag", "content-md5", "digest"):
                     response.headers.pop(header, None)
                 self.rewrites += 1
@@ -1921,9 +3250,10 @@ class WarStatusAddon:
                 'initialized_region_planets':recovery.get('initialized', []),
                 'campaign_fallbacks':recovery.get('campaign_fallbacks', {}),
                 'missing_planets':recovery.get('missing_planets', []),
-                'unavailable_effects':recovery.get('unavailable_effects', {}),
+                'unavailable_effects':recovery.get('unavailable_effects', {}), **self.effect_report,
                 'skipped_region_planets':sorted({pid for pid,_ in region_skips}), 'plan_digest':self.plan_digest, 'operation_generation_verified':False, 'updated': time.time()})
             self.applied_plan_digest = self.plan_digest
+            self.last_status_at = time.time()
             notes = []
             if region_error:
                 notes.append("分区实验未应用："+region_error)
@@ -1933,6 +3263,10 @@ class WarStatusAddon:
                 notes.append('本次战况缺少星球：' + ', '.join(f'#{pid}' for pid in recovery['missing_planets']))
             if recovery.get('unavailable_effects'):
                 notes.append('已跳过当前目录不支持的效果')
+            if recovery.get('changed_effects'):
+                notes.append('已跳过定义不匹配的变种')
+            if recovery.get('effect_overflow'):
+                notes.append('已跳过合并后超出 32 项的词条')
             self.health(("；".join(notes)+"；其余战役与效果已应用") if notes else "方案已应用到本次战况响应；已生成作战和局内效果仍需游戏验证")
         except (ValueError, KeyError, TypeError, UnicodeError, OSError) as error:
             self.health("校验未通过，响应保持原样："+str(error)[:140])

@@ -1,7 +1,7 @@
 """Package only the Rust/Flutter app and the verified HTTP proxy runtime."""
-import argparse, hashlib, io, json, lzma, re, shutil, zipfile
+import argparse, hashlib, io, json, lzma, re, shutil, subprocess, zipfile
 from pathlib import Path
-from proxy_runtime_policy import include_proxy_file
+from proxy_runtime_policy import include_proxy_file, runtime_contents
 from font_assets import verify_icons
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -53,24 +53,35 @@ if crt_runtime:
             shutil.copy2(crt_runtime / name, release / name)
 
 metadata = json.loads((a.proxy_runtime / 'runtime.json').read_text('utf8'))
-assert metadata['core'] == 'mitmproxy' and metadata['version'] == '12.3.1'
+if metadata['core'] != 'mitmproxy' or metadata['version'] != '12.3.1':
+    p.error('Expected mitmproxy 12.3.1')
 kept = {name: digest for name, digest in metadata['files'].items() if include_proxy_file(name)}
 for name, digest in kept.items():
     file = (a.proxy_runtime / name).resolve()
-    assert file.is_relative_to(a.proxy_runtime.resolve())
-    assert hashlib.sha256(file.read_bytes()).hexdigest() == digest, name
+    if not file.is_relative_to(a.proxy_runtime.resolve()):
+        p.error('Runtime path escapes source directory')
+    raw = file.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != digest:
+        p.error('Runtime hash mismatch: ' + name)
+    body = runtime_contents(name, raw)
     dst = release / 'mitmproxy' / name
     dst.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(file, dst)
+    dst.write_bytes(body)
+    kept[name] = hashlib.sha256(body).hexdigest()
 metadata['files'] = kept
 metadata['capture_modes'] = ['regular', 'upstream']
 (release / 'mitmproxy/runtime.json').write_text(json.dumps(metadata, indent=2), 'utf8')
 (release/'licenses').mkdir()
-for name in ['Morrow-LICENSE','Morrow-NOTICE','Morrow-PROVENANCE.md','SHODAN-LICENSE','lzma-rust2-LICENSE','hd2-datamined-LICENSE']:
+for name in ['Morrow-LICENSE','Morrow-NOTICE','Morrow-PROVENANCE.md','lzma-rust2-LICENSE','hd2-datamined-LICENSE']:
     shutil.copy2(ROOT/'licenses'/name,release/'licenses'/name)
 shutil.copy2(ROOT/'licenses/Morrow-LICENSE',release/'LICENSE')
-shutil.copy2(ROOT/'README.md',release/'README.md')
-shutil.copy2(ROOT/'README.en.md',release/'README.en.md')
+# Retain the historical GPL text as a notice, separate from the application.
+shutil.copy2(ROOT/'licenses/SHODAN-LICENSE', release/'licenses/GPL-3.0.txt')
+for name in ['README.md', 'README.en.md']:
+    readme = (ROOT / name).read_text('utf8')
+    # GitHub previews are source artifacts. The portable app need not ship test data.
+    readme = readme.replace('](ui/test/previews/', f'](https://github.com/cainiao524/custom-planets-variants/raw/v{version}/ui/test/previews/')
+    (release / name).write_text(readme, 'utf8')
 files={f.relative_to(release).as_posix():hashlib.sha256(f.read_bytes()).hexdigest() for f in release.rglob('*') if f.is_file()}
 (release/'manifest.json').write_text(json.dumps({'product':'CPV','version':version,'channel':a.channel,'files':files},ensure_ascii=False,indent=2),'utf8')
 if a.solid_payload:
@@ -103,15 +114,29 @@ with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
     for f in release.rglob('*'):
         if f.is_file():z.write(f,release.name+'/'+f.relative_to(release).as_posix())
 source=out/(release.name+'_Source.zip')
-with zipfile.ZipFile(source,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
-    for folder in ['backend/src','assets','proxy','licenses','ui/lib','ui/assets','ui/shaders','ui/windows','ui/test']:
-        for f in (ROOT/folder).rglob('*'):
-            if folder=='licenses' and f.name.startswith('Qt-'):continue
-            if folder=='assets' and f.name in {'i18n-en.json','app.manifest','icon-prompt.txt'}:continue
-            if folder=='ui/test' and f.is_relative_to(ROOT/'ui/test/failures'):continue
-            if f.is_file() and not any(part in {'ephemeral','__pycache__'} for part in f.parts):z.write(f,'CPV_Source/'+f.relative_to(ROOT).as_posix())
-    for name in ['.gitignore','LICENSE','README.md','README.en.md','backend/Cargo.toml','backend/Cargo.lock','backend/build.rs','ui/pubspec.yaml','ui/pubspec.lock','ui/analysis_options.yaml','ui/.gitignore','ui/.metadata','ui/README.md','tools/build-rust.ps1','tools/package-rust.py','tools/proxy_runtime_policy.py','tools/font_assets.py','tools/release-manifest.py','tests/test_catalog.py','tests/test_translations.py','tests/test_war_status_addon.py','tests/test_rust_core.py']:
-        z.write(ROOT/name,'CPV_Source/'+name)
+# Use Git's tracked paths in a worktree. This includes documentation and tests
+# without publishing untracked local data or Flutter's generated plugin files.
+if (ROOT / '.git').exists() and shutil.which('git'):
+    paths = subprocess.check_output(['git', 'ls-files', '--cached', '-z'], cwd=ROOT)
+    with zipfile.ZipFile(source, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for path in paths.decode('utf8').split('\0'):
+            if path:
+                file = ROOT / path
+                if not file.resolve().is_relative_to(ROOT) or file.is_symlink():
+                    p.error(f'Unsupported source path: {path}')
+                z.write(file, 'CPV_Source/' + path)
+else:
+    # The downloadable source archive can also be rebuilt without Git.
+    with zipfile.ZipFile(source,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
+        for folder in ['backend/src','assets','proxy','licenses','ui/lib','ui/assets','ui/shaders','ui/windows','ui/test','docs','research/hidden-content']:
+            for f in (ROOT/folder).rglob('*'):
+                if folder=='licenses' and f.name.startswith('Qt-'):continue
+                if folder=='assets' and f.name in {'i18n-en.json','app.manifest','icon-prompt.txt'}:continue
+                if folder=='ui/windows' and f.name.startswith('generated_'):continue
+                if folder=='ui/test' and f.is_relative_to(ROOT/'ui/test/failures'):continue
+                if f.is_file() and not any(part in {'ephemeral','__pycache__'} for part in f.parts):z.write(f,'CPV_Source/'+f.relative_to(ROOT).as_posix())
+        for name in ['.gitattributes','.gitignore','LICENSE','README.md','README.en.md','backend/Cargo.toml','backend/Cargo.lock','backend/build.rs','ui/pubspec.yaml','ui/pubspec.lock','ui/analysis_options.yaml','ui/.gitignore','ui/.metadata','ui/README.md','tools/build-rust.ps1','tools/build-flutter.ps1','tools/package-rust.py','tools/proxy_runtime_policy.py','tools/font_assets.py','tools/release-manifest.py','tests/test_catalog.py','tests/test_current_catalogs.py','tests/test_login_route.py','tests/test_release_runtime.py','tests/test_hidden_stratagem_catalog.py','tests/test_stratagem_catalog.py','tests/test_translations.py','tests/test_war_status_addon.py','tests/test_rust_core.py']:
+            z.write(ROOT/name,'CPV_Source/'+name)
 hashes={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in [archive,source]}
 (out/'SHA256SUMS.txt').write_text(''.join(f'{digest}  {name}\n' for name,digest in hashes.items()),'utf8')
 print(json.dumps({'release':str(release),'zip_bytes':archive.stat().st_size,'source_bytes':source.stat().st_size,'files':len(files)},ensure_ascii=False))

@@ -1,0 +1,606 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/services.dart';
+import 'package:cpv/main.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart' hide matches;
+import 'widget_test.dart' show FakeCore, openSection, openTrialSection;
+
+class AtlasCore extends FakeCore {
+  final Json atlas = jsonDecode(
+    File('../assets/atlas.json').readAsStringSync(),
+  );
+  Json options = {};
+  AtlasCore() {
+    final db = jsonDecode(
+      File('../assets/war_catalog.json').readAsStringSync(),
+    );
+    catalog['effects'] = db['effects'];
+    catalog['planets'] = db['planets'];
+    catalog['variantGroups'] = jsonDecode(
+      File('../assets/hostops_planet_effects.json').readAsStringSync(),
+    )['variantGroups'];
+    settings['animations'] = false;
+    targets = [
+      {
+        'planet': 127,
+        'enabled': true,
+        'effects': <int>[1431],
+        'effect_mode': 'replace',
+        'campaign': false,
+        'owner': 0,
+      },
+    ];
+  }
+  @override
+  Json get initial => {...super.initial, 'atlas': atlas, 'galaxy': options};
+  @override
+  Future<dynamic> call(String method, [Json args = const {}]) async {
+    if (method == 'trial_catalog') {
+      return {
+        'entries': jsonDecode(
+          File('../assets/stratagem_trials.json').readAsStringSync(),
+        )['entries'],
+        'live': [],
+      };
+    }
+    if (method == 'atlas') return atlas;
+    if (method == 'galaxy') {
+      options = args['options'] ?? options;
+      return options;
+    }
+    if (method == 'save_many') {
+      targets = args['targets'];
+      return targets;
+    }
+    return super.call(method, args);
+  }
+}
+
+void main() {
+  setUpAll(() async {
+    final sdk = Platform.environment['FLUTTER_ROOT'];
+    if (sdk != null) {
+      final icons = File(
+        '$sdk/bin/cache/artifacts/material_fonts/materialicons-regular.otf',
+      );
+      if (icons.existsSync()) {
+        await (FontLoader('MaterialIcons')..addFont(
+              Future.value(ByteData.sublistView(icons.readAsBytesSync())),
+            ))
+            .load();
+      }
+    }
+    final path = File('C:/Windows/Fonts/msyh.ttc');
+    if (path.existsSync()) {
+      final font = FontLoader('Microsoft YaHei UI')
+        ..addFont(Future.value(ByteData.sublistView(path.readAsBytesSync())));
+      await font.load();
+    }
+  });
+
+  Future<AtlasCore> boot(
+    WidgetTester t, {
+    bool small = false,
+    int start = 0,
+    List<int>? globalEffects,
+    List<Json>? plans,
+  }) async {
+    t.view.physicalSize = small ? const Size(900, 620) : const Size(1340, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    final core = AtlasCore();
+    if (plans != null) core.targets = plans;
+    if (globalEffects != null) core.options['effects'] = globalEffects;
+    await t.pumpWidget(
+      CpvApp(
+        core: core,
+        initial: core.initial,
+        nativeWindow: false,
+        version: "2.2.0",
+      ),
+    );
+    await t.pumpAndSettle();
+    if (start != 7) await openSection(t, start);
+    return core;
+  }
+
+  Future<void> press(WidgetTester t, Finder f) async {
+    await t.ensureVisible(f.first);
+    await t.pumpAndSettle();
+    await t.tap(f.first);
+    await t.pumpAndSettle();
+  }
+
+  Future<void> shot(WidgetTester t, String file) async {
+    await t.runAsync(
+      () => precacheImage(
+        const AssetImage('assets/cpv.png'),
+        t.element(find.byType(Scaffold).last),
+      ),
+    );
+    await t.pumpAndSettle();
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('previews/$file.png'),
+    );
+  }
+
+  testWidgets(
+    'extended effect names survive template replace, add and removal preview',
+    (t) async {
+      Json plan(int planet, int effect) => {
+        'planet': planet,
+        'effects': [effect],
+        'enabled': true,
+        'effect_mode': 'replace',
+        'campaign': false,
+        'owner': 0,
+      };
+      final core = await boot(t, plans: [plan(127, 9001), plan(1, 9006)]);
+      String name(int id) =>
+          (core.atlas['extended'] as List).firstWhere((e) => e[0] == id)[5];
+      await press(t, find.text('编辑'));
+      expect(find.textContaining('未收录效果 #9001'), findsNothing);
+      await press(t, find.byTooltip('套用方案模板'));
+      await press(t, find.widgetWithText(ListTile, '#1 · 1 个效果'));
+      await press(t, find.text('替换效果'));
+      expect(find.text('模板含当前目录未收录的效果，无法套用。'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(name(9006)),
+        ),
+        findsOneWidget,
+      );
+      await press(t, find.text('应用到草稿'));
+      await press(t, find.byTooltip('预览修改'));
+      expect(find.text('${name(9001)} · #9001'), findsOneWidget);
+      expect(find.text('${name(9006)} · #9006'), findsOneWidget);
+      expect(find.textContaining('未知效果'), findsNothing);
+      await press(t, find.text('返回编辑'));
+      await press(t, find.text('保存方案'));
+      expect(core.targets.firstWhere((e) => e['planet'] == 127)['effects'], [
+        9006,
+      ]);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'full stratagem trial accepts IDs and keeps known aliases together',
+    (t) async {
+      final core = await boot(t);
+      Finder key(String id) => find.byKey(ValueKey(id));
+      await openTrialSection(t);
+      expect(find.text('已选 0 / 167'), findsOneWidget);
+      await press(t, key('trial-planet'));
+      await t.enterText(find.byType(TextField).last, '127');
+      await t.pumpAndSettle();
+      await press(t, find.text('#127'));
+      await press(t, key('buzzard-1'));
+      await press(t, key('trial-manual'));
+      await t.enterText(key('trial-ids'), '#20，9008 0xC39ACF8C 167 3 1127');
+      await t.pumpAndSettle();
+      expect(find.textContaining('识别 3 项'), findsOneWidget);
+      await shot(t, '12-trial-ids');
+      await press(t, key('trial-add-confirm'));
+      expect(find.text('已选 4 / 167'), findsOneWidget);
+      expect(find.textContaining('占用 6 / 32'), findsOneWidget);
+      expect(find.textContaining('飞鹰重新武装」#54'), findsOneWidget);
+      await press(t, key('trial-apply'));
+      expect(core.trial['types'], [1, 3, 20, 167]);
+      expect(core.trial['planet'], 127);
+      await press(t, find.text('仅已选'));
+      await shot(t, '11-all-trials');
+      await t.enterText(key('trial-search'), '#46, 9005');
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      await t.pumpAndSettle();
+      await press(t, key('trial-apply'));
+      expect(core.trial['types'], [1, 3, 20, 46, 167]);
+      expect(find.text('占用 7 / 32'), findsOneWidget);
+      await t.enterText(key('trial-search'), '#155');
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      await t.pumpAndSettle();
+      expect(find.text('占用 8 / 32'), findsOneWidget);
+      await press(t, key('trial-apply'));
+      expect(core.trial['types'], [1, 3, 20, 46, 155, 167]);
+      expect(core.targets.single['effects'], [1431]);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets(
+    'full stratagem trial on small screens validates custom item IDs',
+    (t) async {
+      final core = await boot(t, small: true);
+      Finder key(String id) => find.byKey(ValueKey(id));
+      await openTrialSection(t);
+      await press(t, find.text('全选'));
+      expect(find.textContaining('本次未添加'), findsOneWidget);
+      await press(t, key('trial-planet'));
+      await t.enterText(find.byType(TextField).last, '127');
+      await t.pumpAndSettle();
+      await press(t, find.text('#127'));
+      await press(t, key('trial-manual'));
+      await t.enterText(key('trial-ids'), '20 0');
+      await t.pumpAndSettle();
+      expect(
+        t.widget<FilledButton>(key('trial-add-confirm')).onPressed,
+        isNull,
+      );
+      await press(t, find.text('物品 ID'));
+      await t.enterText(key('trial-ids'), '4294967295 4294967295');
+      await t.pumpAndSettle();
+      await press(t, key('trial-add-confirm'));
+      await press(t, key('trial-apply'));
+      expect(core.trial['types'], isEmpty);
+      expect(core.trial['itemIds'], [4294967295]);
+      await press(t, key('trial-disable'));
+      expect(core.trial['enabled'], false);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets('atlas cities and factories edit and save independently', (
+    t,
+  ) async {
+    final core = await boot(t);
+    await press(t, find.text('星图'));
+    expect(find.byKey(const ValueKey('atlas-surface')), findsOneWidget);
+    await shot(t, '08-atlas');
+    await t.enterText(find.byType(TextField).last, '127');
+    await t.pumpAndSettle();
+    await press(t, find.text('天使投资').last);
+    await press(t, find.text('城市与工厂'));
+    await press(t, find.text('添加城市'));
+    await press(t, find.byType(ListTile).last);
+    await press(t, find.text('应用分区'));
+    await press(t, find.text('添加工厂'));
+    await t.enterText(find.byType(TextField).last, '2340207578');
+    await t.pumpAndSettle();
+    await press(t, find.textContaining('自治巨型工厂').last);
+    await t.enterText(find.byKey(const ValueKey('region-maxHealth')), '800000');
+    await press(t, find.text('应用分区'));
+    await press(t, find.byTooltip('上移').last);
+    await press(t, find.text('城市分区作战'));
+    await shot(t, '09-regions');
+    await press(t, find.text('保存方案'));
+    final row = core.targets.single;
+    expect(row['planet'], 127);
+    expect(row['effect_mode'], 'replace');
+    expect(row['effects'], [1431]);
+    expect(row['campaign_type'], 3);
+    final regions = row['atlas']['regions'];
+    expect(regions.length, 2);
+    expect(regions[0]['settingsHash'], 2340207578);
+    expect(regions[0]['maxHealth'], 800000);
+    await press(t, find.text('编辑'));
+    await press(t, find.text('城市与工厂'));
+    await press(t, find.byTooltip('删除分区').first);
+    await press(t, find.text('保存方案'));
+    expect(core.targets.single['atlas']['regions'].length, 1);
+    await t.pumpWidget(const SizedBox());
+  });
+  testWidgets(
+    'atlas multi-select batch keeps all selected IDs and custom state',
+    (t) async {
+      final core = await boot(t);
+      await press(t, find.text('星图'));
+      await press(t, find.byType(Checkbox).at(0));
+      await press(t, find.byType(Checkbox).at(1));
+      await press(t, find.text('批量编辑 2'));
+      await press(t, find.text('按 ID 添加'));
+      await t.enterText(find.byType(TextFormField).last, '#1431 1431 1360');
+      await press(t, find.text('应用'));
+      await press(t, find.text('保存整批'));
+      expect(core.targets.length, 2);
+      expect(core.targets[0]['effects'], [1431, 1360]);
+      expect(core.targets[1]['effects'], [1431, 1360]);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets('atlas directory and narrow navigation', (t) async {
+    await boot(t, small: true);
+    await press(t, find.text('星图'));
+    await press(t, find.text('有工厂'));
+    expect(find.byKey(const ValueKey('atlas-surface')), findsOneWidget);
+    await press(t, find.byType(CloseButton).last);
+    await press(t, find.byIcon(Icons.auto_awesome_mosaic_outlined));
+    expect(find.text('效果图鉴'), findsOneWidget);
+    expect(find.text('效果目录'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+  Future<void> pickReward(WidgetTester t, int id) async {
+    await press(t, find.byKey(const ValueKey('add-reward')));
+    await t.enterText(find.byKey(const ValueKey('reward-search')), '#$id');
+    await t.pumpAndSettle();
+    await press(t, find.byKey(ValueKey('pick-reward-$id')));
+    await press(
+      t,
+      find.text('应用选择').evaluate().isEmpty
+          ? find.text('Apply picks')
+          : find.text('应用选择'),
+    );
+  }
+
+  Future<void> saveRewards(WidgetTester t) =>
+      press(t, find.byKey(const ValueKey('save-rewards')));
+  String? grantTotal(WidgetTester t) =>
+      t.widget<Text>(find.byKey(const ValueKey('grant-total'))).data;
+
+  testWidgets('overview, reward sources and plan files are reachable', (
+    t,
+  ) async {
+    final core = await boot(t, start: 7, globalEffects: [9001]);
+    await shot(t, '00-overview');
+    core.atlas['events'] = [
+      {
+        'planetIndices': [],
+        'effectIds': [1437, 1438],
+      },
+    ];
+    await openSection(t, 8);
+    expect(grantTotal(t), '3');
+    await shot(t, '13-rewards-global');
+    await press(t, find.text('单星'));
+    expect(grantTotal(t), '3');
+    await shot(t, '14-rewards-planet');
+    await openSection(t, 10);
+    await shot(t, '15-plan-files');
+    expect(find.text('导入 JSON'), findsOneWidget);
+    expect(find.text('导出方案'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'rewards use MixID, inherit in replace and keep scopes separate',
+    (t) async {
+      final core = await boot(
+        t,
+        globalEffects: [1438, 9001, 9002, 9003, 9004, 9005, 9006],
+      );
+      core.atlas['events'] = <Json>[];
+      await openSection(t, 8);
+      await pickReward(t, 9034);
+      expect(grantTotal(t), '7');
+      await saveRewards(t);
+      expect(core.options['effects'], [
+        9001,
+        9002,
+        9003,
+        9004,
+        9005,
+        9006,
+        9034,
+      ]);
+      await press(t, find.text('单星'));
+      expect(find.textContaining('全部覆盖 · 继承全局奖励'), findsOneWidget);
+      expect(grantTotal(t), '7');
+      expect(find.textContaining('超过 6 项奖励'), findsOneWidget);
+      await pickReward(t, 1438);
+      expect(grantTotal(t), '7');
+      expect(find.byKey(const ValueKey('chosen-1438')), findsOneWidget);
+      await saveRewards(t);
+      expect(core.targets.single['effects'], [1431, 1438]);
+      expect(core.targets.single['effect_mode'], 'replace');
+      expect(core.options['effects'], [
+        9001,
+        9002,
+        9003,
+        9004,
+        9005,
+        9006,
+        9034,
+      ]);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('official trials toggle independently of custom rewards', (
+    t,
+  ) async {
+    final core = await boot(t, globalEffects: [9001]);
+    core.atlas['events'] = [
+      {
+        'planetIndices': [],
+        'effectIds': [1437, 1438, 55],
+      },
+      {
+        'planetIndices': [127],
+        'effectIds': [1301],
+      },
+    ];
+    await openSection(t, 8);
+    final hotDog = find.byKey(const ValueKey('official-1438'));
+    bool active(int id) => t
+        .widget<Switch>(
+          find.descendant(
+            of: find.byKey(ValueKey('official-$id')),
+            matching: find.byType(Switch),
+          ),
+        )
+        .value;
+    expect(find.byKey(const ValueKey('official-1301')), findsNothing);
+    expect(find.byKey(const ValueKey('official-55')), findsNothing);
+    expect(active(1438), isTrue);
+    await press(t, hotDog);
+    expect(active(1438), isFalse);
+    expect(active(1437), isTrue);
+    await saveRewards(t);
+    expect(core.options['blocked'], [1438]);
+    expect(core.options['effects'], [9001]);
+    expect(grantTotal(t), '2');
+    await openSection(t, 7);
+    await openSection(t, 8);
+    expect(active(1438), isFalse);
+    await press(t, find.text('全部恢复'));
+    await saveRewards(t);
+    expect(core.options['blocked'], isEmpty);
+    expect(grantTotal(t), '3');
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a muted event and an explicit alias keep their own sources', (
+    t,
+  ) async {
+    final core = await boot(t, globalEffects: [9034]);
+    core.atlas['events'] = [
+      {
+        'planetIndices': [],
+        'effectIds': [1438],
+      },
+    ];
+    await openSection(t, 8);
+    expect(grantTotal(t), '1');
+    await press(t, find.text('查看战备来源'));
+    expect(find.text('MixID 4252990341'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.textContaining('官方全局事件  ·  #1438'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.textContaining('全局自选  ·  #9034'),
+      ),
+      findsOneWidget,
+    );
+    await press(t, find.text('关闭'));
+    await press(t, find.byKey(const ValueKey('official-1438')));
+    await saveRewards(t);
+    expect(core.options['blocked'], [1438]);
+    expect(core.options['effects'], [9034]);
+    expect(grantTotal(t), '1');
+    await press(t, find.text('单星'));
+    expect(grantTotal(t), '1');
+    expect(find.textContaining('官方 #1438 已停用。全局自选 #9034'), findsOneWidget);
+    expect(find.byKey(const ValueKey('inherited-9034')), findsOneWidget);
+    await press(t, find.text('查看独立试验'));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('trial-planet')),
+        matching: find.textContaining('#127'),
+      ),
+      findsOneWidget,
+    );
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('global and planet drafts coexist and save independently', (
+    t,
+  ) async {
+    final core = await boot(t, globalEffects: [55]);
+    core.atlas['events'] = <Json>[];
+    await openSection(t, 8);
+    await pickReward(t, 9006);
+    expect(core.options['effects'], [55]);
+    await press(t, find.text('单星'));
+    expect(grantTotal(t), '0');
+    expect(find.textContaining('全局有未保存的修改'), findsOneWidget);
+    await pickReward(t, 9001);
+    await openSection(t, 10);
+    expect(find.text('本机草稿 · 2'), findsOneWidget);
+    await openSection(t, 8);
+    expect(grantTotal(t), '1');
+    await t.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await t.sendKeyEvent(LogicalKeyboardKey.keyS);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await t.pumpAndSettle();
+    expect(core.options['effects'], [55, 9006]);
+    expect(core.targets.single['effects'], [1431]);
+    await press(t, find.text('单星'));
+    expect(grantTotal(t), '2');
+    await saveRewards(t);
+    expect(core.targets.single['effects'], [1431, 9001]);
+    expect(core.options['effects'], [55, 9006]);
+    await openSection(t, 10);
+    expect(find.text('本机草稿 · 0'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('narrow rewards handle missing data, keyboard and English', (
+    t,
+  ) async {
+    final core = await boot(t, small: true);
+    core.atlas.remove('events');
+    await openSection(t, 8);
+    expect(find.textContaining('暂无活动数据。连接后'), findsOneWidget);
+    expect(find.textContaining('官方试用 · —'), findsOneWidget);
+    await pickReward(t, 9003);
+    await press(t, find.text('查看 1 项修改'));
+    expect(find.textContaining('#9003'), findsWidgets);
+    await press(t, find.text('关闭'));
+    await saveRewards(t);
+    expect(core.options['effects'], [9003]);
+    await press(t, find.text('EN'));
+    await press(t, find.text('Planet'));
+    expect(find.textContaining('Inherits global rewards'), findsOneWidget);
+    await pickReward(t, 9001);
+    await saveRewards(t);
+    expect(core.targets.single['effects'], [1431, 9001]);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('global Buzzard needs only the last free slot', (t) async {
+    final existing = List.generate(31, (i) => i + 1);
+    final core = await boot(t, globalEffects: existing, start: 8);
+    await pickReward(t, 9003);
+    expect(find.text('32 / 32'), findsOneWidget);
+    await saveRewards(t);
+    expect(core.options['effects'], [...existing, 9003]);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('galaxy rules draft survives saving rewards', (t) async {
+    final core = await boot(t, start: 9);
+    await press(t, find.text('15 s'));
+    await shot(t, '10-galaxy');
+    await openSection(t, 8);
+    await pickReward(t, 9003);
+    await saveRewards(t);
+    expect(core.options['effects'], [9003]);
+    expect(core.options['poll'], isNot(15));
+    await openSection(t, 9);
+    await press(t, find.text('词条数值'));
+    await press(t, find.byIcon(Icons.edit_outlined).hitTestable().first);
+    await press(
+      t,
+      find.descendant(
+        of: find.byType(AlertDialog).last,
+        matching: find.byType(FilledButton),
+      ),
+    );
+    await press(t, find.text('保存全星系设置'));
+    expect(core.options['effects'], [9003]);
+    expect(core.options['poll'], 15);
+    expect(core.options['values'].length, 1);
+    await t.pumpWidget(const SizedBox());
+  });
+  testWidgets(
+    'atlas narrow planet editor, trial choices, map options and review',
+    (t) async {
+      final core = await boot(t, small: true);
+      await press(t, find.text('编辑'));
+      await press(t, find.text('星球奖励战备'));
+      await t.enterText(find.byType(TextField).last, '9010');
+      await t.pumpAndSettle();
+      await press(t, find.textContaining('#9010'));
+      await press(t, find.text('星图参数'));
+      await press(t, find.text('指定本星球地形'));
+      expect(find.textContaining(' · #127'), findsWidgets);
+      expect(find.byKey(const ValueKey('terrain-hidden')), findsOneWidget);
+      await press(t, find.text('关闭').last);
+      await press(t, find.text('缺少节点时补入休眠星'));
+      await press(t, find.byTooltip('预览修改'));
+      await press(t, find.text('返回编辑'));
+      await press(t, find.text('保存方案'));
+      expect(core.targets.single['atlas']['dormant'], true);
+      expect(core.targets.single['effects'], [1431, 9010]);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+}
