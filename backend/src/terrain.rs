@@ -19,6 +19,27 @@ pub fn hashes() -> Vec<u32> {
 
 pub(super) fn reference(root: &Path) -> Result<(Value, bool)> {
     let path = root.join("terrain-reference.json");
+    if let Some(public) = root.parent().and_then(cpv_core::official::current) {
+        let cached = path
+            .metadata()
+            .ok()
+            .and_then(|m| m.modified().ok())
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|t| t.as_secs_f64())
+            .unwrap_or_default();
+        if public["updated"].as_f64().unwrap_or_default() > cached {
+            let entries: Vec<_> = public["planets"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|p| json!({"index":p["index"],"settingsHash":p["settingsHash"]}))
+                .collect();
+            return Ok((
+                json!({"warId":public["warId"],"layoutVersion":public["layoutVersion"],"planetInfos":entries,"public":true}),
+                true,
+            ));
+        }
+    }
     if path.exists() {
         return Ok((read_json(&path)?, true));
     }
@@ -143,7 +164,7 @@ mod tests {
     fn settings_are_bound_to_the_entry_planet_and_catalog() {
         let original: Value =
             serde_json::from_str(include_str!("../../assets/terrain_reference.json")).unwrap();
-        let good = json!({"build":27243501, "warId":801, "layoutVersion":730, "changes":[
+        let good = json!({"build":27243501, "warId":801, "layoutVersion":731, "changes":[
             {"targetIndex":198, "expectedSettingsHash":2831860380u32, "sourceSettingsHash":357264243}]});
         assert_eq!(hashes().len(), 438);
         assert_eq!(validate(&good, &original).unwrap(), good);

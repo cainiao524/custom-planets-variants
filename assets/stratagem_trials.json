@@ -17,7 +17,8 @@
       "experimental": false,
       "rawName": "VEHICLES. BASTION(tank)",
       "cooldown": 780.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 815654998
     },
     {
       "stratagemTypeId": 2,
@@ -36,7 +37,8 @@
       "experimental": false,
       "rawName": "BACKPACK. GUARD DOG (Drone) Stun",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 2246925499
     },
     {
       "stratagemTypeId": 3,
@@ -58,7 +60,8 @@
       "experimental": false,
       "rawName": "EAGLE. 500KG BOMB",
       "cooldown": 15.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3977158988
     },
     {
       "stratagemTypeId": 4,
@@ -77,7 +80,8 @@
       "experimental": false,
       "rawName": "ORBITAL. GATLING BARRAGE",
       "cooldown": 70.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 4025022007
     },
     {
       "stratagemTypeId": 5,
@@ -94,7 +98,8 @@
       "experimental": false,
       "rawName": "MISSIONS. ORBITAL ILLUMINATION FLARE",
       "cooldown": 30.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 6,
@@ -113,7 +118,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. COMMANDO",
       "cooldown": 120.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3293403254
     },
     {
       "stratagemTypeId": 7,
@@ -130,7 +136,8 @@
       "experimental": true,
       "rawName": "MISSIONS. EXTRACTION BEACON",
       "cooldown": 180.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 8,
@@ -147,7 +154,8 @@
       "experimental": false,
       "rawName": "SENTRYS. FLAMETHROWER",
       "cooldown": 100.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3721265441
     },
     {
       "stratagemTypeId": 9,
@@ -164,7 +172,8 @@
       "experimental": false,
       "rawName": "EMPLACEMENTS. ANTI TANK EMPLACEMENT",
       "cooldown": 180.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3559742963
     },
     {
       "stratagemTypeId": 10,
@@ -183,7 +192,8 @@
       "experimental": false,
       "rawName": "VEHICLES. COMBAT WALKER OBSIDIAN",
       "cooldown": 420.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 660150049
     },
     {
       "stratagemTypeId": 11,
@@ -200,7 +210,8 @@
       "experimental": true,
       "rawName": "MISSIONS. RAISE FLAG",
       "cooldown": 30.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 12,
@@ -220,7 +231,8 @@
       "experimental": false,
       "rawName": "EMPLACEMENTS. ANTI-TANK MINE DEPLOYER",
       "cooldown": 120.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 882159004
     },
     {
       "stratagemTypeId": 13,
@@ -240,7 +252,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. LIGHT MACHINE GUN",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3063635537
     },
     {
       "stratagemTypeId": 14,
@@ -257,7 +270,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. C4",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 2724618555
     },
     {
       "stratagemTypeId": 15,
@@ -274,7 +288,8 @@
       "experimental": true,
       "rawName": "VEHICLES. FAST RECON VEHICLE (Gunner) (Booster)",
       "cooldown": 1200.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 16,
@@ -291,7 +306,8 @@
       "experimental": true,
       "rawName": "TEAM WEAPONS. EXPENDABLE ANTI-TANK (Booster)",
       "cooldown": 0.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 17,
@@ -308,7 +324,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. EXPENDABLE MASSIVE ROCKET LAUNCHER",
       "cooldown": 140.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 4199748564
     },
     {
       "stratagemTypeId": 18,
@@ -325,7 +342,8 @@
       "experimental": true,
       "rawName": "MISSIONS. BUG THUMPER",
       "cooldown": 30.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 19,
@@ -342,7 +360,8 @@
       "experimental": false,
       "rawName": "EAGLE. AIRSTRIKE",
       "cooldown": 15.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 2474408748
     },
     {
       "stratagemTypeId": 20,
@@ -359,7 +378,8 @@
       "experimental": true,
       "rawName": "BOMBER. CARPET (GAS)",
       "cooldown": 45.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 21,
@@ -376,7 +396,8 @@
       "experimental": true,
       "rawName": "MISSIONS. SEISMIC PROBE",
       "cooldown": 30.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 22,
@@ -393,7 +414,8 @@
       "experimental": true,
       "rawName": "PRESIDENT REWARDS. MEDIC BACKPACK",
       "cooldown": 600.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 23,
@@ -412,7 +434,8 @@
       "experimental": false,
       "rawName": "ORBITAL. WALKING BARRAGE",
       "cooldown": 240.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 999215554
     },
     {
       "stratagemTypeId": 24,
@@ -432,7 +455,8 @@
       "experimental": false,
       "rawName": "EMPLACEMENTS. SHIELD GENERATOR RELAY",
       "cooldown": 90.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 1424230639
     },
     {
       "stratagemTypeId": 25,
@@ -449,7 +473,8 @@
       "experimental": false,
       "rawName": "SENTRIES. LASER CANNON SENTRY",
       "cooldown": 150.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 133465871
     },
     {
       "stratagemTypeId": 26,
@@ -468,7 +493,8 @@
       "experimental": false,
       "rawName": "BACKPACK. DISPLACEMENT BACKPACK",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3742175229
     },
     {
       "stratagemTypeId": 27,
@@ -488,7 +514,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. AUTOMATIC CANNON",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 1190739042
     },
     {
       "stratagemTypeId": 28,
@@ -507,7 +534,8 @@
       "experimental": false,
       "rawName": "VEHICLES. FAST RECON VEHICLE (Resupply Auto Turret)",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 2768520552
     },
     {
       "stratagemTypeId": 29,
@@ -527,7 +555,8 @@
       "experimental": false,
       "rawName": "VEHICLES. COMBAT WALKER",
       "cooldown": 420.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 1110811387
     },
     {
       "stratagemTypeId": 30,
@@ -544,7 +573,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. SNIPER RIFLE DUO (APEX)",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 980386353
     },
     {
       "stratagemTypeId": 31,
@@ -561,7 +591,8 @@
       "experimental": true,
       "rawName": "MISSIONS. SEAF GUN",
       "cooldown": 15.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 32,
@@ -581,7 +612,8 @@
       "rawName": "MISSIONS. DARK FLUID BACKPACK",
       "catalogCategory": 0,
       "cooldown": 20.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 33,
@@ -598,7 +630,8 @@
       "experimental": false,
       "rawName": "EAGLE. AIR SUPPORT",
       "cooldown": 15.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 1726445906
     },
     {
       "stratagemTypeId": 34,
@@ -615,7 +648,8 @@
       "experimental": true,
       "rawName": "BACKPACK. HELLBOMB",
       "cooldown": 300.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 35,
@@ -635,7 +669,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. HEAVY MACHINEGUN",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 127822328
     },
     {
       "stratagemTypeId": 36,
@@ -652,7 +687,8 @@
       "experimental": false,
       "rawName": "CONSUMABLES. RESUPPLY",
       "cooldown": 180.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 879717956
     },
     {
       "stratagemTypeId": 37,
@@ -672,7 +708,8 @@
       "experimental": false,
       "rawName": "ORBITAL. STATIC FIELD CONDUTORS",
       "cooldown": 75.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 1703992205
     },
     {
       "stratagemTypeId": 38,
@@ -689,7 +726,8 @@
       "experimental": false,
       "rawName": "EAGLE. (NOT USED) ADDITIONAL STRAFING RUNS",
       "cooldown": 15.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 1713754431
     },
     {
       "stratagemTypeId": 39,
@@ -706,7 +744,8 @@
       "experimental": true,
       "rawName": "MISSIONS. OIL RIG EXTRACT",
       "cooldown": 20.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 40,
@@ -723,7 +762,8 @@
       "experimental": true,
       "rawName": "PRESIDENT REWARDS. COMBAT WALKER",
       "cooldown": 600.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 41,
@@ -742,7 +782,8 @@
       "experimental": false,
       "rawName": "EAGLE. AIRSTRIKE SMOKE",
       "cooldown": 15.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 4016258458
     },
     {
       "stratagemTypeId": 42,
@@ -759,7 +800,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. EXPENDABLE NAPALM LAUNCHER",
       "cooldown": 100.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 2107142664
     },
     {
       "stratagemTypeId": 43,
@@ -776,7 +818,8 @@
       "experimental": true,
       "rawName": "[TUTORIAL] EXTRACTION",
       "cooldown": 300.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 44,
@@ -796,7 +839,8 @@
       "experimental": false,
       "rawName": "ORBITAL. GAS STRIKE",
       "cooldown": 75.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3782343908
     },
     {
       "stratagemTypeId": 45,
@@ -813,14 +857,17 @@
       "experimental": true,
       "rawName": "MISSIONS. HELLBOMB",
       "cooldown": 30.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 46,
       "itemId": 843717858,
-      "mixId": 843717858,
+      "mixId": 1402882285,
       "aliases": [],
-      "effectIds": [],
+      "effectIds": [
+        1440
+      ],
       "extendedId": 9005,
       "zh": "“秃鹫”凝固汽油弹火力网",
       "name": "Buzzard Napalm Barrage",
@@ -830,7 +877,8 @@
       "experimental": true,
       "rawName": "BOMBER. CARPET (NAPALM)",
       "cooldown": 45.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": true,
+      "licenseMixId": 2148988016
     },
     {
       "stratagemTypeId": 47,
@@ -849,7 +897,8 @@
       "experimental": false,
       "rawName": "BACKPACK.  GENERATOR PACK",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3815819450
     },
     {
       "stratagemTypeId": 48,
@@ -869,7 +918,8 @@
       "experimental": false,
       "rawName": "SENTRYS. MORTAR STATICFIELD",
       "cooldown": 180.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 194169119
     },
     {
       "stratagemTypeId": 49,
@@ -886,7 +936,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. PLASMA BLASTER",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 1598175737
     },
     {
       "stratagemTypeId": 50,
@@ -907,7 +958,8 @@
       "experimental": false,
       "rawName": "EMPLACEMENTS. GAS MINE DEPLOYER",
       "cooldown": 120.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 2638492172
     },
     {
       "stratagemTypeId": 51,
@@ -924,7 +976,8 @@
       "experimental": true,
       "rawName": "TANK. TANK RELOAD HE",
       "cooldown": 6.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 52,
@@ -941,7 +994,8 @@
       "experimental": true,
       "rawName": "MISSIONS. DATA JACK",
       "cooldown": 15.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 53,
@@ -960,7 +1014,8 @@
       "experimental": false,
       "rawName": "EAGLE FLY BY",
       "cooldown": 15.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3705419442
     },
     {
       "stratagemTypeId": 54,
@@ -977,7 +1032,8 @@
       "experimental": false,
       "rawName": "EAGLE. REARM",
       "cooldown": 150.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 37634583
     },
     {
       "stratagemTypeId": 55,
@@ -996,7 +1052,8 @@
       "experimental": false,
       "rawName": "VEHICLES. STORM(tank)",
       "cooldown": 780.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 1618361436
     },
     {
       "stratagemTypeId": 56,
@@ -1013,7 +1070,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. CHAINSAW GREATSWORD",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 811549257
     },
     {
       "stratagemTypeId": 57,
@@ -1032,7 +1090,8 @@
       "experimental": false,
       "rawName": "SENTRYS. MORTAR GAS",
       "cooldown": 180.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3859732805
     },
     {
       "stratagemTypeId": 58,
@@ -1049,7 +1108,8 @@
       "experimental": false,
       "rawName": "SENTRYS. ROCKET",
       "cooldown": 150.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3847625280
     },
     {
       "stratagemTypeId": 59,
@@ -1069,7 +1129,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. AIR BURST ROCKET LAUNCHER",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 908842877
     },
     {
       "stratagemTypeId": 60,
@@ -1088,7 +1149,8 @@
       "experimental": false,
       "rawName": "BACKPACK. HOVERPACK BACKPACK",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 2861095790
     },
     {
       "stratagemTypeId": 61,
@@ -1108,7 +1170,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. RAILGUN ",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 2739946883
     },
     {
       "stratagemTypeId": 62,
@@ -1127,7 +1190,8 @@
       "experimental": false,
       "rawName": "BACKPACK. GUARD DOG FLAMETHROWER (Drone)",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 1522042130
     },
     {
       "stratagemTypeId": 63,
@@ -1146,7 +1210,8 @@
       "experimental": false,
       "rawName": "ORBITAL. RAILCANNON",
       "cooldown": 180.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 201738752
     },
     {
       "stratagemTypeId": 64,
@@ -1163,7 +1228,8 @@
       "experimental": false,
       "rawName": "CARRYABLE BOMB STING",
       "cooldown": 300.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 286504961
     },
     {
       "stratagemTypeId": 65,
@@ -1182,7 +1248,8 @@
       "experimental": false,
       "rawName": "EMPLACEMENTS. DEFENSE WALL GRENADE LAUNCHER",
       "cooldown": 120.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3575510428
     },
     {
       "stratagemTypeId": 66,
@@ -1199,7 +1266,8 @@
       "experimental": true,
       "rawName": "TANK. TANK RELOAD CANISTER",
       "cooldown": 6.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 67,
@@ -1218,7 +1286,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. CHEM GUN",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 2209326359
     },
     {
       "stratagemTypeId": 68,
@@ -1235,7 +1304,8 @@
       "experimental": false,
       "rawName": "ORBITAL. WALKING BARRAGE SMOKE",
       "cooldown": 120.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 2659326411
     },
     {
       "stratagemTypeId": 69,
@@ -1254,7 +1324,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. LASER CANNON",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 1824080916
     },
     {
       "stratagemTypeId": 70,
@@ -1271,7 +1342,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. LASER RIFLE ION",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 1072267050
     },
     {
       "stratagemTypeId": 71,
@@ -1288,7 +1360,8 @@
       "experimental": true,
       "rawName": "MISSIONS. TCS 03 THUMPER",
       "cooldown": 30.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 72,
@@ -1305,7 +1378,8 @@
       "experimental": false,
       "rawName": "EAGLE. CLUSTERBOMBS",
       "cooldown": 15.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 4102799034
     },
     {
       "stratagemTypeId": 73,
@@ -1324,7 +1398,8 @@
       "experimental": false,
       "rawName": "SENTRYS. GATLING",
       "cooldown": 150.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 505315679
     },
     {
       "stratagemTypeId": 74,
@@ -1341,7 +1416,8 @@
       "experimental": false,
       "rawName": "BACKPACK. DIRECTIONAL ENERGY SHIELD",
       "cooldown": 300.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3878750210
     },
     {
       "stratagemTypeId": 75,
@@ -1358,7 +1434,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. ARC THROWER ",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 612174174
     },
     {
       "stratagemTypeId": 76,
@@ -1375,7 +1452,8 @@
       "experimental": true,
       "rawName": "PRESIDENT REWARDS. ROCKET SENTRY",
       "cooldown": 45.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 77,
@@ -1392,7 +1470,8 @@
       "experimental": true,
       "rawName": "VEHICLES. FAST RECON VEHICLE (Resupply Auto Turret) (Booster)",
       "cooldown": 1200.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 78,
@@ -1409,7 +1488,8 @@
       "experimental": true,
       "rawName": "MISSIONS. PROSPECTING DRILL",
       "cooldown": 30.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 79,
@@ -1426,7 +1506,8 @@
       "experimental": true,
       "rawName": "BOMBER. CARPET (BOMB)",
       "cooldown": 45.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 80,
@@ -1443,7 +1524,8 @@
       "experimental": true,
       "rawName": "MISSIONS. CARGO CONTAINER",
       "cooldown": 120.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 81,
@@ -1460,7 +1542,8 @@
       "experimental": true,
       "rawName": "MISSIONS. BUG PLUG",
       "cooldown": 120.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 82,
@@ -1477,7 +1560,8 @@
       "experimental": false,
       "rawName": "BACKPACK. GUARD DOG (Drone)",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 4111938309
     },
     {
       "stratagemTypeId": 83,
@@ -1496,7 +1580,8 @@
       "experimental": false,
       "rawName": "ORBITAL. SMOKE STRIKE",
       "cooldown": 75.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3885085517
     },
     {
       "stratagemTypeId": 84,
@@ -1515,7 +1600,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. SPEAR",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3186527793
     },
     {
       "stratagemTypeId": 85,
@@ -1532,7 +1618,8 @@
       "experimental": true,
       "rawName": "MISSIONS. Cyborg Carry Data",
       "cooldown": 10.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 86,
@@ -1549,7 +1636,8 @@
       "experimental": false,
       "rawName": "CONSUMABLES. HEALTH PACK RACK",
       "cooldown": 300.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3852140214
     },
     {
       "stratagemTypeId": 87,
@@ -1566,7 +1654,8 @@
       "experimental": true,
       "rawName": "MISSIONS. SHOULDER MOUNTED CAMERA",
       "cooldown": 10.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 88,
@@ -1583,7 +1672,8 @@
       "experimental": true,
       "rawName": "MISSIONS. Carry Data",
       "cooldown": 10.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 89,
@@ -1600,7 +1690,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. GRENADE LAUNCHER",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 1164561103
     },
     {
       "stratagemTypeId": 90,
@@ -1617,7 +1708,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. SHARK ENERGY WEAPON",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 2828810781
     },
     {
       "stratagemTypeId": 91,
@@ -1634,7 +1726,8 @@
       "experimental": true,
       "rawName": "PRESIDENT REWARDS. MACHINEGUN",
       "cooldown": 600.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 92,
@@ -1651,7 +1744,8 @@
       "experimental": false,
       "rawName": "ORBITAL. AIRBURST STRIKE",
       "cooldown": 90.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 4266803236
     },
     {
       "stratagemTypeId": 93,
@@ -1668,7 +1762,8 @@
       "experimental": true,
       "rawName": "MISSIONS. JAMMED PINATA",
       "cooldown": 0.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 94,
@@ -1685,7 +1780,8 @@
       "experimental": true,
       "rawName": "MISSIONS. RAISE FLAG NO CLEAR AREA",
       "cooldown": 30.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 95,
@@ -1702,7 +1798,8 @@
       "experimental": true,
       "rawName": "MISSIONS. REMOTE EXPLOSIVES",
       "cooldown": 30.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 96,
@@ -1719,7 +1816,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. HEAVY FLAMETHROWER",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 1256411515
     },
     {
       "stratagemTypeId": 97,
@@ -1736,7 +1834,8 @@
       "experimental": false,
       "rawName": "VEHICLES. COMBAT WALKER BREACHER",
       "cooldown": 420.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 4190666565
     },
     {
       "stratagemTypeId": 98,
@@ -1753,7 +1852,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. MINI MISSILE SILO",
       "cooldown": 180.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 699439563
     },
     {
       "stratagemTypeId": 99,
@@ -1770,7 +1870,8 @@
       "experimental": true,
       "rawName": "PRESIDENT REWARDS. HEALTH PACK RACK",
       "cooldown": 30.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 100,
@@ -1787,7 +1888,8 @@
       "experimental": false,
       "rawName": "VEHICLES. COMBAT WALKER LUMBERER",
       "cooldown": 420.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 1868571870
     },
     {
       "stratagemTypeId": 101,
@@ -1807,7 +1909,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. MACHINEGUN",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3787370254
     },
     {
       "stratagemTypeId": 102,
@@ -1824,7 +1927,8 @@
       "experimental": true,
       "rawName": "TUTORIAL REINFORCEMENT BEACON",
       "cooldown": 6.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 103,
@@ -1841,7 +1945,8 @@
       "experimental": true,
       "rawName": "MISSIONS. POISON DRILL",
       "cooldown": 120.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 104,
@@ -1858,7 +1963,8 @@
       "experimental": true,
       "rawName": "TANK. TANK RELOAD AT",
       "cooldown": 6.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 105,
@@ -1875,7 +1981,8 @@
       "experimental": false,
       "rawName": "BACKPACK. BALLISTIC SHIELD BACKPACK",
       "cooldown": 240.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 4062012700
     },
     {
       "stratagemTypeId": 106,
@@ -1894,7 +2001,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. WASP",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 2907493822
     },
     {
       "stratagemTypeId": 107,
@@ -1911,7 +2019,8 @@
       "experimental": true,
       "rawName": "MISSIONS. EMERGENCY EXTRACTION BEACON",
       "cooldown": 180.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 108,
@@ -1928,7 +2037,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. EXPENDABLE MACHINEGUN",
       "cooldown": 70.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3510454279
     },
     {
       "stratagemTypeId": 109,
@@ -1945,7 +2055,8 @@
       "experimental": true,
       "rawName": "BOMBER. GUNPODS",
       "cooldown": 45.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 110,
@@ -1964,7 +2075,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. SLEDGE HAMMER",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3962328364
     },
     {
       "stratagemTypeId": 111,
@@ -1983,7 +2095,8 @@
       "experimental": false,
       "rawName": "BACKPACK. SUPPLY BACKPACK",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 1181551516
     },
     {
       "stratagemTypeId": 112,
@@ -2000,7 +2113,8 @@
       "experimental": true,
       "rawName": "MISSIONS. MOBILE COMMS RELAY",
       "cooldown": 120.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 113,
@@ -2017,7 +2131,8 @@
       "experimental": true,
       "rawName": "MISSIONS CLAN STATION. Carpet Bombing Run",
       "cooldown": 900.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 114,
@@ -2036,7 +2151,8 @@
       "experimental": false,
       "rawName": "EMPLACEMENTS. TESLA TOWER",
       "cooldown": 120.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 2682182269
     },
     {
       "stratagemTypeId": 115,
@@ -2053,7 +2169,8 @@
       "experimental": true,
       "rawName": "BOMBER. CARPET (500)",
       "cooldown": 45.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 116,
@@ -2072,7 +2189,8 @@
       "experimental": false,
       "rawName": "VEHICLES. FAST RECON VEHICLE (FRV)",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 800660187
     },
     {
       "stratagemTypeId": 117,
@@ -2092,7 +2210,8 @@
       "experimental": false,
       "rawName": "ORBITAL. NAPALM BARRAGE",
       "cooldown": 240.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 2214809960
     },
     {
       "stratagemTypeId": 118,
@@ -2112,7 +2231,8 @@
       "experimental": false,
       "rawName": "ORBITAL. LASER",
       "cooldown": 300.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3197981335
     },
     {
       "stratagemTypeId": 119,
@@ -2129,7 +2249,8 @@
       "experimental": true,
       "rawName": "MISSIONS. Scrambler",
       "cooldown": 180.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 120,
@@ -2146,7 +2267,8 @@
       "experimental": true,
       "rawName": "PRESIDENT REWARDS. AMMO CACHE",
       "cooldown": 30.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 121,
@@ -2163,7 +2285,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. MINIGUN",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 314892714
     },
     {
       "stratagemTypeId": 122,
@@ -2180,7 +2303,8 @@
       "experimental": true,
       "rawName": "MISSIONS. IMMEDIATE EXTRACTION BEACON",
       "cooldown": 180.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 123,
@@ -2199,7 +2323,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. FLAMETHROWER",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 2114360362
     },
     {
       "stratagemTypeId": 124,
@@ -2216,7 +2341,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. HARPOON GUN ",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 1348724067
     },
     {
       "stratagemTypeId": 125,
@@ -2233,7 +2359,8 @@
       "experimental": true,
       "rawName": "BOMBER. CARPET (WASP)",
       "cooldown": 45.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 126,
@@ -2255,7 +2382,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. MELEE FLAG",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 240614143
     },
     {
       "stratagemTypeId": 127,
@@ -2274,7 +2402,8 @@
       "experimental": false,
       "rawName": "BACKPACK. Laser Rifle (Drone)",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 4104118636
     },
     {
       "stratagemTypeId": 128,
@@ -2291,7 +2420,8 @@
       "experimental": true,
       "rawName": "SEAF Squad",
       "cooldown": 120.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 129,
@@ -2308,7 +2438,8 @@
       "experimental": false,
       "rawName": "SENTRYS. MORTAR",
       "cooldown": 180.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 689724506
     },
     {
       "stratagemTypeId": 130,
@@ -2325,7 +2456,8 @@
       "experimental": false,
       "rawName": "ORBITAL. PRECISION STRIKE",
       "cooldown": 80.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 1497469599
     },
     {
       "stratagemTypeId": 131,
@@ -2344,7 +2476,8 @@
       "experimental": false,
       "rawName": "EMPLACEMENTS. ANTI-PERSONNEL MINE DEPLOYER",
       "cooldown": 120.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 972366152
     },
     {
       "stratagemTypeId": 132,
@@ -2363,7 +2496,8 @@
       "experimental": false,
       "rawName": "BACKPACK. HELLBOMB",
       "cooldown": 300.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 974215363
     },
     {
       "stratagemTypeId": 133,
@@ -2380,7 +2514,8 @@
       "experimental": false,
       "rawName": "SENTRYS. MACHINEGUN",
       "cooldown": 90.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 1565347406
     },
     {
       "stratagemTypeId": 134,
@@ -2397,7 +2532,8 @@
       "experimental": true,
       "rawName": "MISSIONS. SPIRE STERILIZER",
       "cooldown": 30.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 135,
@@ -2414,7 +2550,8 @@
       "experimental": true,
       "rawName": "MISSIONS. CALL IN DESTROYER",
       "cooldown": 120.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 136,
@@ -2431,7 +2568,8 @@
       "experimental": false,
       "rawName": "MISSIONS. REINFORCEMENT BEACON",
       "cooldown": 6.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 137,
@@ -2450,7 +2588,8 @@
       "experimental": false,
       "rawName": "ORBITAL. 380MM HE BARRAGE",
       "cooldown": 240.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 623013378
     },
     {
       "stratagemTypeId": 138,
@@ -2467,7 +2606,8 @@
       "experimental": true,
       "rawName": "VEHICLES. FAST RECON VEHICLE (Flamer) (Booster)",
       "cooldown": 1200.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 139,
@@ -2486,7 +2626,8 @@
       "experimental": false,
       "rawName": "EAGLE. Gas AIRSTRIKE",
       "cooldown": 15.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 2133792884
     },
     {
       "stratagemTypeId": 140,
@@ -2503,7 +2644,8 @@
       "experimental": true,
       "rawName": "BOMBER. CARPET (SMOKE)",
       "cooldown": 45.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 141,
@@ -2520,7 +2662,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. BELT FED GRENADE LAUNCHER",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 4063863184
     },
     {
       "stratagemTypeId": 142,
@@ -2537,7 +2680,8 @@
       "experimental": true,
       "rawName": "MISSIONS. Upload Discovery",
       "cooldown": 1.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 143,
@@ -2554,7 +2698,8 @@
       "experimental": true,
       "rawName": "MISSIONS. DRILLING CHARGE",
       "cooldown": 10.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 144,
@@ -2571,7 +2716,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. PIERCER RIFLE STING ",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 4017613378
     },
     {
       "stratagemTypeId": 145,
@@ -2590,7 +2736,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. RECOILLESS RIFLE",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 1413763782
     },
     {
       "stratagemTypeId": 146,
@@ -2609,7 +2756,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. GRENADE LAUNCHER TACTICAL",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 1467807537
     },
     {
       "stratagemTypeId": 147,
@@ -2626,7 +2774,8 @@
       "experimental": true,
       "rawName": "MISSIONS CLAN STATION. Nuke",
       "cooldown": 1200.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 148,
@@ -2648,7 +2797,8 @@
       "experimental": false,
       "rawName": "EAGLE. NAPALM AIRSTRIKE",
       "cooldown": 15.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 2706497356
     },
     {
       "stratagemTypeId": 149,
@@ -2668,7 +2818,8 @@
       "experimental": false,
       "rawName": "BACKPACK. JUMPPACK BACKPACK",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 2981920770
     },
     {
       "stratagemTypeId": 150,
@@ -2687,7 +2838,8 @@
       "experimental": false,
       "rawName": "VEHICLES. FAST RECON VEHICLE (Ramming Flamethrower)",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 772085330
     },
     {
       "stratagemTypeId": 151,
@@ -2704,7 +2856,8 @@
       "experimental": false,
       "rawName": "ORBITAL. 120MM HE STRIKE",
       "cooldown": 180.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 2273387135
     },
     {
       "stratagemTypeId": 152,
@@ -2721,7 +2874,8 @@
       "experimental": false,
       "rawName": "SENTRYS. AUTOCANNON",
       "cooldown": 150.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 2393461238
     },
     {
       "stratagemTypeId": 153,
@@ -2738,7 +2892,8 @@
       "experimental": true,
       "rawName": "MISSIONS. CARGO CONTAINER",
       "cooldown": 120.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 154,
@@ -2757,7 +2912,8 @@
       "experimental": false,
       "rawName": "EMPLACEMENTS. INCENDIARY MINE DEPLOYER",
       "cooldown": 120.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3795131370
     },
     {
       "stratagemTypeId": 155,
@@ -2774,14 +2930,17 @@
       "experimental": true,
       "rawName": "BOMBER. REARM",
       "cooldown": 300.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 156,
       "itemId": 2428534546,
-      "mixId": 2428534546,
+      "mixId": 2257364273,
       "aliases": [],
-      "effectIds": [],
+      "effectIds": [
+        1439
+      ],
       "extendedId": 9003,
       "zh": "“秃鹫”迷你核打击",
       "name": "Buzzard Mini-Nuke Strike",
@@ -2791,7 +2950,8 @@
       "experimental": true,
       "rawName": "BOMBER. NUKE",
       "cooldown": 45.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": true,
+      "licenseMixId": 3713958336
     },
     {
       "stratagemTypeId": 157,
@@ -2811,7 +2971,8 @@
       "experimental": false,
       "rawName": "EAGLE. 110mm ROCKET PODS",
       "cooldown": 15.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 2975812841
     },
     {
       "stratagemTypeId": 158,
@@ -2830,7 +2991,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. SNIPER",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3499930023
     },
     {
       "stratagemTypeId": 159,
@@ -2849,7 +3011,8 @@
       "experimental": false,
       "rawName": "ORBITAL CONFETTI",
       "cooldown": 80.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3318281709
     },
     {
       "stratagemTypeId": 160,
@@ -2868,7 +3031,8 @@
       "experimental": false,
       "rawName": "BACKPACK. GUARD DOG GAS PROJECTOR (Drone)",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3775923387
     },
     {
       "stratagemTypeId": 161,
@@ -2885,7 +3049,8 @@
       "experimental": true,
       "rawName": "PRESIDENT REWARDS. JUMPPACK BACKPACK",
       "cooldown": 90.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 162,
@@ -2904,7 +3069,8 @@
       "experimental": false,
       "rawName": "EMPLACEMENTS. HEAVY MACHINEGUN EMPLACEMENT",
       "cooldown": 180.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3359290157
     },
     {
       "stratagemTypeId": 163,
@@ -2921,7 +3087,8 @@
       "experimental": true,
       "rawName": "MISSIONS. SOS Beacon",
       "cooldown": 180.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 164,
@@ -2938,7 +3105,8 @@
       "experimental": false,
       "rawName": "EAGLE. (NOT USED) AIR-TO-AIR MISSLES",
       "cooldown": 15.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 8469881
     },
     {
       "stratagemTypeId": 165,
@@ -2957,7 +3125,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. EXPENDABLE ANTI-TANK",
       "cooldown": 70.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 825901199
     },
     {
       "stratagemTypeId": 166,
@@ -2974,7 +3143,8 @@
       "experimental": true,
       "rawName": "MISSIONS. EXTRACTION",
       "cooldown": 300.0,
-      "inOfficialCatalog": false
+      "inOfficialCatalog": false,
+      "licenseMixId": null
     },
     {
       "stratagemTypeId": 167,
@@ -2993,7 +3163,8 @@
       "experimental": false,
       "rawName": "TEAM WEAPONS. LASER PULSE CANNON",
       "cooldown": 480.0,
-      "inOfficialCatalog": true
+      "inOfficialCatalog": true,
+      "licenseMixId": 3358717501
     }
   ]
 }

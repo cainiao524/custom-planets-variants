@@ -1124,6 +1124,8 @@ class _PickRewardsState extends State<_PickRewards> {
       if (filter == 1 && e.value['extended'] != true) return false;
       if (filter == 2 && e.value['extended'] == true) return false;
       if (filter == 3 && !picked.contains(e.key)) return false;
+      if (filter == 4 && e.value['archived'] != true) return false;
+      if (_archiveMatches(e.value, needle)) return true;
       if (needle.startsWith('#')) {
         return e.key == int.tryParse(needle.substring(1));
       }
@@ -1162,6 +1164,8 @@ class _PickRewardsState extends State<_PickRewards> {
                   t('扩展', 'Extended'),
                   t('官方', 'Official'),
                   t('已选', 'Selected'),
+                  if (index.rows.values.any((r) => r['archived'] == true))
+                    t('永久归档', 'Archive'),
                 ].indexed)
                   ChoiceChip(
                     label: Text(name),
@@ -1203,7 +1207,10 @@ class _PickRewardsState extends State<_PickRewards> {
                           subtitle: Text(
                             [
                               '#$id',
-                              if (row['extended'] == true) t('扩展', 'Extended'),
+                              if (row['archived'] == true)
+                                ..._archiveDetails(row, widget.en)
+                              else if (row['extended'] == true)
+                                t('扩展', 'Extended'),
                               if (index.mix(id) != null)
                                 'MixID ${index.mix(id)}',
                               if (old != null && old != id)

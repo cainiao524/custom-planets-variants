@@ -40,7 +40,7 @@ def main():
         ids.update(map(int, json.loads((assets/'effect_overrides.json').read_text('utf8'))))
         # Reference-only records remain searchable, never promoted to live definitions.
         catalog = initial['catalog']
-        assert len(catalog['effects']) == 319
+        assert len(catalog['effects']) == 321
         actual = [row['id'] for key in ('effects','referenceEffects','documented') for row in catalog[key]]
         assert len(actual) == len(ids) and set(actual) == ids
         known = next(row for row in initial['catalog']['planets'] if row['id'] == 0)

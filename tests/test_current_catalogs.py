@@ -40,7 +40,7 @@ class CurrentCatalogs(unittest.TestCase):
         self.assertEqual(dict(atlas['terrains']), table)
         self.assertEqual(atlas['weather'].keys(), atlas['worlds'].keys())
         reference = read('assets/terrain_reference.json')
-        self.assertEqual((reference["warId"], reference["layoutVersion"]), (801, 730))
+        self.assertEqual((reference["warId"], reference["layoutVersion"]), (801, 731))
         self.assertEqual(len(reference["planetInfos"]), 273)
         for row in reference["planetInfos"]:
             key = str(row["index"])
@@ -82,9 +82,13 @@ class CurrentCatalogs(unittest.TestCase):
             if eid == 1438:
                 self.assertEqual(trial['extendedId'], 9034)
         events = read('assets/atlas.json')['events']
-        self.assertIn(dict(effectIds=[1437, 1438], planetIndices=[]), events)
+        self.assertFalse(any({1437,1438,1439,1440}.intersection(e['effectIds']) for e in events))
         native = read('assets/native_effects.json')['byPlanet']
-        self.assertEqual(native['65'], [1202, 1203])
+        for eid, tid, mix, indices in [(1439,156,2257364273,{245,246,249}), (1440,46,1402882285,{72,110,111})]:
+            self.assertEqual({int(p) for p, ids in native.items() if eid in ids}, indices)
+            self.assertEqual(rows[eid]['values'], [mix, 3])
+            entry, = [t for t in trials if eid in t['effectIds']]
+            self.assertEqual((entry['stratagemTypeId'], entry['mixId']), (tid, mix))
         self.assertFalse(any({1437, 1438}.intersection(ids) for ids in native.values()))
         for group in read('assets/hostops_planet_effects.json')['variantGroups']:
             self.assertFalse({1437, 1438}.intersection(group['effectIds']))

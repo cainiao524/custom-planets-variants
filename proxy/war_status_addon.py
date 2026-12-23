@@ -38,9 +38,9 @@ NATIVE_ENEMY_EFFECTS = {1361: 3}
 # Verified local catalog constants. Keep in sync with assets/atlas.json.
 EXTENDED = {9001: (1595311067, 1595311067, 2),
  9002: (4057060964, 4057060964, 3),
- 9003: (2428534546, 2428534546, 1),
+ 9003: (2428534546, 2257364273, 1),
  9004: (4092289539, 4092289539, 2),
- 9005: (843717858, 843717858, 2),
+ 9005: (843717858, 1402882285, 2),
  9006: (363224733, 363224733, 1),
  9007: (1790243961, 1790243961, 3),
  9008: (3281702796, 3281702796, 2),
@@ -262,7 +262,7 @@ TRIAL_TABLE = {
     43: (2230051894, 2230051894, 0, 0),
     44: (3193297673, 1134323464, 0, 0),
     45: (3989310204, 3989310204, 0, 0),
-    46: (843717858, 843717858, 2, 155),
+    46: (843717858, 1402882285, 2, 155),
     47: (3843705076, 485637029, 0, 0),
     48: (3085503322, 3157053145, 0, 0),
     49: (4261593827, 2961443701, 0, 0),
@@ -372,7 +372,7 @@ TRIAL_TABLE = {
     153: (2670122272, 2670122272, 0, 0),
     154: (2742141597, 3111134131, 0, 0),
     155: (2218957487, 2218957487, 0, 0),
-    156: (2428534546, 2428534546, 1, 155),
+    156: (2428534546, 2257364273, 1, 155),
     157: (1979913877, 3723465233, 3, 54),
     158: (2207713849, 376960160, 0, 0),
     159: (4267557474, 376245393, 0, 0),
@@ -398,9 +398,54 @@ def trial_items(rows):
         all(type(r.get(k)) is int and 0<r[k]<=0xffffffff for k in ('itemId','mixId'))})
 
 
+def public_links(rows):
+    # Preserve the native parent relation before any local trial overlay.
+    from collections import Counter
+    def counts(category):
+        return Counter(r['mixId'] for r in rows if isinstance(r, dict) and
+                       r.get('progressionCategory') == category and type(r.get('mixId')) is int
+                       and 0 < r['mixId'] <= 0xffffffff)
+    permits, children = counts(11), counts(10)
+    links = {(r['itemId'], r['mixId'], r['parentId']) for r in rows
+             if isinstance(r, dict) and r.get('progressionCategory') == 10
+             and all(type(r.get(k)) is int and 0 < r[k] <= 0xffffffff
+                     for k in ('itemId', 'mixId', 'parentId'))
+             and permits[r['parentId']] == 1 and children[r['mixId']] == 1}
+    return sorted(links)
+
+
 def companion_types(types):
     # The game provides Buzzard Rearm. Only grant #155 when explicitly selected.
     return sorted({TRIAL_TABLE[t][3] for t in types} - {0, BUZZARD_REARM})
+
+
+# The plan can only transport bounded numeric grant identities.
+# No remote code, file names, item payloads or arbitrary effect fields are accepted.
+ARCHIVE_BASE, ARCHIVE_END = 1_000_000, 2_000_000
+ARCHIVE_TEMPLATE = dict(id=1279,gameplayEffectId32=0,effectType=32,flags=0,nameHash=1181673243,
+    descriptionFluffHash=0,descriptionGamePlayLongHash=1569800370,descriptionGamePlayShortHash=2151089975,
+    valueTypes=[4,1],values=[2074801524,0])
+
+
+def archive_extensions(plan):
+    raw=plan.get('archivedGrants',[])
+    if not isinstance(raw,list) or len(raw)>8192:
+        raise ValueError("无效的归档目录")
+    extra,categories={},{}
+    pairs={(v[1],v[2]) for v in EXTENDED.values()}
+    for row in raw:
+        if not isinstance(row,list) or len(row)!=5 or any(type(n) is not int for n in row):
+            raise ValueError("无效的归档参数")
+        eid,item,mix,uses,category=row
+        if (not ARCHIVE_BASE<=eid<ARCHIVE_END or eid in extra or not 0<=item<=0xffffffff or
+                not 0<mix<=0xffffffff or category not in (0,10,11) or (item==0 and category!=0) or
+                not 0<=uses<=65535 or (mix,uses) in pairs or
+                (eid-ARCHIVE_BASE-mix*37-uses*7919)%1_000_000>len(raw)):
+            raise ValueError("归档编号或物品冲突")
+        pairs.add((mix,uses))
+        extra[eid]=(item,mix,uses)
+        categories[eid]=category
+    return extra,categories
 
 
 class BuzzardTrial:
@@ -409,6 +454,8 @@ class BuzzardTrial:
     def __init__(self):
         self.ready=set()
         self.extensions=set()
+        self.extended=dict(EXTENDED)
+        self.categories={}
         self.pre_register=False
         self.registered={'items':set(), 'effects':set()}
         self.collisions={'items':set(), 'effects':set()}
@@ -491,11 +538,19 @@ class BuzzardTrial:
                     self.observed={}
 
     def sync_extended(self, plan):
+        extra,categories=archive_extensions(plan)
+        table={**EXTENDED,**extra}
+        changed={i for i in set(self.categories)|set(categories) if
+                 self.extended.get(i)!=table.get(i) or self.categories.get(i)!=categories.get(i)}
+        for key in ('items','effects'):
+            self.registered[key].difference_update(changed)
+            self.collisions[key].difference_update(changed)
+        self.extended,self.categories=table,categories
         ids = {i for row in plan.get('targets',[]) if row.get('enabled',True)
-               for i in row.get('effects',[]) if i in EXTENDED}
-        ids.update(set(plan.get('galaxy',{}).get('effects',[])) & EXTENDED.keys())
+               for i in row.get('effects',[]) if i in self.extended}
+        ids.update(set(plan.get('galaxy',{}).get('effects',[])) & self.extended.keys())
         self.pre_register=plan.get('preRegister',plan.get('galaxy',{}).get('preRegister',plan.get('schema')==2)) is True
-        self.extensions=set(EXTENDED) if self.pre_register else ids
+        self.extensions=set(self.extended) if self.pre_register else ids
 
     def invalidate(self,key):
         self.ready.discard(key)
@@ -505,7 +560,7 @@ class BuzzardTrial:
     def registrations(self):
         regs={TRIAL_BASE+t:TRIAL_TABLE[t][:3] for t in self.types
               if not (self.pre_register and t in EXTENSION_FOR_TYPE)}
-        regs.update({k:EXTENDED[k] for k in sorted(self.extensions)})
+        regs.update({k:self.extended[k] for k in sorted(self.extensions)})
         for t in companion_types(self.types):
             regs[TRIAL_BASE+t]=TRIAL_TABLE[t][:3]
         # Unknown item IDs can be saved in advance. Never invent catalog items for them.
@@ -548,11 +603,29 @@ class BuzzardTrial:
                 for eid,(stable,mix,_) in regs.items():
                     # Dark Fluid Vessel is a mission item. The original #1389
                     # grant points to its category-0 mix, never add a second row.
-                    category=0 if (stable,mix)==TRIAL_TABLE[32][:2] else 10
-                    if live.get(mix)=={(stable,category)} and occupied.get(stable)=={mix}:
+                    category=self.categories.get(eid,0 if (stable,mix)==TRIAL_TABLE[32][:2] else 10)
+                    if not stable:
+                        # An unknown item can only be referenced if this response
+                        # proves a single, unambiguous identity. Never synthesize it.
+                        candidates=live.get(mix,set())
+                        if len(candidates)==1:
+                            item,cat=next(iter(candidates))
+                            if cat in (0,10,11) and 0<item<=0xffffffff and occupied.get(item)=={mix}:
+                                continue
+                        conflicts.add(eid)
                         continue
-                    if mix in live or stable in occupied or category==0:
-                        if eid in EXTENDED:
+                    if live.get(mix)=={(stable,category)}:
+                        if occupied.get(stable)=={mix}:
+                            continue
+                        # CQC-1's official child and self-Mix alias share the
+                        # same ItemID. Accept only this complete known pair.
+                        if (eid in self.categories and category==10 and
+                                (stable,mix)==TRIAL_TABLE[126][:2] and
+                                live.get(stable)=={(stable,10)} and
+                                occupied.get(stable)=={mix,stable}):
+                            continue
+                    if mix in live or stable in occupied or category!=10:
+                        if eid in self.extended:
                             conflicts.add(eid)
                         else:
                             trial_collision=True
@@ -566,15 +639,22 @@ class BuzzardTrial:
                 candidates=[r for r in rows if r.get('effectType')==32 and r.get('valueTypes')==[4,1]
                             and isinstance(r.get('values'),list) and len(r['values'])==2]
                 if not candidates:
-                    return
-                template=next((r for r in candidates if r.get('id')==1279),candidates[0])
+                    # A retired type may vanish entirely. Never guess if the live
+                    # server still advertises type 32 with an incompatible shape.
+                    if (not self.categories or any(r.get('effectType')==32 for r in rows)
+                            or not any(isinstance(r.get('values'),list) and
+                                       isinstance(r.get('valueTypes'),list) and type(r.get('effectType')) is int for r in rows)):
+                        return
+                    template=ARCHIVE_TEMPLATE
+                else:
+                    template=next((r for r in candidates if r.get('id')==1279),candidates[0])
                 self.official={r['id']:r['values'][0] for r in candidates if type(r.get('id')) is int
                                and type(r['values'][0]) is int and 0<r['values'][0]<=0xffffffff}
                 self.bindings={item:self.observed[item] for item,eid in self.manual_ids.items() if eid in regs}
                 occupied={r.get('id') for r in rows}
                 for eid,(_,mix,uses) in regs.items():
                     if eid in occupied:
-                        if eid in EXTENDED:
+                        if eid in self.extended:
                             conflicts.add(eid)
                         else:
                             trial_collision=True
@@ -622,7 +702,7 @@ class BuzzardTrial:
             state=self.report.get('planets',{}).get(planet)
             companions=companion_types(types)
             present={self.official[e] for e in active if e in self.official} | event_mix.get(planet,set())
-            present.update(EXTENDED[e][1] for e in active if e in EXTENDED)
+            present.update(self.extended[e][1] for e in active if e in self.extended and e not in self.official)
             missing=[]
             local=[]
             for t in dict.fromkeys((*types,*companions)):
@@ -794,6 +874,81 @@ def item_id(value):
     return type(value) is int and 0 < value <= 0xFFFFFFFF
 
 
+def local_permit_binding(t):
+    """Mirror Rust's type/identity check. This is never an official licence."""
+    stable = TRIAL_TABLE[t][0]
+    parent = 0xec500000 + t
+    m = 0x5bd1e995
+    key = stable * m & 0xffffffff
+    child = (((key ^ (key >> 24)) * m) ^ (parent * m)) & 0xffffffff
+    return t, stable, parent, child
+
+
+def checked_local_permits(plan):
+    if not isinstance(plan, dict) or plan.get("enabled") is not True:
+        return ()
+    values = plan.get("localPermits", [])
+    if not values:
+        return ()
+    if not isinstance(values, list) or len(values) > len(TRIAL_TABLE):
+        raise ValueError("invalid local permits")
+    manual = plan.get("items")
+    if not isinstance(manual, list) or len(manual) > 128 or not all(
+            isinstance(r, dict) and item_id(r.get("mixId")) for r in manual):
+        raise ValueError("invalid inventory entries")
+    occupied = {r["mixId"] for r in manual}
+    result = []
+    for pair in values:
+        if (not isinstance(pair, list) or len(pair) != 4 or not all(map(item_id, pair))
+                or pair[0] not in TRIAL_TABLE or local_permit_binding(pair[0]) != tuple(pair)
+                or len(set(pair[1:])) != 3 or occupied.intersection(pair[2:])):
+            raise ValueError("unexpected local permit")
+        occupied.update(pair[2:])
+        result.append(tuple(pair))
+    return tuple(result)
+
+
+def append_local_permits(rows, bindings):
+    """Operate on the outgoing copy only, after all native and temporary ID checks."""
+    if not isinstance(rows, list) or not rows or not all(
+            isinstance(r, dict) and item_id(r.get('itemId')) and item_id(r.get('mixId'))
+            and type(r.get('progressionCategory')) is int
+            and (r.get('parentId') is None or item_id(r['parentId'])) for r in rows):
+        raise ValueError("incomplete item catalogue")
+    occupied, by_stable, by_mix = set(), {}, {}
+    for r in rows:
+        occupied.update((r['itemId'], r['mixId'], r.get('parentId')))
+        by_stable.setdefault(r['itemId'], []).append(r)
+        by_mix.setdefault(r['mixId'], []).append(r)
+    additions, registered, blocked, replaced = [], set(), [], []
+    for binding in bindings:
+        t, stable, permit, child = binding
+        originals = by_stable.get(stable, [])
+        # A real or incomplete parent is never overwritten. Keep the original
+        # unparented trial row (e.g. flare) and the category-0 Dark Fluid vessel.
+        if any(r['progressionCategory'] == 10 and r.get('parentId') for r in originals):
+            replaced.append(t)
+            continue
+        def original_trial(r):
+            return ((r['progressionCategory'] == 10 and r['mixId'] == stable and not r.get('parentId'))
+                    or (t == 32 and r['progressionCategory'] == 0 and r['mixId'] == TRIAL_TABLE[t][1]))
+        if (permit in occupied or child in occupied or len(originals) > 1
+                or any(not original_trial(r) for r in originals)
+                or any(r['itemId'] != stable for r in by_mix.get(stable, []))
+                or (stable in occupied and not originals)):
+            blocked.append(t)
+            continue
+        # Do not copy another stratagem's price, upgrade tags or prerequisites.
+        base = dict(requiredLevel=0, tags=[], requiredItems=[], buyPrice=[], sellPrice=[])
+        additions.append(dict(base, itemId=permit, mixId=permit,
+                              progressionCategory=11, isConsumable=False))
+        additions.append(dict(base, itemId=stable, mixId=child, parentId=permit,
+                              progressionCategory=10, isConsumable=True))
+        registered.add(binding)
+        occupied.update((stable, permit, child))
+    return rows + additions if additions else rows, registered, blocked, replaced
+
+
 def progression_ids(rows):
     """Index original catalog mix IDs, grouping attachment licenses by parent weapon.
 
@@ -868,7 +1023,7 @@ def patch_package_progress(document):
 
 
 def rewrite_inventory(document, plan, weapon_ids=(), item_ids=None, attachment_ids=None,
-                      stratagem_ids=(), warbond_items=()):
+                      stratagem_ids=(), warbond_items=(), local_ids=()):
     """Apply local unlock rows to the inventory response without changing requests."""
     def uint(value):
         return type(value) is int and 0 <= value <= 0xFFFFFFFF
@@ -936,6 +1091,8 @@ def rewrite_inventory(document, plan, weapon_ids=(), item_ids=None, attachment_i
 
     for row in added:
         grant(row["mixId"])
+    for mix_id in local_ids:
+        grant(mix_id)
     item_ids = item_ids or {}
     attachment_ids = attachment_ids or {}
     bulk = [item_ids.get(str(category), ()) for category in categories if category != 2]
@@ -1734,7 +1891,7 @@ def distinct_rewards(ids, mixes, seen, pid, recovery):
 def manual_effect(eid, options):
     # The opt-in covers ordinary IDs only. Never bypass registration or group checks.
     return (options.get('allowUnlisted') is True and type(eid) is int and
-            0 < eid < TRIAL_BASE and eid not in EXTENDED)
+            0 < eid < TRIAL_BASE and eid not in EXTENDED and not ARCHIVE_BASE<=eid<ARCHIVE_END)
 
 
 def rewrite_status(document, plan, allowed, campaign_ids=None, effect_types=None,
@@ -1742,6 +1899,7 @@ def rewrite_status(document, plan, allowed, campaign_ids=None, effect_types=None
                    recovery=None, effect_hashes=None, reward_mix=None, planet_ids=()):
     options = plan.get('galaxy') or {}
     mixes={eid:spec[1] for eid,spec in EXTENDED.items()}
+    mixes.update({eid:spec[1] for eid,spec in archive_extensions(plan)[0].items()})
     mixes.update(reward_mix or {})
     edits = active_maps(plan)
     if not options and not edits:
@@ -2311,6 +2469,8 @@ class WarStatusAddon:
                             "added": 0, "warbonds": len(self.warbond_items)}
         self.inventory = {"responses": 0, "status": "waiting", "http_status": 0, "added": 0}
         self.item_catalog = {**self.inventory, "missing_templates": 0}
+        self.local_permits = set()
+        self.permit_catalog_seen = asyncio.Event()
         self.token = ""
         self.account_id = ""
         self.special_digest = None
@@ -2370,7 +2530,7 @@ class WarStatusAddon:
                 "applied_plan_digest": self.applied_plan_digest, "effect_report": self.effect_report,
                 "atlas_cache_hits": self.cache_hits,
                 "last_status_at":self.last_status_at, "status_poll_seconds":self.poll_seconds,
-                "extended_total":len(EXTENDED),
+                "extended_total":len(self.buzzard.extended),
                 "extended_pending":sorted(self.buzzard.extensions-self.buzzard.available()
                                           -set.union(*self.buzzard.collisions.values())),
                 "extended_collisions":sorted(set.union(*self.buzzard.collisions.values())),
@@ -2415,6 +2575,7 @@ class WarStatusAddon:
                 return
             candidate = json.loads(raw)
             normalize_targets(candidate)
+            archive_extensions(candidate)
             self.plan = candidate
             self.effect_report = {}
             if self.plan.get('galaxy',{}).get('poll',300)==300:
@@ -2798,6 +2959,17 @@ class WarStatusAddon:
                                     self.region_reference_retry.clear()
             except (ValueError,TypeError,KeyError,OSError) as error:
                 self.region_reference_error=type(error).__name__
+        # Concurrent startup requests can deliver inventory before the catalogue.
+        # Never grant a pair until this session actually served its definition.
+        if (request.method == "GET" and request.pretty_host.lower() == HOST
+                and path.lower().rstrip('/') == INVENTORY.lower() and response.status_code == 200
+                and not self.permit_catalog_seen.is_set()):
+            plan, _ = self.read_preview_plan()
+            if plan and plan.get("enabled") and plan.get("localPermits"):
+                try:
+                    await asyncio.wait_for(self.permit_catalog_seen.wait(), timeout=1.5)
+                except asyncio.TimeoutError:
+                    pass
         self.process_response(flow)
 
     def terrain(self, response, document, war_id):
@@ -2942,6 +3114,36 @@ class WarStatusAddon:
         self.progression["added"] = changed
         return "applied"
 
+    def serve_local_permits(self, response, report):
+        """Publish only validated pairs, without touching the persistent catalogue."""
+        self.local_permits.clear()
+        self.permit_catalog_seen.set()
+        for key in ("localRegistered", "localBlocked", "localReplaced", "localState"):
+            report.pop(key, None)
+        plan, _ = self.read_preview_plan()
+        try:
+            bindings = checked_local_permits(plan)
+            if not bindings:
+                return
+            report['localState'] = 'incompatible'
+            if response.status_code != 200 or not response.content or len(response.content) > MAX_BODY:
+                return
+            doc = json.loads(response.content)
+            rows = doc.get("items") if isinstance(doc, dict) else doc
+            new, registered, blocked, replaced = append_local_permits(rows, bindings)
+            if registered:
+                changed = {**doc, "items": new} if isinstance(doc, dict) else new
+                if len(json.dumps(changed, separators=(',', ':')).encode()) > MAX_BODY:
+                    return
+                local_body(response, changed)
+                report["added"] += 2 * len(registered)
+                report["status"] = "applied"
+                self.local_permits = registered
+            report.update(localRegistered=sorted(r[0] for r in registered),
+                          localBlocked=blocked, localReplaced=replaced, localState="checked")
+        except (ValueError, TypeError, RecursionError):
+            report["localState"] = "invalid"
+
     def preview_armory(self, response, endpoint, report):
         plan, status = self.read_preview_plan()
         if plan is None and status == "invalid_plan":
@@ -2971,7 +3173,9 @@ class WarStatusAddon:
                     self.snapshot("item-catalog.json", {
                         "updated": time.time(),
                         "weapons": items.get("1", []),
-                        "stratagems": items.get("11", []),
+                        "stratagems": sorted({i for i, _ in trial_items(rows)}),
+                        "trialItems": trial_items(rows),
+                        "licenseLinks": public_links(rows),
                         "categories": {key: len(value) for key, value in items.items()},
                     })
                 changed_rows, report["missing_templates"] = rewrite_weapon_catalog(rows, plan, self.armory_weapons)
@@ -2985,9 +3189,16 @@ class WarStatusAddon:
                 changed = {**original, "items": changed_rows} if isinstance(original, dict) else changed_rows
                 added = len(changed_rows) - len(rows)
             else:
+                wanted = checked_local_permits(plan)
+                approved = [b for b in wanted if b in self.local_permits]
+                local_ids = tuple(n for b in approved for n in b[2:])
                 changed = rewrite_inventory(original, plan, self.armory_weapons,
                                             self.armory_item_ids, self.armory_attachment_ids,
-                                            self.armory_stratagems, tuple(self.warbond_items))
+                                            self.armory_stratagems, tuple(self.warbond_items), local_ids)
+                if wanted:
+                    held = {r.get('mixId') for r in changed.get('items', []) if isinstance(r, dict)}
+                    report['localOwned'] = [b[0] for b in approved if b[2] in held and b[3] in held]
+                    report['localWaiting'] = [b[0] for b in wanted if b not in self.local_permits]
                 added = len(changed["items"]) - len(original["items"]) if changed is not original else 0
         except (ValueError, TypeError):
             return "unsupported_response"
@@ -3063,6 +3274,9 @@ class WarStatusAddon:
         if endpoint:
             report = self.item_catalog if endpoint == "item_catalog" else self.inventory
             report.update(responses=report["responses"] + 1, http_status=response.status_code, added=0)
+            if endpoint == "inventory":
+                report.pop('localOwned', None)
+                report.pop('localWaiting', None)
             if endpoint == "item_catalog":
                 report["missing_templates"] = 0
                 if response.status_code==200:
@@ -3073,12 +3287,15 @@ class WarStatusAddon:
                             and r.get('progressionCategory')==cat and type(r.get('itemId')) is int})
                             for k,cat in [('weapons',1),('stratagems',10)]}
                         snap['trialItems']=trial_items(items)
+                        snap['licenseLinks']=public_links(items)
+                        snap['updated']=time.time()
                         self.snapshot('item-catalog.json',snap)
                     except (ValueError,TypeError,RecursionError):
                         pass
             report["status"] = self.preview_armory(response, endpoint, report) if response.status_code == 200 else "http_error"
             if endpoint == "item_catalog":
                 self.buzzard.catalog(response, "items")
+                self.serve_local_permits(response, report)
             self.health(self.last_message)
             return
         if response.status_code != 200:
@@ -3159,7 +3376,7 @@ class WarStatusAddon:
             region_skips = []
             recovery = {}
             changed, count = rewrite_status(
-                document, self.plan, ((self.allowed - EXTENDED.keys()) | self.buzzard.available()) if self.allowed is not None else None, self.campaign_ids, self.effect_types,
+                document, self.plan, ((self.allowed - self.buzzard.extended.keys()) | self.buzzard.available()) if self.allowed is not None else None, self.campaign_ids, self.effect_types,
                 self.region_reference, self.defense_states, region_skips, recovery, self.effect_hashes,
                 reward_mix=self.buzzard.official, planet_ids=self.planet_ids)
             # A locally replayed response must not advance the server timestamp.
@@ -3193,7 +3410,8 @@ class WarStatusAddon:
                 original.setdefault(entry['index'], set()).add(entry['galacticEffectId'])
             for row in public:
                 row['originalEffects'] = sorted(original.get(row['index'], ()))
-            self.snapshot("planets.json", {"planets": public, "war_id": war_id, "updated": time.time()})
+            if not cached:
+                self.snapshot("planets.json", {"planets": public, "war_id": war_id, "updated": time.time()})
             self.effect_report = {k: recovery[k] for k in (
                 'unavailable_effects', 'changed_effects', 'effect_overflow', 'skipped_groups',
                 'excluded_effects', 'absent_exclusions', 'skipped_exclusions',

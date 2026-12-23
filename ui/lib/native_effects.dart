@@ -47,6 +47,7 @@ class _NativeEffects extends StatelessWidget {
   const _NativeEffects({
     required this.en,
     required this.observed,
+    this.publicUpdated,
     required this.date,
     required this.native,
     required this.selected,
@@ -59,6 +60,7 @@ class _NativeEffects extends StatelessWidget {
   });
 
   final bool en, observed, replace;
+  final num? publicUpdated;
   final String? date;
   final Set<int> native, selected, blocked;
   final ValueChanged<int>? onBlock;
@@ -71,7 +73,9 @@ class _NativeEffects extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final source = observed
+    final source = publicUpdated != null
+        ? '${t("官方公开快照", "Public snapshot")} · ${_snapshotTime(publicUpdated)}'
+        : observed
         ? t('上次战况 · 修改前', 'Last status · Before edits')
         : date == null
         ? t('暂无官方词条记录', 'No recorded official effects')

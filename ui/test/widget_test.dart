@@ -15,6 +15,8 @@ class _StartupClient extends Fake implements HttpClient {
 
   @override
   set connectionTimeout(Duration? timeout) {}
+  @override
+  set maxConnectionsPerHost(int? limit) {}
 
   @override
   set findProxy(String Function(Uri)? f) {}
@@ -284,7 +286,7 @@ void main() {
         ],
         'terrain': {
           'warId': 801,
-          'layoutVersion': 730,
+          'layoutVersion': 731,
           'build': 27243501,
           'changes': [
             {
@@ -1021,7 +1023,7 @@ void main() {
       'terrain': {
         'status': 'local_response',
         'warId': 801,
-        'layoutVersion': 730,
+        'layoutVersion': 731,
         'original': {'1': 3621417917},
         'returned': {'1': 1797727633, '198': 2100206204},
       },
@@ -1176,7 +1178,7 @@ void main() {
         'terrain': {
           'status': 'local_response',
           'warId': 801,
-          'layoutVersion': 730,
+          'layoutVersion': 731,
           'applied': {'198': 357264243},
         },
       };
@@ -1451,17 +1453,15 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final core = FakeCore();
     core.settings['animations'] = false;
-    final snapshot = jsonDecode(
-      File('../assets/native_effects.json').readAsStringSync(),
-    );
     final catalog = jsonDecode(
       File('../assets/war_catalog.json').readAsStringSync(),
     );
     final planet = Json.from(
       (catalog['planets'] as List).firstWhere((p) => p['id'] == 136),
     );
-    planet['snapshotEffects'] = snapshot['byPlanet']['136'];
-    planet['snapshotDate'] = snapshot['captured'];
+    // Keep the December 15 four-effect fixture independent of the latest bundled sample.
+    planet['snapshotEffects'] = [1342, 1344, 1400, 1401];
+    planet['snapshotDate'] = '2026-12-15';
     core.catalog['planets'] = [planet];
     core.catalog['effects'] = catalog['effects'];
     Future<void> press(Finder item) async {
@@ -2598,7 +2598,13 @@ void main() {
     final client = _StartupClient();
     final core = FakeCore();
     await HttpOverrides.runZoned(() async {
-      await tester.pumpWidget(CpvApp(core: core, initial: core.initial));
+      await tester.pumpWidget(
+        CpvApp(
+          core: core,
+          initial: core.initial,
+          officialLookup: (_) async => [InternetAddress('8.8.8.8')],
+        ),
+      );
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
       await tester.pumpWidget(const SizedBox());

@@ -7,6 +7,19 @@
 
 [下载 Windows x64 版](https://github.com/cainiao524/custom-planets-variants/releases/latest) · [更新记录](https://github.com/cainiao524/custom-planets-variants/releases)
 
+[官方词条更新教程（可直接交给其他模型）](docs/UPDATE_OFFICIAL_GRANTS.md) · [公开配发归档](https://github.com/cainiao524/custom-planets-variants/blob/official-grants/official-grants.json)
+
+## 2.5.0
+
+- **总览 → 官方同步 → 读取公开归档** 从 GitHub 匿名读取历史配发。同步时也会自动合并。可在 **奖励战备 → 添加全局战备（或添加单星战备）→ 永久归档** 搜索原编号或扩展编号，活动结束后仍可选用已归档的记录。公开版没有仓库写入功能。
+- **军械库与试验 → 军械库 → 战备对照与自选** 中选择「可生成许可」，选中战备后点「生成自选许可」，加入草稿并保存军械库方案。支持批量选择。本版有 60 项可生成，包括轨道照明弹（ItemID 1695682779）。自选许可只保存在本机，出卡、投放及多人表现待实机验证。
+
+- **总览 → 官方同步 → 立即同步** 可直接读取公开战局、星球词条、战备配发与许可。默认启动时及每 30 分钟刷新，可改为仅手动或每 10、60、120 分钟刷新。游戏域名在本机指向回环地址时，程序通过 Google 公共 DNS 获取地址，HTTPS 仍校验原域名。软件本身不检查更新。
+- 最近 12 份有变化的快照保存在配置目录的 `official-history.json`。单击记录可以查看增减、星球变化、事件与 DSS，并单独导出 JSON。网络失败保留上一份数据。保存方案与当前游戏实收目录保持独立。
+- **官方同步 → 离线词条实验** 可复制模板、编辑编号与参数并导出 HellForge 战况脚本。新编号应避开现有定义、9001 至 9100 和试验保留区。目标星球留空只导出定义。**导出全部配发** 只使用所选快照的官方 Type 32 数据。所有脚本均需手动用于隔离环境。
+- **军械库与试验 → 军械库 → 战备对照与自选** 支持按名称、十进制和十六进制查找。军械库加入成对的父许可与子项，战备试验页只加入星球试用草稿。检查后分别保存。恢复默认会清空当前对照窗口的临时选择并恢复筛选。导出记录中 `null` 表示尚无证据。
+- 本地目录以 2026-12-23 的战局 801 / 布局 731 为基线。官方配发 #1439 与 #1440 分别关联秃鹫迷你核打击和凝固汽油弹。目录登记、客户端显示、实际调用及多人同步分开验收。
+
 ## 从总览开始
 
 - 在 **奖励战备 → 全局** 查看官方试用与自选全局战备。关闭开关只影响本机，原行仍可见。用「全部恢复」重新启用当前官方试用。数据来源会标明离线样本或上次读取时间。
@@ -36,7 +49,7 @@
 
 需要 Windows 10 / 11，64 位。
 
-1. 运行发行页中的 **CPV_2.2.0.exe**，或先完整解压 Windows ZIP 再运行 **自定义星球和变种.exe**。单文件版会在本机校验和释放运行时。
+1. 运行本地的 **CPV_2.5.0.exe**，或先完整解压 Windows ZIP 再运行 **自定义星球和变种.exe**。单文件版会在本机校验和释放运行时。
 2. 在「星图与星球」添加星球，选择效果、作战与分区参数并保存。全局试用可从总览直接进入「奖励战备」。
 3. 在「连接与诊断」生成本机证书。确认用途后点击「安装信任」，在 Windows UAC 中授权后自动安装，仅写入**当前用户**证书库；不会让整个应用长期以管理员身份运行。
 4. 复制界面提供的 Steam 启动选项，粘贴到游戏属性 → 通用 → 启动选项。
@@ -55,7 +68,7 @@
 窗口打不开时，可用命令行启动：
 
 ```powershell
-& '.\CPV_2.2.0.exe' --diagnostic
+& '.\CPV_2.5.0.exe' --diagnostic
 ```
 
 配置默认保存在 `%LOCALAPPDATA%/CPV/RustProfile`，日志位于其 `diagnostics` 子目录。默认目录不可写时尝试 EXE 旁的 `.CPV/Profile`。可用 `CPV_PROFILE` 指定配置目录。
@@ -65,7 +78,7 @@
 
 ### 关于
 
-在「设置 → 关于」中可以查看当前版本、许可证和作者信息，点击「打开项目仓库」可访问 [127MU 的原项目](https://github.com/127MU/custom-planets-variants)。当前主分支已移除软件版本检查，星球数据和官方词条仍按原有方式同步。
+在「设置 → 关于」中可以查看当前版本、许可证和作者信息，点击「打开项目仓库」可访问 [127MU 的原项目](https://github.com/127MU/custom-planets-variants)。公开版只读取公开数据。软件版本请自行核对。
 
 ## 从源码构建
 
@@ -86,7 +99,7 @@ cd ..
 
 ```powershell
 python tools/package-rust.py --output dist/release --proxy-runtime C:/path/to/mitmproxy-runtime --solid-payload build/cpv-payload.xz --launcher-only
-.\tools\build-rust.ps1 -Payload build/cpv-payload.xz -PayloadManifest dist/release/CPV_2.2.0/manifest.json
+.\tools\build-rust.ps1 -Payload build/cpv-payload.xz -PayloadManifest dist/release/CPV_2.5.0/manifest.json
 ```
 
 启动器输出为 `backend/target/release/cpv-launcher.exe`，可复制并命名为 `自定义星球和变种.exe`。源码不提交 Python 运行时或生成的二进制文件。打包会校验运行时哈希和关键图标字形；出现图标缺失提示时，请先 `flutter clean` 后重新构建。

@@ -30,20 +30,36 @@ Json _draftFor(int id) => {
   'campaign_race': 0,
   'force_open': false,
 };
-List<Json> _extraRows(Json atlas) => [
-  for (final x in (atlas['extended'] as List? ?? []))
-    {
-      'id': x[0],
-      'mixId': x[2],
-      'name': x[5],
-      'englishName': x[6],
-      'groupKey': 'stratagems',
-      'effectType': 32,
-      'uses': x[3],
-      'family': x[4],
-      'extended': true,
-    },
-];
+bool _isExtensionId(int id) =>
+    (id >= 9001 && id <= 9100) || (id >= 1000000 && id < 2000000);
+bool _archiveMatches(Json row, String q) {
+  if (row['archived'] != true) return false;
+  final number = int.tryParse(q.startsWith('#') ? q.substring(1) : q);
+  return number != null && (row['sourceIds'] as List? ?? []).contains(number);
+}
+
+List<Json> _extraRows(Json atlas) {
+  final byId = <int, Json>{
+    for (final e in (atlas['grantArchive']?['entries'] as List? ?? []))
+      e['id'] as int: Json.from(e),
+  };
+  return [
+    for (final x in (atlas['extended'] as List? ?? []))
+      {
+        'id': x[0],
+        'mixId': x[2],
+        'name': x[5],
+        'englishName': x[6],
+        'groupKey': 'stratagems',
+        'effectType': 32,
+        'uses': x[3],
+        'family': x[4],
+        'extended': true,
+        ...?byId.remove(x[0]),
+      },
+    ...byId.values,
+  ];
+}
 
 extension _AtlasWorkspace on _CpvAppState {
   BuildContext get overlayCtx => navigator.currentState!.overlay!.context;

@@ -142,6 +142,8 @@ class _RewardPickerState extends State<_RewardPicker> {
       'all': t('全部', 'All'),
       'mine': t('已选', 'Selected'),
       'active': t('预计配发', 'Combined'),
+      if (index.rows.values.any((r) => r['archived'] == true))
+        'archive': t('永久归档', 'Archive'),
       'official': t('官方', 'Official'),
       'buzzard': t('秃鹫', 'Buzzard'),
       'combat': t('常规', 'Combat'),
@@ -158,20 +160,30 @@ class _RewardPickerState extends State<_RewardPicker> {
         'mine' => owned.contains(id),
         'active' => source != null,
         'official' => row['extended'] != true,
+        'archive' => row['archived'] == true,
         _ => row['family'] == group,
       };
       if (!include) continue;
       if (search.startsWith('#')) {
-        if ('$id' != search.substring(1)) continue;
-      } else if (!matches(row, search) &&
+        if ('$id' != search.substring(1) && !_archiveMatches(row, search)) {
+          continue;
+        }
+      } else if (!_archiveMatches(row, search) &&
+          !matches(row, search) &&
           (index.mix(id) == null || index.mix(id) != int.tryParse(search))) {
         continue;
       }
       // Prefer the explicit selection, then the effective grant. A specific
       // ID or category search can still select a different alias.
-      if (owned.contains(id) ||
+      if (group == 'archive') {
+        // Show each allowance variant, even when two entries share a MixID.
+        results[-id] = id;
+      } else if (owned.contains(id) ||
           (!owned.contains(results[k]) &&
-              (source?.$2 == id || !results.containsKey(k)))) {
+              (source?.$2 == id ||
+                  !results.containsKey(k) ||
+                  (row['archived'] == true &&
+                      index.rows[results[k]]?['catalogMissing'] == true)))) {
         results[k] = id;
       }
     }
@@ -264,10 +276,14 @@ class _RewardPickerState extends State<_RewardPicker> {
                     final uses = row['uses'] as int? ?? 0;
                     final details = [
                       '#$id',
-                      row['extended'] == true
-                          ? t('扩展', 'Extra')
-                          : t('官方', 'Official'),
-                      if (uses > 0) t('$uses 次', '$uses uses'),
+                      if (row['archived'] == true)
+                        ..._archiveDetails(row, widget.en)
+                      else
+                        row['extended'] == true
+                            ? t('扩展', 'Extra')
+                            : t('官方', 'Official'),
+                      if (uses > 0 && row['archived'] != true)
+                        t('$uses 次', '$uses uses'),
                       if (mix != null) 'MixID $mix',
                       if (source != null)
                         '${sourceNames[source.$1]} #${source.$2}',

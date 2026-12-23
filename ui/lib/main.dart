@@ -23,7 +23,10 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player_win/video_player_win.dart';
 import 'core.dart';
 import 'diagnostics.dart';
-import 'planet_catalog.dart';
+import 'official_client.dart';
+import 'grant_reader.dart';
+import 'effect_experiment.dart';
+import 'registration_index.dart';
 import 'planet_atlas.dart';
 import 'planet_positions.dart';
 import 'catalog_reference.dart';
@@ -43,6 +46,10 @@ part 'native_effects.dart';
 part 'plan_transfer.dart';
 part 'editor_draft.dart';
 part 'workspace.dart';
+part 'official_workspace.dart';
+part 'grant_workspace.dart';
+part 'effect_experiment_view.dart';
+part 'registration_view.dart';
 part 'rewards.dart';
 
 typedef Json = Map<String, dynamic>;
@@ -190,11 +197,13 @@ class CpvApp extends StatefulWidget {
     required this.core,
     required this.initial,
     this.nativeWindow = true,
+    this.officialLookup,
     this.version,
   });
   final CpvApi core;
   final Json initial;
   final bool nativeWindow;
+  final Future<List<InternetAddress>> Function(String)? officialLookup;
 
   /// 发行包清单里的版本；缺省时从可执行文件同级的 `manifest.json` 读取。
   /// 测试可以显式注入。
@@ -209,6 +218,15 @@ class _CpvAppState extends State<CpvApp>
   late List<Json> targets;
   late final ValueNotifier<List<Json>> effectCatalog;
   bool showLibrary = false;
+  final syncRevision = ValueNotifier(0);
+  OfficialClient? syncClient;
+  GrantReader? archiveReader;
+  bool readingArchive = false;
+  bool archiveChanged = false;
+  String? archiveError;
+  DateTime? archiveUpdated;
+  String? syncError;
+  Json syncReport = {};
   late final List<Json> variantGroups;
   late final List<Json> buzzardOptions;
   late Json buzzardTrial;
@@ -375,9 +393,7 @@ class _CpvAppState extends State<CpvApp>
     if (widget.nativeWindow) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        startupCatalog = Timer(const Duration(milliseconds: 1450), () {
-          if (mounted && closing == null) refreshPlanets();
-        });
+        scheduleOfficial(startup: true);
       });
     }
   }
@@ -407,6 +423,9 @@ class _CpvAppState extends State<CpvApp>
   }
 
   Future<void> closeOnce() => closing ??= () async {
+    archiveReader?.close();
+    syncClient?.close();
+    startupCatalog?.cancel();
     timer?.cancel();
     appearanceTimer?.cancel();
     saveTimer?.cancel();
@@ -436,6 +455,9 @@ class _CpvAppState extends State<CpvApp>
   void dispose() {
     startupVideo?.cancel();
     startupCatalog?.cancel();
+    archiveReader?.close();
+    syncClient?.close();
+    syncRevision.dispose();
     planSearch.dispose();
     timer?.cancel();
     appearanceTimer?.cancel();
@@ -544,21 +566,6 @@ class _CpvAppState extends State<CpvApp>
       }
     } finally {
       polling = false;
-    }
-  }
-
-  Future<void> refreshPlanets() async {
-    try {
-      final catalog = await fetchPlanetCatalog();
-      if (!mounted || closing != null) return;
-      final updated = await widget.core.call('save_planet_catalog', catalog);
-      if (mounted && closing == null) {
-        setState(() => planetCatalog.value = rows(updated));
-      }
-    } catch (error) {
-      Diagnostics.record('planet_catalog_unavailable', {
-        'error': error.toString(),
-      });
     }
   }
 
@@ -2323,8 +2330,9 @@ class _CpvAppState extends State<CpvApp>
       }
     }
     for (final id in remaining) {
-      final found = (id >= 9001 && id <= 9100 ? _extraRows(atlas) : effects)
-          .where((e) => e['id'] == id);
+      final found = (_isExtensionId(id) ? _extraRows(atlas) : effects).where(
+        (e) => e['id'] == id,
+      );
       labels.add(found.isEmpty ? '#$id' : recordName(found.first, en));
     }
     final summary = labels.isEmpty
@@ -2515,33 +2523,7 @@ class _CpvAppState extends State<CpvApp>
     surface: (child) => glass(child, padding: const EdgeInsets.all(14)),
   );
 
-  Future<void> refreshEffects() async {
-    setState(() => refreshingEffects = true);
-    try {
-      final next = Json.from(await widget.core.call('bootstrap'));
-      final rows = _CpvAppState.rows(next['catalog']?['effects'] ?? const []);
-      if (!mounted) return;
-      final known = effects.map((row) => row['id']).toSet();
-      final added = rows.where((row) => !known.contains(row['id'])).length;
-      if (rows.isEmpty) {
-        note(
-          t('没有读到效果，已保留原目录。', 'No effects found. Kept the current library.'),
-        );
-        return;
-      }
-      setState(() => effectCatalog.value = effectRows(next['catalog']));
-      note(
-        t(
-          '效果目录已更新：新增 $added 条，共 ${rows.length} 条',
-          'Effect library updated: $added new, ${rows.length} total',
-        ),
-      );
-    } catch (error) {
-      note(error);
-    } finally {
-      if (mounted) setState(() => refreshingEffects = false);
-    }
-  }
+  Future<void> refreshEffects() => syncOfficial(manual: true);
 
   Future<void> installCertificateWithAuthorization() async {
     final progress = showDialog<void>(
@@ -3210,6 +3192,7 @@ class _CpvAppState extends State<CpvApp>
   }
 
   Widget trialPage() => _BuzzardTrialPage(
+    effects: effects,
     initialPlanet: trialPlanet,
     core: widget.core,
     options: buzzardOptions,
@@ -3226,6 +3209,8 @@ class _CpvAppState extends State<CpvApp>
     heading: heading,
   );
   Widget inventoryPage() => _InventoryPage(
+    effects: effects,
+    trials: buzzardOptions,
     core: widget.core,
     english: en,
     proxyState: state,
@@ -4038,7 +4023,10 @@ class _HiddenCodeDialogState extends State<_HiddenCodeDialog> {
 }
 
 class _InventoryPage extends StatefulWidget {
+  final List<Json> effects, trials;
   const _InventoryPage({
+    required this.trials,
+    required this.effects,
     required this.core,
     required this.english,
     required this.proxyState,
@@ -4082,27 +4070,34 @@ class _InventoryPageState extends State<_InventoryPage> {
 
   Future<void> load() async {
     try {
-      var source = await rootBundle.loadString('assets/armory_catalog.json');
+      Json? mergedCatalog;
       try {
         // The core merges every weapon and stratagem id the game reported, so
         // new releases show up without editing the packaged catalog.
         final live = await widget.core.call('armory_catalog');
         if (live is Map && live['weapons'] is List) {
-          source = jsonEncode(live);
+          mergedCatalog = Json.from(live);
         }
       } catch (_) {
         // Keep the packaged catalog when the core has no capture yet.
       }
-      final results = await Future.wait([
-        widget.core.call('inventory_preview'),
-      ]);
-      final plan = Json.from(results[0]);
-      final catalog = Json.from(jsonDecode(source));
+      final catalog =
+          mergedCatalog ??
+          Json.from(
+            jsonDecode(
+              await rootBundle.loadString('assets/armory_catalog.json'),
+            ),
+          );
+      final plan = Json.from(await widget.core.call('inventory_preview'));
       final reference = catalog['stratagemReference'] is Map
           ? Json.from(catalog['stratagemReference'] as Map)
           : null;
       if (!mounted) return;
       add.text = (plan['items'] as List).map((row) => row['mixId']).join(', ');
+      for (final entry in plan['localPermits'] as List? ?? const []) {
+        final pair = (entry as List).cast<int>();
+        localPermits[pair.first] = pair;
+      }
       final overrides = plan['customization'] as List;
       customization.text = overrides.isEmpty
           ? ''
@@ -4419,6 +4414,61 @@ class _InventoryPageState extends State<_InventoryPage> {
     required _ArmoryCatalogKind kind,
   }) async => (await pickCatalog(title, rows, kind: kind))?.single;
 
+  final Map<int, List<int>> localPermits = {};
+  bool localDirty = false;
+  String? permitNotice;
+  Future<void> stagePermits() async {
+    try {
+      final ids = parseIds(add.text).toSet();
+      final result = await showRegistrations(
+        context,
+        widget.core,
+        widget.english,
+        widget.effects,
+        trial: false,
+        selected: ids,
+        selectedLocal: localPermits.keys.toSet(),
+      );
+      if (!mounted || result == null) return;
+      ids.addAll((result['ids'] as List).cast<int>());
+      if (ids.length > 128) {
+        throw FormatException(
+          t('超过 128 项，未加入。', 'Over 128 entries. Nothing added.'),
+        );
+      }
+      final generated = (result['localPermits'] as List? ?? const [])
+          .map((v) => (v as List).cast<int>())
+          .toList();
+      if (generated.any((p) => ids.contains(p[2]) || ids.contains(p[3]))) {
+        throw FormatException(
+          t(
+            '本地许可与手填物品编号冲突，未加入。',
+            'Local permit conflicts with a manual item. Nothing added.',
+          ),
+        );
+      }
+      setState(() {
+        add.text = ids.join(', ');
+        for (final p in generated) {
+          localPermits[p.first] = p;
+        }
+        if (generated.isNotEmpty) localDirty = true;
+        message = null;
+        permitNotice = generated.isNotEmpty
+            ? t(
+                '已加入草稿。请确认库存开关后保存军械库方案。',
+                'Staged. Review the inventory switch and save your armory plan.',
+              )
+            : t(
+                '已加入草稿。请检查下方物品列表和启用开关，点击「保存方案」后才会生效。',
+                'Staged. Review the item list and switch below, then select Save plan.',
+              );
+      });
+    } on FormatException catch (e) {
+      if (mounted) setState(() => permitNotice = e.message);
+    }
+  }
+
   Future<void> chooseWeapon() async {
     try {
       final selection = await pickCatalog(
@@ -4429,7 +4479,11 @@ class _InventoryPageState extends State<_InventoryPage> {
       );
       if (!mounted || selection == null) return;
       setState(() {
-        add.text = selection.map((row) => row['id']).join(', ');
+        final known = weapons.map((x) => x['id']).toSet();
+        add.text = {
+          ...parseIds(add.text).where((i) => !known.contains(i)),
+          ...selection.map((row) => row['id']),
+        }.join(', ');
         message = null;
       });
     } on FormatException catch (error) {
@@ -4627,6 +4681,8 @@ class _InventoryPageState extends State<_InventoryPage> {
           : <String, dynamic>{
               'enabled': enabled,
               'unlockAllWeapons': unlockAllWeapons,
+              if (localPermits.isNotEmpty)
+                'localPermits': localPermits.values.toList(),
               if (unlockAllStratagems) 'unlockAllStratagems': true,
               if (unlockEverything) 'unlockEverything': true,
               if (previewCategories.isNotEmpty)
@@ -4649,10 +4705,21 @@ class _InventoryPageState extends State<_InventoryPage> {
       if (!mounted) return;
       setState(() {
         if (disable) enabled = false;
-        message = t(
-          '已保存。游戏下次读取库存时会写入解锁项。',
-          'Saved. Unlocks are written on the next inventory request.',
-        );
+        if (!disable) {
+          permitNotice = null;
+          localDirty = false;
+        }
+        message = !enabled
+            ? t('已保存，库存解锁已关闭。', 'Saved with inventory unlock disabled.')
+            : localPermits.isNotEmpty
+            ? t(
+                '已保存。请在 CPV 连接后重新启动游戏。',
+                'Saved. Restart the game with CPV connected.',
+              )
+            : t(
+                '已保存。游戏下次读取库存时会写入解锁项。',
+                'Saved. Unlocks are written on the next inventory request.',
+              );
       });
     } catch (error) {
       if (mounted) setState(() => message = Diagnostics.safe(error.toString()));
@@ -4666,6 +4733,153 @@ class _InventoryPageState extends State<_InventoryPage> {
     add.dispose();
     customization.dispose();
     super.dispose();
+  }
+
+  /// Keep local permits out of the 128-entry manual item field. Saving the
+  /// whole plan is explicit even after a batch operation or removing the last.
+  Widget localPermitTray() {
+    final ids = localPermits.keys.toSet();
+    final health = widget.proxyState['health'] as Map?;
+    final catalog = health?['item_catalog'] as Map?;
+    final inv = health?['inventory'] as Map?;
+    int count(Map? source, String field) =>
+        (source?[field] as List? ?? []).where(ids.contains).toSet().length;
+    final registered = count(catalog, 'localRegistered');
+    final held = count(inv, 'localOwned');
+    final blocked = count(catalog, 'localBlocked');
+    final replaced = count(catalog, 'localReplaced');
+    final names = <int, String>{
+      for (final row in widget.trials)
+        if (row['stratagemTypeId'] is int)
+          row['stratagemTypeId'] as int:
+              (widget.english ? row['name'] : row['zh']) ?? row['name'] ?? '',
+    };
+    final n = ids.length;
+    final pending = localDirty || widget.proxyState['ready'] != true;
+    final canEdit = loaded && !busy;
+    return widget.surface(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: armoryHeading(
+                  Icons.key_outlined,
+                  t('本地自选许可 · $n 项', 'Local permits · $n'),
+                ),
+              ),
+              if (ids.isNotEmpty)
+                TextButton(
+                  key: const ValueKey('local-permits-clear'),
+                  onPressed: !canEdit
+                      ? null
+                      : () => setState(() {
+                          localPermits.clear();
+                          localDirty = true;
+                          permitNotice = null;
+                          message = null;
+                        }),
+                  child: Text(t('全部移除', 'Remove all')),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            n == 0
+                ? t(
+                    '保存后将移除全部本地许可，手填物品保持原样。',
+                    'Save to remove all local permits. Manual IDs are kept.',
+                  )
+                : t(
+                    '仅本机实验，不能保证游戏出卡。不会修改官方记录或同步到 GitHub。',
+                    'Local testing only. In-game cards are unverified. Excluded from official records and GitHub.',
+                  ),
+          ),
+          if (n > 0) ...[
+            const SizedBox(height: 10),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 145),
+              child: SingleChildScrollView(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final p in localPermits.values)
+                      InputChip(
+                        key: ValueKey('local-permit-${p[0]}'),
+                        tooltip: t(
+                          '本地许可 ${p[2]}  →  子项 ${p[3]}',
+                          'Local permit ${p[2]}  →  child ${p[3]}',
+                        ),
+                        label: Text('#${p[0]}  ${names[p[0]] ?? p[1]}'),
+                        onDeleted: !canEdit
+                            ? null
+                            : () => setState(() {
+                                localPermits.remove(p[0]);
+                                localDirty = true;
+                                permitNotice = null;
+                                message = null;
+                              }),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              !enabled
+                  ? t(
+                      '库存解锁已关闭。开启下方开关并保存后才能测试。',
+                      'Enable the inventory switch below and save before testing.',
+                    )
+                  : pending
+                  ? t(
+                      '保存后请先开启 CPV 连接，再重新启动游戏读取目录与库存。',
+                      'Save, connect CPV, then restart the game to refresh the catalog and inventory.',
+                    )
+                  : t(
+                      '最近响应　目录 $registered/$n　库存 $held/$n',
+                      'Latest responses   Catalog $registered/$n   Inventory $held/$n',
+                    ),
+            ),
+            if (enabled && !pending && (blocked > 0 || replaced > 0))
+              Text(
+                t(
+                  '跳过编号冲突 $blocked 项，已有父项 $replaced 项。',
+                  'Skipped $blocked conflicting and $replaced already parented items.',
+                ),
+              ),
+            if (enabled &&
+                !pending &&
+                (catalog?['localState'] == 'invalid' ||
+                    catalog?['localState'] == 'incompatible'))
+              Text(
+                t(
+                  '目录或配置不兼容，已跳过本地许可。',
+                  'Incompatible catalog or configuration. Local permits skipped.',
+                ),
+              ),
+          ],
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 14,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              FilledButton.icon(
+                key: const ValueKey('save-local-permits'),
+                onPressed: !canEdit ? null : () => save(),
+                icon: const Icon(Icons.save_outlined, size: 18),
+                label: Text(t('保存军械库方案', 'Save armory plan')),
+              ),
+              if (localDirty) Text(t('尚未保存', 'Unsaved')),
+              if (message != null) Text(message!),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   Widget armoryHeading(IconData icon, String label) {
@@ -4707,8 +4921,27 @@ class _InventoryPageState extends State<_InventoryPage> {
           '解锁武器、战备、配件和外观；本地配装同样在游戏内解锁。',
           'Unlock weapons, stratagems, attachments and cosmetics.',
         ),
-        [],
+        [
+          OutlinedButton.icon(
+            key: const ValueKey('registration-armory'),
+            onPressed: loaded && !busy ? stagePermits : null,
+            icon: const Icon(Icons.account_tree_outlined, size: 18),
+            label: Text(t('战备对照与自选', 'Stratagem index')),
+          ),
+        ],
       ),
+      if (localPermits.isNotEmpty || localDirty) ...[
+        const SizedBox(height: 14),
+        localPermitTray(),
+      ],
+      if (permitNotice != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Text(
+            permitNotice!,
+            style: TextStyle(color: Theme.of(context).colorScheme.primary),
+          ),
+        ),
       const SizedBox(height: 14),
       widget.surface(
         Column(
@@ -7117,7 +7350,7 @@ class _PlanetEditorState extends State<PlanetEditor> {
       trialTypes,
     );
     final missingIds = {...selected}
-      ..removeWhere((i) => i >= 9001 && i <= 9100)
+      ..removeWhere((i) => index.rows[i]?['extended'] == true)
       ..removeAll(
         widget.effects
             .where((row) => row['catalogMissing'] != true)
@@ -7330,6 +7563,7 @@ class _PlanetEditorState extends State<PlanetEditor> {
                             1 => _NativeEffects(
                               en: widget.en,
                               observed: observed,
+                              publicUpdated: planet?['publicUpdated'] as num?,
                               date: planet?['snapshotDate'] as String?,
                               native: nativeIds,
                               blocked: blocked,

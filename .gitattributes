@@ -6,3 +6,4 @@
 *.pem text eol=lf
 *.png binary
 *.ico binary
+assets/grant_archive.json text eol=lf

@@ -31,7 +31,7 @@ fn searchable(row: &mut Value, mix: u32, trial: Option<&Value>) {
 }
 
 impl GrantNames {
-    pub fn new(meta: &mut Value, profile: &Path) -> Self {
+    pub fn new(meta: &mut Value, profile: &Path, public: Option<&Value>) -> Self {
         let mut trials = BTreeMap::new();
         let mut items = BTreeMap::new();
         for item in atlas::trial_catalog() {
@@ -57,7 +57,9 @@ impl GrantNames {
         // A later build can assign a new MixID to a known category-10 item.
         // Never infer a name when multiple live items share that MixID.
         let mut observed = BTreeMap::new();
-        if let Ok(catalog) = read_json(&profile.join("war-proxy/item-catalog.json")) {
+        {
+            let game = read_json(&profile.join("war-proxy/item-catalog.json")).unwrap_or_default();
+            let catalog = public.unwrap_or(&game);
             for pair in catalog["trialItems"].as_array().into_iter().flatten() {
                 let (Some(item), Some(mix)) = (id(&pair[0]), id(&pair[1])) else {
                     continue;

@@ -418,7 +418,7 @@ class BuzzardTrialTests(unittest.TestCase):
             child, = [i for i in items if i["mixId"] == effect["values"][0]]
             expected = addon.TRIAL_TABLE[tid][0]
             self.assertEqual(child["itemId"],expected)
-            self.assertEqual(child["mixId"],expected)
+            self.assertEqual(child["mixId"],addon.TRIAL_TABLE[tid][1])
             self.assertNotIn("parentId",child)
             self.assertEqual(child["progressionCategory"],10)
             self.assertEqual(child["tags"],[])
@@ -449,7 +449,7 @@ class BuzzardTrialTests(unittest.TestCase):
         self.assertEqual(self.send(self.status, BASE), BASE)
         result = self.send(self.gwe, {"galacticEffects": self.effects})["galacticEffects"]
         self.assertEqual([e["id"] for e in result], [1279, 1129316372, 1129316508])
-        self.assertEqual([e["values"][0] for e in result[1:]], [3281702796, 2428534546])
+        self.assertEqual([e["values"][0] for e in result[1:]], [3281702796, 2257364273])
         self.assertEqual(self.hook.allowed, {1279})
         cached = json.loads((self.root / "catalog.json").read_text("utf8"))
         self.assertEqual([r["id"] for r in cached["effects"]], [1279])
@@ -481,7 +481,7 @@ class BuzzardTrialTests(unittest.TestCase):
         rearm_collision = self.items + [{"mixId": 342750091, "itemId": 0x84429AAF}]
         self.assertEqual(self.send(addon.ITEM_CATALOG, rearm_collision)[:3], rearm_collision)
         self.assertEqual(len(self.send(self.status, BASE)["planetActiveEffects"]), 2)
-        collision = self.items + [{"mixId": 2428534546, "itemId": 9}]
+        collision = self.items + [{"mixId": 2257364273, "itemId": 9}]
         self.assertEqual(self.send(addon.ITEM_CATALOG, collision), collision)
         self.assertEqual(self.hook.buzzard.report["items"], "collision")
         self.assertEqual(self.send(self.status, BASE), BASE)
@@ -573,6 +573,142 @@ class RewardSessionTests(unittest.TestCase):
     def catalogs(self):
         self.send(addon.ITEM_CATALOG,self.items)
         self.send(self.path,self.effects)
+
+    def archived_grant_entry(self,item=6700234,mix=3880012345,uses=3,category=10):
+        eid=1000000+(mix*37+uses*7919)%1000000
+        self.plan['archivedGrants']=[[eid,item,mix,uses,category]]
+        self.plan['targets'][0].update(effect_mode='append',effects=[eid])
+        self.save()
+        return eid
+
+    def test_grant_archive_retired_grant_remains_selectable_with_original_uses_and_no_rearchive(self):
+        eid=self.archived_grant_entry()
+        self.plan['galaxy']['allowUnlisted']=True
+        definitions=self.send(self.path,self.effects)
+        self.assertEqual(next(r['values'] for r in definitions if r['id']==eid),[3880012345,3])
+        self.assertFalse(eid in self.hook.allowed)
+        self.assertFalse(eid in {e['id'] for e in json.loads((self.root/'catalog.json').read_bytes())['effects']})
+        self.assertEqual(self.ids(),[])
+        items=self.send(addon.ITEM_CATALOG,self.items)
+        self.assertEqual([r['itemId'] for r in items if r['mixId']==3880012345],[6700234])
+        self.assertEqual(self.ids(),[eid])
+        self.plan['targets'][0]['effects']=[]
+        self.plan['galaxy']['effects']=[eid]
+        self.assertEqual(self.ids(),[eid])
+        self.assertNotIn([6700234,3880012345],json.loads((self.root/'item-catalog.json').read_bytes())['trialItems'])
+        self.assertEqual(len(self.hook.buzzard.extended),101)
+        self.assertEqual(len(addon.EXTENDED),100)
+
+    def test_grant_archive_three_use_buzzards_preserve_originals_and_dedupe_native_and_events(self):
+        self.plan['archivedGrants']=[[1501858,2428534546,2257364273,3,10],[1668302,843717858,1402882285,3,10]]
+        self.plan['targets'][0].update(effect_mode='append',effects=[1501858,1668302,9003,9005])
+        self.save()
+        self.items.extend(dict(itemId=r[1],mixId=r[2],progressionCategory=10) for r in self.plan['archivedGrants'])
+        self.effects.extend(dict(id=i,effectType=32,valueTypes=[4,1],values=[m,3]) for i,m in [(1439,2257364273),(1440,1402882285)])
+        self.send(addon.ITEM_CATALOG,self.items)
+        out=self.send(self.path,self.effects)
+        self.assertEqual({r['id']:r['values'][1] for r in out if r['id'] in {9003,9005,1501858,1668302}},
+                         {9003:1,9005:2,1501858:3,1668302:3})
+        doc=dict(BASE,planetActiveEffects=[dict(index=182,galacticEffectId=1439)],
+                 globalEvents=[dict(planetIndices=[],effectIds=[1440])])
+        self.assertEqual(self.ids(doc),[1439])
+        self.assertEqual(self.ids(),[1501858,1668302])
+        self.send(self.path,[e for e in self.effects if e['id'] not in (1439,1440)])
+        self.assertEqual(self.ids(),[1501858,1668302])
+
+    def test_grant_archive_unknown_item_requires_live_identity_and_never_creates_a_permit(self):
+        for item,cat in [(0,0),(470011,11),(470011,0)]:
+            eid=self.archived_grant_entry(item=item,category=cat)
+            self.catalogs()
+            self.assertNotIn(eid,self.hook.buzzard.available())
+            self.assertEqual(self.ids(),[])
+            rows=self.items+[dict(itemId=470011,mixId=3880012345,progressionCategory=cat)]
+            reply=self.send(addon.ITEM_CATALOG,rows)
+            self.assertEqual([r for r in reply if r['mixId']==3880012345],[rows[-1]])
+            self.assertEqual(self.ids(),[eid])
+            self.send(addon.ITEM_CATALOG,rows+[dict(itemId=466655,mixId=3880012345,progressionCategory=10)])
+            self.assertEqual(self.ids(),[])
+
+    def test_grant_archive_item_and_effect_collision_do_not_bypass_allow_unlisted(self):
+        eid=self.archived_grant_entry()
+        self.plan['galaxy'].update(allowUnlisted=True,effects=[eid])
+        self.catalogs()
+        self.assertEqual(self.ids(),[eid])
+        self.send(addon.ITEM_CATALOG,self.items+[dict(itemId=6700234,mixId=123,progressionCategory=10)])
+        self.assertEqual(self.ids(),[])
+        self.assertIn(eid,self.hook.buzzard.collisions['items'])
+        self.send(addon.ITEM_CATALOG,self.items)
+        self.send(self.path,self.effects+[dict(id=eid,effectType=55)])
+        self.assertEqual(self.ids(),[])
+        self.assertIn(eid,self.hook.buzzard.collisions['effects'])
+        self.send(self.path,self.effects)
+        self.assertEqual(self.ids(),[eid])
+
+    def test_grant_archive_addition_or_changed_binding_waits_for_catalogs_and_invalid_data_is_rejected(self):
+        self.catalogs()
+        eid=self.archived_grant_entry()
+        self.assertEqual(self.ids(),[])
+        self.send(self.path,self.effects)
+        self.assertEqual(self.ids(),[])
+        self.send(addon.ITEM_CATALOG,self.items)
+        self.assertEqual(self.ids(),[eid])
+        self.archived_grant_entry(item=22)
+        self.assertEqual(self.ids(),[])
+        self.catalogs()
+        self.assertEqual(self.ids(),[eid])
+        for bad in [[1439,123,22,0,10],[eid,22,3880012345,True,10],[eid,22,3880012345,3,1],[eid,22,3880012345,3,10,'path']]:
+            with self.assertRaises(ValueError):addon.archive_extensions({'archivedGrants':[bad]})
+
+    def test_grant_archive_only_registered_one_true_flag_alias_is_allowed(self):
+        stable,mix=2265180087,1247082912
+        eid=self.archived_grant_entry(item=stable,mix=mix,uses=1)
+        self.items.extend([dict(itemId=stable,mixId=mix,parentId=240614143,progressionCategory=10),
+                           dict(itemId=stable,mixId=stable,progressionCategory=10)])
+        self.catalogs()
+        self.assertEqual(self.ids(),[eid])
+        self.send(addon.ITEM_CATALOG,self.items+[dict(itemId=stable,mixId=1234,progressionCategory=10)])
+        self.assertEqual(self.ids(),[])
+        self.send(addon.ITEM_CATALOG,[*self.items[:-1],dict(self.items[-1],progressionCategory=11)])
+        self.assertEqual(self.ids(),[])
+        self.send(addon.ITEM_CATALOG,[*self.items[:-1],dict(self.items[-1],mixId=1258)])
+        self.assertEqual(self.ids(),[])
+
+    def test_grant_archive_complete_type_withdrawal_only_uses_known_shape(self):
+        eid=self.archived_grant_entry()
+        self.send(addon.ITEM_CATALOG,self.items)
+        fallback=[dict(id=99,effectType=54,values=[],valueTypes=[])]
+        self.send(self.path,fallback)
+        self.assertEqual(self.ids(),[eid])
+        self.send(self.path,fallback+[dict(id=98,effectType=32,valueTypes=[1],values=[3])])
+        self.assertEqual(self.ids(),[])
+
+    def test_permit_links_reject_both_kinds_of_ambiguous_mix(self):
+        a = dict(progressionCategory=11, mixId=3, itemId=3)
+        b = dict(progressionCategory=10, itemId=1, mixId=2, parentId=3)
+        self.assertEqual(addon.public_links([a,b]), [(1,2,3)])
+        self.assertEqual(addon.public_links([a,b,dict(b,itemId=4)]), [])
+        self.assertEqual(addon.public_links([a,b,dict(a,itemId=4)]), [])
+
+    def test_native_buzzards_reuse_the_real_child_and_never_duplicate_trial_grants(self):
+        cases=[(156,2428534546,2257364273,3713958336,1439,9003),
+               (46,843717858,1402882285,2148988016,1440,9005)]
+        for tid,item,mix,permit,eid,ext in cases:
+            self.items += [dict(progressionCategory=10,itemId=item,mixId=mix,parentId=permit),
+                           dict(progressionCategory=11,itemId=permit,mixId=permit)]
+            self.effects.append(dict(id=eid,effectType=32,valueTypes=[4,1],values=[mix,3]))
+        (self.root/'buzzard-trial.json').write_text(json.dumps(dict(enabled=True,planet=182,types=[46,156])),'utf8')
+        items=self.send(addon.ITEM_CATALOG,self.items)
+        effects=self.send(self.path,self.effects)
+        pairs=json.loads((self.root/'item-catalog.json').read_text('utf8'))['licenseLinks']
+        for tid,item,mix,permit,eid,ext in cases:
+            self.assertIn([item,mix,permit],pairs)
+            self.assertEqual([x['mixId'] for x in items if x['itemId']==item],[mix])
+            self.assertEqual(next(x['values'] for x in effects if x['id']==eid),[mix,3])
+            self.assertIn(ext,self.hook.buzzard.available())
+        self.plan['targets'][0].update(effect_mode='append',effects=[9003,9005])
+        doc=dict(BASE,planetActiveEffects=[dict(index=182,galacticEffectId=i) for i in (1439,1440)])
+        self.assertEqual(sorted(self.ids(doc)),[1439,1440])
+        self.assertEqual(sorted(self.ids()),[9003,9005])
 
     def test_once_per_login_then_switch_without_catalog_refresh(self):
         defs=self.send(self.path,self.effects)[len(self.effects):]
@@ -1290,7 +1426,7 @@ class TestWarStatusAddon(unittest.TestCase):
         self.assertEqual(addon.rewrite_status(changed,plan,{1373})[1],0)
         self.assertFalse(original['campaigns'])
 
-    def test_owner_change_keeps_original_enemy_for_new_campaign(self):
+    def test_grant_archive_change_keeps_original_enemy_for_new_campaign(self):
         original={'planetStatus':[{'index':93,'owner':4}], 'planetActiveEffects':[], 'campaigns':[]}
         plan={'targets':[{'planet':93,'effects':[],'owner':1,'campaign':True}]}
         changed,_=addon.rewrite_status(original,plan,None)
@@ -1299,7 +1435,7 @@ class TestWarStatusAddon(unittest.TestCase):
         changed,_=addon.rewrite_status(original,plan,None)
         self.assertEqual(changed['campaigns'][0]['race'],1)
 
-    def test_owner_without_opening_campaign(self):
+    def test_grant_archive_without_opening_campaign(self):
         plan={"targets":[{"planet":182,"effects":[],"owner":3}]}
         original=dict(BASE,campaigns=[{"id":90,"planetIndex":182,"type":2,"count":4,"race":4}])
         changed,_=addon.rewrite_status(original,plan,None)

@@ -7,6 +7,19 @@ A standalone planet and variant configuration tool for Helldivers 2. Search plan
 
 [Download for Windows x64](https://github.com/cainiao524/custom-planets-variants/releases/latest) · [Release history](https://github.com/cainiao524/custom-planets-variants/releases)
 
+[Official data maintenance guide (Chinese)](docs/UPDATE_OFFICIAL_GRANTS.md) · [Public grant archive](https://github.com/cainiao524/custom-planets-variants/blob/official-grants/official-grants.json)
+
+## 2.5.0
+
+- Use **Overview → Official sync → Fetch public archive** for an anonymous, read-only download. Scheduled sync also merges archived grants. In **Rewards → Add global picks (or Add planet picks) → Archive**, search by original or local ID to select a grant after the event ends.
+- The Armory registration index can generate experimental local permits for 60 entries, including Orbital Illumination Flare (ItemID 1695682779). Select entries, generate permits, add them to the draft and save the Armory plan. Permits remain local. Card visibility, deployment and multiplayer require in-game testing.
+
+- Choose **Overview → Official sync → Sync now** to refresh public effects, planets, grants and permits. Automatic sync runs at startup and every 30 minutes. Other options are manual only, 10, 60 and 120 minutes. For a loopback game host the client uses Google Public DNS and validates HTTPS for the original hostname.
+- Review up to 12 different snapshots in `official-history.json`. Select a row to inspect or export a snapshot. Failed requests keep the last valid snapshot. Saving plans and the game session catalog remain independent.
+- **Offline effect lab** copies a definition for editing and exports a separate HellForge war script. Use an unused ID outside 9001–9100 and the reserved trial range. Leave the planet blank to export just the definition. Export all grants uses only Type 32 definitions from the original snapshot. Use these files in an isolated session.
+- The Armory registration index accepts names, decimal IDs and hexadecimal IDs. Armory stages the permit and child together. Trial stages types for a planet. Save each draft separately. Reset clears the staged selection and filters in the dialog. Missing evidence is exported as `null`.
+- The bundled snapshot is War 801 / layout 731 on 2026-12-23. Grants #1439 and #1440 link to the Buzzard mini-nuke and napalm attack. Registration, card visibility, loadout, calls and multiplayer require separate checks.
+
 ## Start in Overview
 
 - **Rewards → Global** lists official trials and your own global picks. Muted rows remain visible. Restore all re-enables current trials locally. The source label distinguishes bundled sample data from the last recorded status.
@@ -36,7 +49,7 @@ A standalone planet and variant configuration tool for Helldivers 2. Search plan
 
 Windows 10 / 11, 64-bit, is required.
 
-1. Run **CPV_2.2.0.exe** from Releases, or extract the entire Windows ZIP and open **自定义星球和变种.exe**. The single file verifies and extracts its own runtime.
+1. Run the local **CPV_2.5.0.exe**, or extract the entire Windows ZIP and open **自定义星球和变种.exe**. The single file verifies and extracts its own runtime.
 2. In Map & planets, add a planet and save its effects, operations and regions. You can go directly from Overview to Rewards to manage global trials.
 3. Generate a local certificate in Connection & logs. After reviewing its purpose, select Trust certificate. Authorize the Windows UAC prompt to install automatically. Only the **current-user** trust store is used; the main application does not remain elevated.
 4. Copy the generated Steam launch options into the game's Properties → General → Launch Options.
@@ -55,7 +68,7 @@ Open Settings → Diagnostics & logs. Enable diagnostic mode, run the checks, an
 If the window cannot open, start it from PowerShell:
 
 ```powershell
-& '.\CPV_2.2.0.exe' --diagnostic
+& '.\CPV_2.5.0.exe' --diagnostic
 ```
 
 The default profile is `%LOCALAPPDATA%/CPV/RustProfile`; logs are under `diagnostics`. If that location is not writable, the launcher tries `.CPV/Profile` next to the executable. Set `CPV_PROFILE` to choose another profile directory.
@@ -65,7 +78,7 @@ If Windows policy rejects certificate installation, the application reports the 
 
 ### About
 
-Settings → About shows the version, license and author. **Open repository** takes you to [127MU’s original project](https://github.com/127MU/custom-planets-variants). The main branch no longer checks for software updates. Planet data and official effects still sync as before.
+Settings → About shows the version, license and author. **Open repository** takes you to [127MU’s original project](https://github.com/127MU/custom-planets-variants). This build reads public data anonymously. Software update checks remain disabled.
 
 ## Build from source
 
@@ -86,7 +99,7 @@ Prepare an official-mitmproxy-based Windows Python runtime containing `python.ex
 
 ```powershell
 python tools/package-rust.py --output dist/release --proxy-runtime C:/path/to/mitmproxy-runtime --solid-payload build/cpv-payload.xz --launcher-only
-.\tools\build-rust.ps1 -Payload build/cpv-payload.xz -PayloadManifest dist/release/CPV_2.2.0/manifest.json
+.\tools\build-rust.ps1 -Payload build/cpv-payload.xz -PayloadManifest dist/release/CPV_2.5.0/manifest.json
 ```
 
 The launcher is written to `backend/target/release/cpv-launcher.exe`; copy and rename it to `自定义星球和变种.exe`. Python runtimes and generated binaries are not committed. Packaging verifies runtime hashes and required icon glyphs. If it detects missing glyphs, run `flutter clean` and rebuild.

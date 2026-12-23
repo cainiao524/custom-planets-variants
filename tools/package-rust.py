@@ -77,6 +77,8 @@ for name in ['Morrow-LICENSE','Morrow-NOTICE','Morrow-PROVENANCE.md','lzma-rust2
 shutil.copy2(ROOT/'licenses/Morrow-LICENSE',release/'LICENSE')
 # Retain the historical GPL text as a notice, separate from the application.
 shutil.copy2(ROOT/'licenses/SHODAN-LICENSE', release/'licenses/GPL-3.0.txt')
+(release / 'docs').mkdir(exist_ok=True)
+shutil.copy2(ROOT / 'docs/UPDATE_OFFICIAL_GRANTS.md', release / 'docs/UPDATE_OFFICIAL_GRANTS.md')
 for name in ['README.md', 'README.en.md']:
     readme = (ROOT / name).read_text('utf8')
     # GitHub previews are source artifacts. The portable app need not ship test data.
@@ -135,7 +137,7 @@ else:
                 if folder=='ui/windows' and f.name.startswith('generated_'):continue
                 if folder=='ui/test' and f.is_relative_to(ROOT/'ui/test/failures'):continue
                 if f.is_file() and not any(part in {'ephemeral','__pycache__'} for part in f.parts):z.write(f,'CPV_Source/'+f.relative_to(ROOT).as_posix())
-        for name in ['.gitattributes','.gitignore','LICENSE','README.md','README.en.md','backend/Cargo.toml','backend/Cargo.lock','backend/build.rs','ui/pubspec.yaml','ui/pubspec.lock','ui/analysis_options.yaml','ui/.gitignore','ui/.metadata','ui/README.md','tools/build-rust.ps1','tools/build-flutter.ps1','tools/package-rust.py','tools/proxy_runtime_policy.py','tools/font_assets.py','tests/test_catalog.py','tests/test_current_catalogs.py','tests/test_login_route.py','tests/test_release_runtime.py','tests/test_hidden_stratagem_catalog.py','tests/test_stratagem_catalog.py','tests/test_translations.py','tests/test_war_status_addon.py','tests/test_rust_core.py']:
+        for name in ['.gitattributes','.gitignore','LICENSE','AGENTS.md','README.md','README.en.md','backend/Cargo.toml','backend/Cargo.lock','backend/build.rs','ui/pubspec.yaml','ui/pubspec.lock','ui/analysis_options.yaml','ui/.gitignore','ui/.metadata','ui/README.md','tools/build-rust.ps1','tools/build-flutter.ps1','tools/package-rust.py','tools/proxy_runtime_policy.py','tools/font_assets.py','tools/check_official_grants.dart','tools/audit_stratagems.py','tools/check_hellforge_session.py','tools/audit_buzzard_regions.py','tests/test_local_permits.py','tests/test_registration_history.py','tests/test_catalog.py','tests/test_current_catalogs.py','tests/test_login_route.py','tests/test_release_runtime.py','tests/test_hidden_stratagem_catalog.py','tests/test_stratagem_catalog.py','tests/test_translations.py','tests/test_war_status_addon.py','tests/test_rust_core.py']:
             z.write(ROOT/name,'CPV_Source/'+name)
 hashes={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in [archive,source]}
 (out/'SHA256SUMS.txt').write_text(''.join(f'{digest}  {name}\n' for name,digest in hashes.items()),'utf8')

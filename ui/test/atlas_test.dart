@@ -82,6 +82,8 @@ void main() {
   Future<AtlasCore> boot(
     WidgetTester t, {
     bool small = false,
+    bool withArchive = false,
+    bool retire = false,
     int start = 0,
     List<int>? globalEffects,
     List<Json>? plans,
@@ -91,6 +93,19 @@ void main() {
     addTearDown(t.view.resetPhysicalSize);
     addTearDown(t.view.resetDevicePixelRatio);
     final core = AtlasCore();
+    if (withArchive) {
+      core.atlas['grantArchive'] = jsonDecode(
+        File('test/grants-view.json').readAsStringSync(),
+      );
+      if (retire) {
+        (core.catalog['effects'] as List).removeWhere((r) => r['id'] == 1439);
+        final e = (core.atlas['grantArchive']['entries'] as List).firstWhere(
+          (r) => r['id'] == 1501858,
+        );
+        e['deployments'] = [];
+        e['inCatalog'] = false;
+      }
+    }
     if (plans != null) core.targets = plans;
     if (globalEffects != null) core.options['effects'] = globalEffects;
     await t.pumpWidget(
@@ -98,7 +113,7 @@ void main() {
         core: core,
         initial: core.initial,
         nativeWindow: false,
-        version: "2.2.0",
+        version: withArchive ? "2.5.0" : "2.2.0",
       ),
     );
     await t.pumpAndSettle();
@@ -327,6 +342,87 @@ void main() {
       press(t, find.byKey(const ValueKey('save-rewards')));
   String? grantTotal(WidgetTester t) =>
       t.widget<Text>(find.byKey(const ValueKey('grant-total'))).data;
+
+  testWidgets(
+    'public overview locates Buzzards, grants, active planets and archive IDs',
+    (t) async {
+      await boot(t, start: 7, withArchive: true);
+      await press(t, find.byKey(const ValueKey('archive-grants-open')));
+      await press(t, find.byKey(const ValueKey('archive-filter-buzzard')));
+      expect(
+        find.byKey(const ValueKey('archive-grant-1501858')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('archive-grant-1668302')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('#245'), findsOneWidget);
+      expect(find.textContaining('#111'), findsOneWidget);
+      expect(find.textContaining('3 次'), findsNWidgets(2));
+      await shot(t, 'archive-buzzards');
+      await t.enterText(find.byKey(const ValueKey('archive-search')), '禿鷲');
+      await t.pumpAndSettle();
+      expect(find.textContaining('#245'), findsOneWidget);
+      await t.enterText(find.byKey(const ValueKey('archive-search')), '#1439');
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('archive-grant-1668302')), findsNothing);
+      await press(t, find.text('关闭').last);
+      await press(t, find.byKey(const ValueKey('official-open')));
+      expect(find.byKey(const ValueKey('archive-panel')), findsOneWidget);
+      await shot(t, 'archive-panel');
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets(
+    'players can select a retired archive entry using its original ID at both scopes',
+    (t) async {
+      final core = await boot(
+        t,
+        start: 8,
+        withArchive: true,
+        retire: true,
+        small: true,
+      );
+      Future<void> addBySource() async {
+        await press(t, find.byKey(const ValueKey('add-reward')));
+        await press(t, find.text('永久归档').last);
+        await t.enterText(find.byKey(const ValueKey('reward-search')), '#1439');
+        await t.pumpAndSettle();
+        expect(find.textContaining('已撤下'), findsWidgets);
+        expect(find.byKey(const ValueKey('pick-reward-1439')), findsNothing);
+        await shot(t, 'archive-retired');
+        await press(t, find.byKey(const ValueKey('pick-reward-1501858')));
+        await press(t, find.text('应用选择'));
+        await saveRewards(t);
+      }
+
+      await addBySource();
+      expect(core.options['effects'], [1501858]);
+      await press(t, find.text('单星'));
+      await press(t, find.byKey(const ValueKey('add-reward')));
+      await press(t, find.text('永久归档').last);
+      await t.enterText(find.byKey(const ValueKey('reward-search')), '#1439');
+      await t.pumpAndSettle();
+      await press(t, find.byKey(const ValueKey('pick-reward-1501858')));
+      await press(t, find.text('应用选择'));
+      await saveRewards(t);
+      expect(core.targets.single['effects'], [1431, 1501858]);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets(
+    'public narrow overview can query inactive Hot Dog, not a global event',
+    (t) async {
+      await boot(t, start: 7, withArchive: true, small: true);
+      await press(t, find.byKey(const ValueKey('archive-grants-open')));
+      await t.enterText(find.byKey(const ValueKey('archive-search')), '#1438');
+      await t.pumpAndSettle();
+      expect(find.textContaining('当前未配发'), findsOneWidget);
+      expect(find.textContaining('本地自选 #9034'), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets('overview, reward sources and plan files are reachable', (
     t,

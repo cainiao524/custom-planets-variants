@@ -3,7 +3,9 @@ use serde_json::{Value, json};
 use std::{collections::BTreeSet, fs, io::Write, path::Path};
 
 pub mod atlas;
+pub mod grant_archive;
 mod grant_names;
+pub mod official;
 pub const CATALOG: &str = include_str!("../../assets/war_catalog.json");
 const HOSTOPS_EFFECTS: &str = include_str!("../../assets/hostops_planet_effects.json");
 pub const EFFECT_OVERRIDES: &str = include_str!("../../assets/effect_overrides.json");
@@ -404,9 +406,13 @@ pub fn catalog(profile: &Path) -> Result<Value> {
             }
         }
     }
-    let grants = grant_names::GrantNames::new(&mut meta, profile);
+    let public = official::current(profile).unwrap_or_default();
+    let game = read_json(&profile.join("war-proxy/catalog.json")).unwrap_or_default();
+    let use_public = official::prefer(&public, &game);
+    let grants = grant_names::GrantNames::new(&mut meta, profile, use_public.then_some(&public));
     let mut reference_effects = Vec::new();
-    if let Ok(live) = read_json(&profile.join("war-proxy/catalog.json")) {
+    {
+        let live = if use_public { &public } else { &game };
         if let Some(rows) = live["effects"].as_array().filter(|rows| !rows.is_empty()) {
             let mut merged = Vec::new();
             let mut seen = BTreeSet::new();
@@ -480,6 +486,9 @@ pub fn catalog(profile: &Path) -> Result<Value> {
                 if matched.is_none() && row["effectType"] == 32 {
                     grants.resolve(&mut e);
                 }
+                if use_public {
+                    e["publicSnapshot"] = json!(true);
+                }
                 e["cached"] = json!(false);
                 merged.push(e);
             }
@@ -546,9 +555,10 @@ pub fn catalog(profile: &Path) -> Result<Value> {
         }
     }
     for path in ["planet-catalog.json", "war-proxy/planets.json"] {
-        let Ok(live) = read_json(&profile.join(path)) else {
-            continue;
-        };
+        let local = read_json(&profile.join(path)).unwrap_or_default();
+        let use_public_planets =
+            path == "war-proxy/planets.json" && official::prefer(&public, &local);
+        let live = if use_public_planets { &public } else { &local };
         let Some(rows) = live["planets"].as_array() else {
             continue;
         };
@@ -576,6 +586,9 @@ pub fn catalog(profile: &Path) -> Result<Value> {
             }
             if path == "war-proxy/planets.json" {
                 if let Some(ids) = row["originalEffects"].as_array() {
+                    if use_public_planets {
+                        planets[position]["publicUpdated"] = public["updated"].clone();
+                    }
                     planets[position]["originalEffects"] = json!(
                         ids.iter()
                             .filter_map(Value::as_i64)
@@ -589,7 +602,7 @@ pub fn catalog(profile: &Path) -> Result<Value> {
     // Large game string dictionary stays inside the core; UI only receives display records.
     Ok(json!({
         "effects":meta["effects"],"referenceEffects":reference_effects,"documented":documented,
-        "variantGroups":hostops["variantGroups"],
+        "publicSource":use_public,"variantGroups":hostops["variantGroups"],
         "planets":meta["planets"],"revision":meta["catalog_revision"]
     }))
 }
@@ -755,7 +768,7 @@ mod tests {
     #[test]
     fn complete_catalog() {
         let v: Value = serde_json::from_str(CATALOG).unwrap();
-        assert_eq!(v["effects"].as_array().unwrap().len(), 319);
+        assert_eq!(v["effects"].as_array().unwrap().len(), 321);
         assert!(v["planets"].as_array().unwrap().len() >= 273);
         for row in v["effects"].as_array().unwrap() {
             assert!(row["groupKey"].is_string());
@@ -768,7 +781,7 @@ mod tests {
         let cached = catalog(&root).unwrap();
         let effects = cached["effects"].as_array().unwrap();
         let groups = cached["variantGroups"].as_array().unwrap();
-        assert_eq!(effects.len(), 319);
+        assert_eq!(effects.len(), 321);
         assert_eq!(groups.len(), 19);
         assert_eq!(
             groups
@@ -999,7 +1012,7 @@ mod tests {
             .unwrap();
         assert_eq!(angel["originalEffects"], json!([]));
         assert_eq!(angel["snapshotEffects"], json!([1241]));
-        assert_eq!(angel["snapshotDate"], "2026-12-15");
+        assert_eq!(angel["snapshotDate"], "2026-12-23");
         fs::remove_file(planets).unwrap();
         assert_eq!(live["effects"][0]["experimental"], true);
         assert_ne!(live["effects"][0]["name"], "强酸变种（暂译）");

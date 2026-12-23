@@ -40,6 +40,14 @@ mod tests {
     fn trials_and_extended_ids_share_the_same_slot() {
         assert_eq!(occupied_slots(&[json!(9001)], &[json!(125)]), 1);
         assert_eq!(
+            occupied_slots(&[json!(1439), json!(9003)], &[json!(156)]),
+            1
+        );
+        assert_eq!(
+            occupied_slots(&[json!(1440), json!(9005)], &[json!(46), json!(155)]),
+            2
+        );
+        assert_eq!(
             occupied_slots(&[json!(9001), json!(55)], &[json!(125), json!(20)]),
             3
         );
@@ -234,10 +242,12 @@ pub fn occupied_slots(effects: &[Value], trial: &[Value]) -> usize {
     let mut ids: std::collections::BTreeSet<u64> = trial.iter().filter_map(Value::as_u64).collect();
     let mut count = 0;
     for e in effects {
-        if let Some(r) = trial_catalog()
-            .iter()
-            .find(|r| r["extendedId"].is_number() && &r["extendedId"] == e)
-        {
+        if let Some(r) = trial_catalog().iter().find(|r| {
+            (r["extendedId"].is_number() && &r["extendedId"] == e)
+                || r["effectIds"]
+                    .as_array()
+                    .is_some_and(|list| list.contains(e))
+        }) {
             ids.insert(r["stratagemTypeId"].as_u64().unwrap());
         } else {
             count += 1;

@@ -117,6 +117,99 @@ const _extensionTypes = <int>[
   71,
   142,
 ];
+// Keep official grants aligned with assets/stratagem_trials.json and Rust occupied_slots.
+const _officialGrantTypes = <int, int>{
+  1127: 3,
+  1128: 3,
+  1129: 118,
+  1130: 35,
+  1133: 48,
+  1137: 61,
+  1139: 148,
+  1142: 3,
+  1143: 101,
+  1145: 118,
+  1147: 37,
+  1148: 29,
+  1149: 149,
+  1150: 111,
+  1152: 158,
+  1153: 61,
+  1154: 63,
+  1155: 27,
+  1156: 157,
+  1160: 37,
+  1161: 148,
+  1162: 29,
+  1163: 157,
+  1165: 149,
+  1166: 3,
+  1167: 123,
+  1168: 167,
+  1169: 165,
+  1170: 59,
+  1171: 12,
+  1172: 44,
+  1173: 10,
+  1174: 48,
+  1178: 24,
+  1179: 27,
+  1181: 6,
+  1194: 117,
+  1200: 114,
+  1207: 162,
+  1226: 84,
+  1227: 101,
+  1231: 50,
+  1233: 106,
+  1235: 12,
+  1237: 137,
+  1247: 50,
+  1254: 35,
+  1256: 65,
+  1263: 13,
+  1267: 44,
+  1274: 13,
+  1276: 24,
+  1277: 117,
+  1279: 116,
+  1280: 83,
+  1281: 41,
+  1284: 145,
+  1301: 73,
+  1302: 127,
+  1328: 59,
+  1331: 126,
+  1332: 26,
+  1334: 69,
+  1335: 23,
+  1343: 148,
+  1347: 60,
+  1348: 146,
+  1349: 2,
+  1351: 132,
+  1383: 4,
+  1388: 126,
+  1389: 32,
+  1390: 110,
+  1392: 28,
+  1393: 150,
+  1397: 160,
+  1398: 57,
+  1399: 67,
+  1416: 47,
+  1419: 139,
+  1420: 131,
+  1421: 154,
+  1422: 50,
+  1423: 55,
+  1426: 53,
+  1427: 159,
+  1437: 148,
+  1438: 62,
+  1439: 156,
+  1440: 46,
+};
 const _extendedBuzzards = [125, 109, 156, 79, 46, 115, 140, 20];
 Set<int> _trialSelection(Map? row) => <int>{
   ...List<int>.from(row?['types'] ?? []),
@@ -134,6 +227,8 @@ int _occupied(Set<int> selected, Set<int> trial) {
   for (final n in selected) {
     if (n >= 9001 && n <= 9100) {
       grants.add(_extensionTypes[n - 9001]);
+    } else if (_officialGrantTypes[n] case final int type) {
+      grants.add(type);
     } else {
       other++;
     }
@@ -170,7 +265,9 @@ class BuzzardDraft {
 }
 
 class _BuzzardTrialPage extends StatefulWidget {
+  final List<Json> effects;
   const _BuzzardTrialPage({
+    required this.effects,
     this.initialPlanet,
     required this.core,
     required this.en,
@@ -518,6 +615,7 @@ class _BuzzardTrialPageState extends State<_BuzzardTrialPage> {
       if (kind != 'effect' &&
           (row['itemId'] == n ||
               row['mixId'] == n ||
+              row['licenseMixId'] == n ||
               (row['aliases'] as List? ?? []).contains(n))) {
         return key;
       }
@@ -748,6 +846,8 @@ class _BuzzardTrialPageState extends State<_BuzzardTrialPage> {
         message: [
           title,
           if (item['itemId'] != null) 'Item ID  ${item["itemId"]}',
+          if (item['licenseMixId'] != null)
+            '${t("许可", "Permit")}  ${item["licenseMixId"]}',
           if (item['mixId'] != null) 'Mix ID  ${item["mixId"]}',
           if (item['extendedId'] != null)
             '${t("扩展配发", "Extended")}  #${item["extendedId"]}',
@@ -806,6 +906,7 @@ class _BuzzardTrialPageState extends State<_BuzzardTrialPage> {
         x['names'],
         x['itemId'],
         x['mixId'],
+        x['licenseMixId'],
         x['extendedId'],
         x['effectIds'],
         id,
@@ -871,7 +972,28 @@ class _BuzzardTrialPageState extends State<_BuzzardTrialPage> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  IconButton(
+                    key: const ValueKey('registration-trial'),
+                    tooltip: t('战备对照与自选', 'Stratagem index'),
+                    icon: const Icon(Icons.account_tree_outlined),
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            final result = await showRegistrations(
+                              context,
+                              widget.core,
+                              widget.en,
+                              widget.effects,
+                              trial: true,
+                              selected: selected,
+                            );
+                            if (!mounted || result == null) return;
+                            change(
+                              (result['ids'] as List).cast<int>(),
+                              fromInput: true,
+                            );
+                          },
+                  ),
                   FilledButton.icon(
                     key: const ValueKey('trial-apply'),
                     onPressed: busy || !ready || slots > 32

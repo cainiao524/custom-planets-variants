@@ -1,5 +1,6 @@
 #![cfg_attr(all(windows, not(test)), windows_subsystem = "windows")]
 mod diagnostics;
+mod local_permits;
 mod plan_transfer;
 mod platform;
 mod terrain;
@@ -108,6 +109,7 @@ fn validate_trial(plan: &Value) -> Result<Value> {
             let known = atlas::trial_catalog().iter().find(|r| {
                 r["itemId"] == id
                     || r["mixId"] == id
+                    || r["licenseMixId"] == id
                     || r["aliases"].as_array().is_some_and(|a| a.contains(v))
             });
             if let Some(row) = known {
@@ -177,6 +179,7 @@ fn migrate_attachment_ids(plan: &mut Value) {
 }
 
 fn validate_inventory_preview(plan: &Value) -> Result<()> {
+    local_permits::validate(plan)?;
     ensure!(
         serde_json::to_vec_pretty(plan)?.len() <= 65536,
         "Inventory plan exceeds 64 KiB"
@@ -374,6 +377,7 @@ struct Host {
     preparing: bool,
     status: String,
     catalog: Value,
+    archive: grant_archive::Archive,
     catalog_stamp: Option<SystemTime>,
     item_stamp: Option<SystemTime>,
     planet_stamp: Option<SystemTime>,
@@ -491,7 +495,9 @@ impl Host {
         let galaxy = atlas::import_options(&saved)?;
         let targets = import_document(saved)?;
         let catalog = catalog(&profile)?;
+        let archive = grant_archive::Archive::open(&profile)?;
         Ok(Self {
+            archive,
             profile,
             _profile_lock: profile_lock,
             galaxy,
@@ -569,6 +575,7 @@ impl Host {
     }
     fn atlas_view(&self) -> Value {
         let mut view = atlas::data().clone();
+        view["grantArchive"] = self.archive.view(&self.catalog, &self.profile);
         view["warId"] = json!(801);
         view["eventSource"] = json!("sample");
         if let Ok(latest) = read_json(&self.root().join("atlas-live.json")) {
@@ -579,7 +586,11 @@ impl Host {
                 view["live"] = json!(true);
             }
         }
-        if let Ok(events) = read_json(&self.root().join("atlas-events.json")) {
+        {
+            let local = read_json(&self.root().join("atlas-events.json")).unwrap_or_default();
+            let public = official::current(&self.profile).unwrap_or_default();
+            let use_public = official::prefer(&public, &local);
+            let events = if use_public { &public } else { &local };
             let valid_ids = |value: &Value| {
                 value.is_null()
                     || value.as_array().is_some_and(|ids| {
@@ -600,7 +611,10 @@ impl Host {
                 for k in ["events", "stations"] {
                     view[k] = events[k].clone();
                 }
-                view["eventSource"] = json!("snapshot");
+                view["eventSource"] = json!(if use_public { "public" } else { "snapshot" });
+                if use_public {
+                    view["layoutVersion"] = events["layoutVersion"].clone();
+                }
                 if events["warId"].is_u64() {
                     view["warId"] = events["warId"].clone();
                 }
@@ -626,6 +640,7 @@ impl Host {
                 "targets": if prepare {json!([])} else {self.targets.clone()},
                 "galaxy":if prepare {json!({})}else{self.galaxy.clone()},
                 "preRegister": !prepare && self.galaxy["preRegister"] != false,
+                "archivedGrants":if prepare {json!([])} else {self.archive.plan()},
                 "variant_definitions": variant_definitions(),
                 "options":{
                     "openDormantPlanets":self.settings["openDormantPlanets"].as_bool().unwrap_or(false),
@@ -970,6 +985,41 @@ impl Host {
                 "buzzardTrial": buzzard_trial(&self.root(), json!({})).ok(),
             })),
             "state" => self.poll(),
+            "official_sync" => {
+                let report = official::save(&self.profile, &args, now())?;
+                let snapshot = official::current(&self.profile).context("No public snapshot")?;
+                if self.archive.record(&self.profile, &snapshot)?
+                    && self.child.is_some()
+                    && !self.preparing
+                {
+                    self.plan(false)?;
+                }
+                self.catalog = catalog(&self.profile)?;
+                Ok(json!({"report":report,"catalog":self.catalog,"atlas":self.atlas_view()}))
+            }
+            "merge_grant_archive" => {
+                let remote = args["remote"].as_str().context("Missing public archive")?;
+                let changed = self.archive.merge(&self.profile, remote)?;
+                if changed && self.child.is_some() && !self.preparing {
+                    self.plan(false)?;
+                }
+                Ok(
+                    json!({"changed":changed, "view":self.archive.view(&self.catalog,&self.profile)}),
+                )
+            }
+            "official_history" => Ok(official::summary(&self.profile)),
+            "official_snapshot" => official::inspect(&self.profile, &args["updated"]),
+            "registration_index" => {
+                let public = official::current(&self.profile).unwrap_or_default();
+                let live = read_json(&self.root().join("item-catalog.json")).unwrap_or_default();
+                let history: Value =
+                    serde_json::from_str(include_str!("../../assets/registration_history.json"))?;
+                Ok(
+                    json!({"history":history,"publicLinks":local_permits::links(&public),"gameLinks":local_permits::links(&live),
+                  "localPermitOptions":local_permits::options(&public,&live),
+                  "publicUpdated":public["updated"],"gameUpdated":live["updated"],"entries":atlas::trial_catalog()}),
+                )
+            }
             "resolve_upstream" => {
                 ensure!(self.child.is_none(), "请先停止代理 / Stop the proxy first");
                 Ok(json!({"address": upstream::resolve(&self.settings, 0)?}))
@@ -1129,11 +1179,18 @@ impl Host {
                 migrate_attachment_ids(&mut plan);
                 validate_inventory_preview(&plan)?;
                 if saving {
+                    if plan.get("localPermits").is_some() {
+                        local_permits::validate_new(
+                            &plan,
+                            &read_json(&path).unwrap_or_default(),
+                            &official::current(&self.profile).unwrap_or_default(),
+                            &read_json(&self.root().join("item-catalog.json")).unwrap_or_default(),
+                        )?;
+                    }
                     write_json(&path, &plan)?;
                 }
                 Ok(plan)
             }
-            "armory_catalog" => cpv_core::armory_catalog(&self.profile),
             "special" => {
                 // Hidden feature: one command file goes to the running proxy, the
                 // proxy signs and sends the request, the result file comes back.
@@ -1220,6 +1277,10 @@ impl Host {
                             );
                         }
                         "runtime" => ensure!(value.is_string(), "Invalid runtime"),
+                        "officialMinutes" => ensure!(
+                            matches!(value.as_i64(), Some(0 | 10 | 30 | 60 | 120)),
+                            "Invalid sync interval"
+                        ),
                         "diagnostics" => ensure!(value.is_boolean(), "Invalid diagnostics switch"),
                         "backgroundImage" | "backgroundVideo" | "backgroundVideoPreview" => {
                             ensure!(
@@ -1571,7 +1632,7 @@ mod tests {
         let p = profile("share");
         let mut host = Host::new(p.clone()).unwrap();
         let path = p.join("share.json");
-        let terrain = json!({"build":27243501,"warId":801,"layoutVersion":730,"changes":[
+        let terrain = json!({"build":27243501,"warId":801,"layoutVersion":731,"changes":[
             {"targetIndex":1,"expectedSettingsHash":3621417917u32,"sourceSettingsHash":1797727633}
         ]});
         host.request("terrain", json!({"plan":terrain})).unwrap();

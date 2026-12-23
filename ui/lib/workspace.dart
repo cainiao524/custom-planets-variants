@@ -64,6 +64,9 @@ extension _Workspace on _CpvAppState {
     if (atlas['events'] is! List) return t('暂无战况数据', 'No event data');
     if (atlas['eventsUpdated'] is num) {
       final time = _compactTime(atlas['eventsUpdated'], en);
+      if (atlas['eventSource'] == 'public') {
+        return t('官方公开 $time', 'Public $time');
+      }
       return state['active'] == true &&
               state['health']?['statuses'] is num &&
               (state['health']['statuses'] as num) > 0
@@ -398,6 +401,11 @@ extension _Workspace on _CpvAppState {
             ],
             index: showLibrary ? 1 : 0,
             onSelect: (i) => redraw(() => showLibrary = i == 1),
+          ),
+          TextButton.icon(
+            onPressed: showSync,
+            icon: const Icon(Icons.history),
+            label: Text(t('同步与历史', 'Sync & history')),
           ),
         ],
       ),
@@ -847,6 +855,30 @@ extension _Workspace on _CpvAppState {
                       fontSize: 25,
                       fontWeight: FontWeight.w700,
                     ),
+                  ),
+                ),
+                if (atlas['grantArchive'] is Map)
+                  TextButton.icon(
+                    key: const ValueKey('archive-grants-open'),
+                    onPressed: showPublicGrants,
+                    icon: const Icon(Icons.military_tech_outlined, size: 17),
+                    label: Text(t('官方配发', 'Official grants')),
+                  ),
+                TextButton.icon(
+                  key: const ValueKey('official-open'),
+                  onPressed: showSync,
+                  icon: Icon(
+                    syncError != null
+                        ? Icons.cloud_off_outlined
+                        : Icons.sync_rounded,
+                    size: 17,
+                  ),
+                  label: Text(
+                    refreshingEffects
+                        ? t('同步中', 'Syncing')
+                        : syncError != null
+                        ? t('同步失败', 'Sync failed')
+                        : t('官方同步', 'Official sync'),
                   ),
                 ),
                 TextButton.icon(

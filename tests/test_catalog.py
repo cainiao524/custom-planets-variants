@@ -10,8 +10,8 @@ class Catalog(unittest.TestCase):
         self.rows = {row['id']: row for row in self.catalog['effects']}
 
     def test_complete_distinct_categorized(self):
-        self.assertEqual(len(self.catalog['effects']), 319)
-        self.assertEqual(len(self.rows), 319)
+        self.assertEqual(len(self.catalog['effects']), 321)
+        self.assertEqual(len(self.rows), 321)
         self.assertGreaterEqual(len({row['groupKey'] for row in self.rows.values()}), 10)
         for row in self.rows.values():
             self.assertTrue(row['name'] and row['groupLabel'])
@@ -40,7 +40,7 @@ class Catalog(unittest.TestCase):
 
     def test_all_grants_match_official_definitions(self):
         grants = [x for x in self.rows.values() if x["effectType"] == 32]
-        self.assertEqual(len(grants), 90)
+        self.assertEqual(len(grants), 92)
         for row in grants:
             self.assertGreater(row["mixId"], 0)
             self.assertEqual(row["mixId"], self.catalog["effect_reference"][str(row["id"])]["mixId"])
