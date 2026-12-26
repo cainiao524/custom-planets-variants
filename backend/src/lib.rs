@@ -385,6 +385,42 @@ pub fn armory_catalog(profile: &Path) -> Result<Value> {
     Ok(catalog)
 }
 
+// Older game caches contain only the two text IDs. Compare every additional
+// field available in the selected source, never mix different snapshots.
+fn same_effect(guide: &Value, live: &Value, definition: &Value) -> bool {
+    if live["unreviewedParameters"] == true || guide["effectType"] != live["effectType"]
+        || guide["nameHash"] != live["nameHash"]
+    {
+        return false;
+    }
+    for key in ["descriptionGamePlayShortHash", "descriptionGamePlayLongHash",
+                "descriptionFluffHash", "flags", "gameplayEffectId32"] {
+        if live.get(key).or_else(|| definition.get(key)).is_some_and(|v| *v != guide[key]) {
+            return false;
+        }
+    }
+    let types = live.get("identityTypes").or_else(|| definition.get("valueTypes"));
+    let values = live.get("identityValues").or_else(|| definition.get("values"));
+    if guide["effectType"] == 32 {
+        // Only the first slot identifies a grant. The second is shown separately.
+        return types.is_none_or(|v| v[0] == 4)
+            && live.get("stratagemMixId").or_else(|| values.map(|v| &v[0]))
+                .is_none_or(|v| *v == guide["mixId"]);
+    }
+    types.is_none_or(|v| *v == guide["valueTypes"])
+        && values.is_none_or(|v| *v == guide["values"])
+}
+
+// A fallback for newly observed text. Never display game formatting or
+// substitute a number when we cannot identify the unit or the item.
+fn plain_effect_text(raw: &str) -> Option<String> {
+    let text = raw.replace("<i=1>", "").replace("</i>", "");
+    let text = text.trim();
+    (!text.is_empty() && !text.contains(['<', '>'])
+        && !text.as_bytes().windows(2).any(|w| w[0] == b'#' && w[1].is_ascii_alphabetic()))
+        .then(|| text.to_string())
+}
+
 pub fn catalog(profile: &Path) -> Result<Value> {
     let mut meta: Value = serde_json::from_str(CATALOG)?;
     let hostops: Value = serde_json::from_str(HOSTOPS_EFFECTS)?;
@@ -401,7 +437,7 @@ pub fn catalog(profile: &Path) -> Result<Value> {
                     }
                 }
                 row[key] = json!(aliases);
-            } else {
+            } else if row.get(key).is_none() {
                 row[key] = value.clone();
             }
         }
@@ -413,6 +449,9 @@ pub fn catalog(profile: &Path) -> Result<Value> {
     let mut reference_effects = Vec::new();
     {
         let live = if use_public { &public } else { &game };
+        let definitions: std::collections::BTreeMap<_, _> = live["definitions"]
+            .as_array().into_iter().flatten()
+            .filter_map(|d| Some((d["id"].as_i64()?, d))).collect();
         if let Some(rows) = live["effects"].as_array().filter(|rows| !rows.is_empty()) {
             let mut merged = Vec::new();
             let mut seen = BTreeSet::new();
@@ -423,27 +462,13 @@ pub fn catalog(profile: &Path) -> Result<Value> {
                 if !seen.insert(id) {
                     bail!("在线目录含重复 ID / Duplicate live effect ID");
                 }
-                let reference = &meta["effect_reference"][id.to_string()];
+                let definition = definitions.get(&id).copied().unwrap_or(&Value::Null);
                 let cached = meta["effects"]
                     .as_array()
                     .unwrap()
                     .iter()
                     .find(|e| e["id"] == id);
-                let matched = cached.filter(|e| {
-                    e["effectType"] == row["effectType"]
-                        && (row.get("stratagemMixId").is_none()
-                            || reference.get("mixId").is_none()
-                            || row["stratagemMixId"] == reference["mixId"])
-                        && (reference.get("nameHash").is_none()
-                            || reference["nameHash"] == row["nameHash"])
-                        && (reference.get("identityValues").is_none()
-                            || (row
-                                .get("identityValues")
-                                .is_none_or(|v| *v == reference["identityValues"])
-                                && row.get("descriptionGamePlayShortHash").is_none_or(|v| {
-                                    *v == reference["descriptionGamePlayShortHash"]
-                                })))
-                });
+                let matched = cached.filter(|e| same_effect(e, row, definition));
                 let mut e = matched.cloned().unwrap_or(json!({"id":id,"name":format!("未确认效果 #{id}"),"englishName":format!("Unresolved effect #{id}"),"experimental":true,"groupKey":"unknown","groupLabel":"未解效果"}));
                 for (key, value) in row
                     .as_object()
@@ -478,10 +503,20 @@ pub fn catalog(profile: &Path) -> Result<Value> {
                         }
                     }
                 }
-                if let Some(hash) = row["descriptionGamePlayShortHash"].as_i64() {
-                    if let Some(description) = meta["strings"][(hash as u32).to_string()].as_str() {
-                        e["description"] = json!(description);
+                if matched.is_some() && row["effectType"] == 32 {
+                    if let Some(param) = row.get("grantParameter").or_else(|| definition["values"].get(1)) {
+                        e["values"][1] = param.clone();
                     }
+                    if let Some(types) = row.get("identityTypes").or_else(|| definition.get("valueTypes")) {
+                        e["valueTypes"] = types.clone();
+                    }
+                }
+                if cached.is_none() && row["effectType"] != 32
+                    && let Some(hash) = row["descriptionGamePlayShortHash"].as_i64()
+                    && let Some(text) = meta["strings"][(hash as u32).to_string()].as_str()
+                    && let Some(description) = plain_effect_text(text)
+                {
+                    e["description"] = json!(description);
                 }
                 if matched.is_none() && row["effectType"] == 32 {
                     grants.resolve(&mut e);
@@ -534,7 +569,7 @@ pub fn catalog(profile: &Path) -> Result<Value> {
                 continue;
             }
             for field in ["description", "englishDescription"] {
-                if let Some(value) = patch.get(field) {
+                if row.get(field).is_none() && let Some(value) = patch.get(field) {
                     row[field] = value.clone();
                 }
             }

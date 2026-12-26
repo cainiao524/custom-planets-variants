@@ -60,6 +60,100 @@ fn projects_links_and_rejects_partial_or_ambiguous_responses() {
 }
 
 #[test]
+fn void_switches_keep_their_meaning_only_for_the_reviewed_template_and_flag() {
+    let profile = std::env::temp_dir().join(format!("cpv-void-switch-{}", std::process::id()));
+    std::fs::create_dir(&profile).unwrap();
+    let mut doc = sample();
+    doc["effects"] = json!([
+        {"id":1381, "effectType":95, "nameHash":2229965964u32,
+         "descriptionGamePlayShortHash":2028632657, "valueTypes":[16,15], "values":[152966721,1]},
+        {"id":1382, "effectType":95, "nameHash":1299477023,
+         "descriptionGamePlayShortHash":3099849699u32, "valueTypes":[16,15], "values":[3194790369u32,0]}
+    ]);
+    doc["status"]["planetActiveEffects"] = json!([]);
+    doc["status"]["globalEvents"] = json!([]);
+    save(&profile, &doc, 1.0).unwrap();
+    let live = crate::catalog(&profile).unwrap();
+    assert_eq!(live["publicSource"], true);
+    assert_eq!(live["effects"][0]["identityValues"], json!([152966721, 1]));
+    assert_eq!(live["effects"][1]["identityValues"], json!([3194790369u32, 0]));
+    for (i, label) in ["启用模板 19", "停用模板 20"].iter().enumerate() {
+        assert!(live["effects"][i]["name"].as_str().unwrap().contains(*label));
+    }
+    doc["effects"][0]["values"][1] = json!(0);
+    doc["effects"][1]["values"][0] = json!(152966721);
+    save(&profile, &doc, 2.0).unwrap();
+    let changed = crate::catalog(&profile).unwrap();
+    for row in changed["effects"].as_array().unwrap() {
+        assert_eq!(row["identityChanged"], true);
+        assert!(row.get("reference_note").is_none());
+    }
+    std::fs::remove_file(profile.join(FILE)).unwrap();
+    std::fs::remove_dir(profile).unwrap();
+}
+
+#[test]
+fn all_guides_survive_sync_without_freezing_changed_parameters() {
+    let profile = std::env::temp_dir().join(format!("cpv-all-guides-{}", std::process::id()));
+    std::fs::create_dir(&profile).unwrap();
+    let offline = crate::catalog(&profile).unwrap();
+    let mut doc = sample();
+    let fields = ["id", "effectType", "gameplayEffectId32", "flags", "nameHash",
+        "descriptionGamePlayShortHash", "descriptionGamePlayLongHash", "descriptionFluffHash",
+        "values", "valueTypes"];
+    doc["effects"] = Value::Array(offline["effects"].as_array().unwrap().iter().map(|row| {
+        let mut def = json!({});
+        for field in fields {
+            def[field] = row[field].clone();
+        }
+        def
+    }).collect());
+    save(&profile, &doc, 1.0).unwrap();
+    let synced = crate::catalog(&profile).unwrap();
+    assert_eq!(synced["publicSource"], true);
+    assert_eq!(synced["effects"].as_array().unwrap().len(), 321);
+    for (guide, row) in offline["effects"].as_array().unwrap().iter()
+        .zip(synced["effects"].as_array().unwrap()) {
+        for key in ["id", "name", "englishName", "description", "englishDescription",
+                    "stratagemDetails", "values", "valueTypes", "evidence"] {
+            assert_eq!(guide[key], row[key], "{} {key}", guide["id"]);
+        }
+    }
+    for def in doc["effects"].as_array_mut().unwrap() {
+        match def["id"].as_i64().unwrap() {
+            1363 => def["values"][1] = json!(99),
+            1273 => def["valueTypes"][0] = json!(2),
+            1435 => def["values"][0] = json!(1),
+            1439 => def["values"][1] = json!(8),
+            _ => {}
+        }
+    }
+    save(&profile, &doc, 2.0).unwrap();
+    let next = crate::catalog(&profile).unwrap();
+    let effects = next["effects"].as_array().unwrap();
+    let changed: Vec<_> = effects.iter().filter(|r| r["identityChanged"] == true)
+        .map(|r| {
+            assert!(r.get("description").is_none());
+            assert!(r.get("reference_note").is_none());
+            r["id"].as_i64().unwrap()
+        }).collect();
+    assert_eq!(changed, [1273, 1363, 1435]);
+    let grant = effects.iter().find(|r| r["id"] == 1439).unwrap();
+    assert_eq!(grant["values"][1], 8);
+    assert!(grant["stratagemDetails"]["zh"].is_string());
+    std::fs::remove_file(profile.join(FILE)).unwrap();
+    std::fs::remove_dir(profile).unwrap();
+}
+
+#[test]
+fn new_localized_text_is_plain_and_never_shows_unbound_game_tokens() {
+    assert_eq!(crate::plain_effect_text("<i=1>Test</i>").as_deref(), Some("Test"));
+    for raw in ["#AMOUNT%", "#V_ONE", "减少#V_TWO秒", "<other>"] {
+        assert!(crate::plain_effect_text(raw).is_none());
+    }
+}
+
+#[test]
 fn deltas_track_grant_parameters_events_and_planets() {
     let mut raw = sample();
     let first = project(&raw).unwrap();

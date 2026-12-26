@@ -62,6 +62,12 @@ class _EffectDirectoryState extends State<EffectDirectory> {
         row['name'],
         row['englishName'],
         row['native'],
+        row['nameHash'],
+        row['mixId'],
+        row['itemId'],
+        row['licenseMixId'],
+        if (row['effectType'] != null)
+          'type ${row['effectType']} 类型 ${row['effectType']}',
         row['aliases'],
         row['reference_note'],
         variantKeywords[row['id']],
@@ -104,6 +110,56 @@ class _EffectDirectoryState extends State<EffectDirectory> {
       6 => row['effectType'] == 32,
       _ => variantGroups.any((g) => g.$2 == preset && g.$3.contains(row['id'])),
     };
+  }
+
+  Widget parameters(Json row) {
+    final kind = row['effectType'];
+    final evidence = row[widget.english ? 'evidenceEn' : 'evidence'];
+    final fields = <String, Object?>{
+      t('效果类型', 'Effect type'): kind,
+      t('参数类型', 'Value types'): row['valueTypes'] ?? row['identityTypes'],
+      t('原始数值', 'Raw values'): row['values'] ?? row['identityValues'],
+      if (row['native'] != null)
+        (kind == 71 ? t('内部名', 'Internal name') : t('原始标题', 'Source title')):
+            row['native'],
+      t('战备类型', 'Stratagem type'): row['stratagemTypeId'],
+      'MixID': row['mixId'],
+      'ItemID': row['itemId'],
+      t('许可 MixID', 'License MixID'): row['licenseMixId'],
+      t('名称哈希', 'Name hash'): row['nameHash'],
+      t('短说明哈希', 'Short text hash'): row['descriptionGamePlayShortHash'],
+      t('长说明哈希', 'Long text hash'): row['descriptionGamePlayLongHash'],
+      t('标志位', 'Flags'): row['flags'],
+    }..removeWhere((_, value) => value == null);
+    return ExpansionTile(
+      key: ValueKey('effect-parameters-${row['id']}'),
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.only(bottom: 12),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      expandedAlignment: Alignment.centerLeft,
+      title: Text(
+        t('原始参数与依据', 'Parameters and evidence'),
+        style: Theme.of(context).textTheme.titleSmall,
+      ),
+      children: [
+        SelectableText(
+          fields.entries.map((e) => '${e.key}   ${e.value}').join('\n'),
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.6),
+        ),
+        if (evidence is String && evidence.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          SelectableText(evidence),
+        ],
+        const SizedBox(height: 8),
+        Text(
+          t(
+            '两组参数按位置对应。原始数值可能是资源编号，不能一律当作次数或百分比。',
+            'Read the two lists in pairs. A raw value may identify a resource rather than a count or percentage.',
+          ),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
   }
 
   Widget details(Json row) {
@@ -201,6 +257,8 @@ class _EffectDirectoryState extends State<EffectDirectory> {
             ),
           ),
         ],
+        if (row['valueTypes'] != null || row['identityTypes'] != null)
+          parameters(row),
         if (groupHelp[key] case final help?) ...[
           const SizedBox(height: 22),
           Text(

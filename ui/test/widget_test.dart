@@ -220,6 +220,49 @@ void main() {
     }
   });
 
+  testWidgets(
+    'Void missions are searchable by old labels, mission and template',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1280, 850));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final catalog = jsonDecode(
+        File('../assets/war_catalog.json').readAsStringSync(),
+      );
+      final rows = (catalog['effects'] as List).cast<Json>();
+      Widget page(bool english) => MaterialApp(
+        home: Scaffold(
+          body: EffectDirectory(
+            effects: rows,
+            english: english,
+            refreshing: false,
+            onRefresh: () {},
+            surface: (child) => child,
+          ),
+        ),
+      );
+      await tester.pumpWidget(page(false));
+      final field = find.byType(TextField);
+      for (final (query, id, detail) in [
+        ('虛空集群一', 1410, '不含「遏制毒素授粉」'),
+        ('抑制毒素授粉', 1411, '难度 3–10'),
+        ('模板 24', 1411, '1334938443'),
+        ('operation_rift_source', 1412, '潜入光能者巢穴'),
+      ]) {
+        final row = rows.singleWhere((e) => e['id'] == id);
+        expect(matches(row, query), isTrue);
+        await tester.enterText(field, query);
+        await tester.pumpAndSettle();
+        expect(find.byKey(ValueKey('effect-$id')), findsOneWidget);
+        expect(find.textContaining(detail), findsOneWidget);
+      }
+      await tester.pumpWidget(page(true));
+      await tester.enterText(field, 'SUPPRESS TOXIC POLLINATION');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('effect-1410')), findsNothing);
+      expect(find.textContaining('difficulty 3–10'), findsOneWidget);
+    },
+  );
+
   testWidgets('effect directory searches and resizes', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1280, 850));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -253,6 +296,19 @@ void main() {
       matchesGoldenFile('previews/effect-directory.png'),
     );
     final field = find.byType(TextField);
+    await tester.enterText(field, '3847625280');
+    await tester.pumpAndSettle();
+    final parameters = find.byKey(const ValueKey('effect-parameters-1131'));
+    await tester.ensureVisible(parameters);
+    await tester.tap(parameters);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('[3847625280, 0]'), findsOneWidget);
+    expect(find.textContaining('717707279'), findsOneWidget);
+    await tester.enterText(field, '#1363');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('延长 30 秒'), findsOneWidget);
+    expect(find.textContaining('#V_TWO'), findsNothing);
+    expect(find.textContaining('717707279'), findsNothing);
     await tester.enterText(field, '#1431');
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('effect-1431')), findsOneWidget);

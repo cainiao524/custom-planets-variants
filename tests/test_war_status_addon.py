@@ -23,9 +23,11 @@ def flow(path, document, host=addon.HOST, method="GET"):
 
 class EffectModeTests(unittest.TestCase):
     def test_reviewed_effect_subjects_are_public_numbers_only(self):
-        for typ in (50, 56, 70, 71, 72, 80, 96, 97):
+        for typ in (1, 21, 23, 25, 36, 40, 50, 56, 70, 71, 72, 80, 95, 96, 97):
             row = {'id': 1406, 'effectType': typ, 'values': [3250061308.0, -70]}
             self.assertEqual(addon.public_effect(row)['identityValues'], [3250061308, -70])
+            self.assertEqual(addon.public_effect(dict(row, valueTypes=[4, 2]))['identityTypes'], [4, 2])
+            self.assertTrue(addon.public_effect(dict(row, valueTypes=[False, 1]))['unreviewedParameters'])
             for bad in ([1], [1, 0, 4], [True, 0], [1.5, 0], ['1', 0], [2**32, 0]):
                 self.assertNotIn('identityValues', addon.public_effect(dict(row, values=bad)))
         self.assertNotIn('identityValues', addon.public_effect(dict(row, effectType=32)))
@@ -432,7 +434,8 @@ class BuzzardTrialTests(unittest.TestCase):
         self.assertEqual(self.send(self.gwe, data)["galacticEffects"][0], row)
         published = json.loads((self.root / "catalog.json").read_text("utf8"))["effects"]
         self.assertEqual(published, [dict(id=1438, effectType=32, nameHash=1181673243,
-                                          stratagemMixId=4252990341)])
+                                          stratagemMixId=4252990341, identityTypes=[4, 1],
+                                          grantParameter=0)])
         for types, values in [([4], [4252990341]), ([4, 1, 2], [4252990341, 1, 2]),
                               (None, [4252990341.0])]:
             self.assertEqual(addon.public_effect(dict(row, valueTypes=types, values=values))['stratagemMixId'], 4252990341)

@@ -141,10 +141,19 @@ pub fn project(args: &Value) -> Result<Value> {
             ensure!(mix > 0, "Invalid grant");
             row["stratagemMixId"] = json!(mix);
         }
-        if matches!(kind, 50 | 56 | 70 | 71 | 72 | 80 | 96 | 97) && values.len() == 2 {
-            if let (Ok(a), Ok(b)) = (number(&values[0]), number(&values[1])) {
+        // Retain numeric units as well as values. Equal numbers can mean seconds
+        // or percentages. A grant's second slot can change without changing the item.
+        if let [a, b] = values.as_slice()
+            && let (Ok(a), Ok(b)) = (number(a), number(b))
+        {
+            row["identityTypes"] = json!(types);
+            if kind == 32 {
+                row["grantParameter"] = json!(b);
+            } else {
                 row["identityValues"] = json!([a, b]);
             }
+        } else {
+            row["unreviewedParameters"] = json!(true);
         }
         ensure!(effects.insert(id, row).is_none(), "Duplicate effect ID");
     }

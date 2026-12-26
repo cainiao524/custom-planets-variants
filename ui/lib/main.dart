@@ -5984,7 +5984,7 @@ const groups = {
   'tactical': ['空间站支援', 'Space station support'],
   'tags': ['地图标记', 'Map markers'],
   'stratagems': ['临时战备', 'Temporary stratagems'],
-  'equipment': ['临时装备', 'Temporary equipment'],
+  'equipment': ['战备冷却调整', 'Stratagem cooldowns'],
   'variants': ['特殊战备（实验性）', 'Special stratagems (experimental)'],
   'combat': ['战斗加成与限制', 'Combat bonuses & limits'],
   'supplies': ['弹药与补给', 'Ammo & supplies'],
@@ -6019,8 +6019,8 @@ const groupHelp = {
     'Temporarily grants stratagems on the planet. The game limits their number.',
   ],
   'equipment': [
-    '在星球上临时提供装备的效果。',
-    'Effects that temporarily provide equipment on the planet.',
+    '调整指定战备或战备类别的冷却时间。临时配发请查看“临时战备”。',
+    'Changes cooldowns for an item or category. For grants, see Temporary stratagems.',
   ],
   'variants': [
     '特殊战备的候选效果，游戏内表现需要验证。',

@@ -2021,13 +2021,22 @@ def public_effect(row):
     # Keep only the public item reference needed for the catalog label.
     values = row.get("values")
     types = row.get("valueTypes")
-    # Reviewed effect titles identify specific subjects and sometimes quantities.
-    # Keep only these two public numeric fields to detect a reused definition.
-    if (info.get("effectType") in (50, 56, 70, 71, 72, 80, 96, 97)
-            and isinstance(values, list) and len(values) == 2
+    # Match the public WarSeason projection. Old caches omit the pair entirely.
+    if (isinstance(values, list) and len(values) == 2
             and all(type(v) in (int, float) and -0x80000000 <= v <= 0xffffffff
                     and int(v) == v for v in values)):
-        info["identityValues"] = [int(v) for v in values]
+        if info.get("effectType") == 32:
+            info["grantParameter"] = int(values[1])
+        else:
+            info["identityValues"] = [int(v) for v in values]
+        if types is not None:
+            if (isinstance(types, list) and len(types) == 2
+                    and all(type(v) is int and 0 <= v <= 0xffffffff for v in types)):
+                info["identityTypes"] = types.copy()
+            else:
+                info["unreviewedParameters"] = True
+    elif values is not None or types is not None:
+        info["unreviewedParameters"] = True
     # Only the first slot identifies the item. Extra grant parameters can vary.
     if (info.get("effectType") == 32 and isinstance(values, list) and values
             and (types is None or (isinstance(types, list) and types
