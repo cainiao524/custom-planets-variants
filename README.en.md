@@ -9,6 +9,12 @@ A standalone planet and variant configuration tool for Helldivers 2. Search plan
 
 [Official data maintenance guide (Chinese)](docs/UPDATE_OFFICIAL_GRANTS.md) · [Public grant archive](https://github.com/cainiao524/custom-planets-variants/blob/official-grants/official-grants.json)
 
+## 2.5.2
+
+- **Temporary stratagems and Rewards** label each entry as Official effect, CPV custom, CPV archive or CPV trial. Search for `Official` or `CPV` to filter by source. Archived copies also show the original official IDs.
+- Choose between IDs for the same stratagem, such as the official Buzzard Mini-Nuke Strike `#1439`, custom `#9003` and archived `#1501858`. Selecting another ID with the same MixID replaces the prior pick in that scope. The combined preview counts each MixID once and shows its effective source.
+- In the planet editor or effect directory, choose **Quick filters → All faction surges** to browse 15 spawn adjustments and 3 map markers across all factions. Search for `Increase` to see positive values. Markers and adjustments remain separate picks. Actual enemy counts also depend on the mission and difficulty.
+
 ## 2.5.1
 
 - Open **Effect directory → Parameters and evidence** for raw values, value types and available resource, item and license identifiers. All 321 definitions were reviewed. Twelve effects and one grant still lack a verified identity.
@@ -55,7 +61,7 @@ A standalone planet and variant configuration tool for Helldivers 2. Search plan
 
 Windows 10 / 11, 64-bit, is required.
 
-1. Run the local **CPV_2.5.1.exe**, or extract the entire Windows ZIP and open **自定义星球和变种.exe**. The single file verifies and extracts its own runtime.
+1. Run the local **CPV_2.5.2.exe**, or extract the entire Windows ZIP and open **自定义星球和变种.exe**. The single file verifies and extracts its own runtime.
 2. In Map & planets, add a planet and save its effects, operations and regions. You can go directly from Overview to Rewards to manage global trials.
 3. Generate a local certificate in Connection & logs. After reviewing its purpose, select Trust certificate. Authorize the Windows UAC prompt to install automatically. Only the **current-user** trust store is used; the main application does not remain elevated.
 4. Copy the generated Steam launch options into the game's Properties → General → Launch Options.
@@ -74,7 +80,7 @@ Open Settings → Diagnostics & logs. Enable diagnostic mode, run the checks, an
 If the window cannot open, start it from PowerShell:
 
 ```powershell
-& '.\CPV_2.5.1.exe' --diagnostic
+& '.\CPV_2.5.2.exe' --diagnostic
 ```
 
 The default profile is `%LOCALAPPDATA%/CPV/RustProfile`; logs are under `diagnostics`. If that location is not writable, the launcher tries `.CPV/Profile` next to the executable. Set `CPV_PROFILE` to choose another profile directory.
@@ -105,7 +111,7 @@ Prepare an official-mitmproxy-based Windows Python runtime containing `python.ex
 
 ```powershell
 python tools/package-rust.py --output dist/release --proxy-runtime C:/path/to/mitmproxy-runtime --solid-payload build/cpv-payload.xz --launcher-only
-.\tools\build-rust.ps1 -Payload build/cpv-payload.xz -PayloadManifest dist/release/CPV_2.5.1/manifest.json
+.\tools\build-rust.ps1 -Payload build/cpv-payload.xz -PayloadManifest dist/release/CPV_2.5.2/manifest.json
 ```
 
 The launcher is written to `backend/target/release/cpv-launcher.exe`; copy and rename it to `自定义星球和变种.exe`. Python runtimes and generated binaries are not committed. Packaging verifies runtime hashes and required icon glyphs. If it detects missing glyphs, run `flutter clean` and rebuild.

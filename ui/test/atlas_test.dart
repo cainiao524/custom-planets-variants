@@ -344,6 +344,132 @@ void main() {
       t.widget<Text>(find.byKey(const ValueKey('grant-total'))).data;
 
   testWidgets(
+    'grant sources stay distinct in planet rewards and temporary effects',
+    (t) async {
+      final core = await boot(t, withArchive: true);
+      final search = find.byKey(const ValueKey('reward-search'));
+      Finder badge(String key, String label) => find.descendant(
+        of: find.byKey(ValueKey(key)),
+        matching: find.text(label),
+      );
+      await press(t, find.text('编辑'));
+      await press(t, find.text('星球奖励战备'));
+      await t.enterText(search, '2257364273');
+      await t.pumpAndSettle();
+      expect(badge('reward-1439', '官方词条'), findsOneWidget);
+      expect(badge('reward-9003', 'CPV 自定义'), findsOneWidget);
+      expect(badge('reward-1501858', 'CPV 归档'), findsOneWidget);
+      expect(find.textContaining('原官方 #1439'), findsOneWidget);
+      await press(t, find.byKey(const ValueKey('reward-1439')));
+      expect(find.textContaining('改选将替代 #1439'), findsNWidgets(2));
+      await press(t, find.byKey(const ValueKey('reward-9003')));
+      await press(t, find.widgetWithText(ChoiceChip, '预计配发'));
+      expect(badge('reward-9003', 'CPV 自定义'), findsOneWidget);
+      expect(find.byKey(const ValueKey('reward-1439')), findsNothing);
+      await t.enterText(search, '官方');
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('reward-1439')), findsNothing);
+      expect(find.byKey(const ValueKey('reward-9003')), findsNothing);
+      await press(t, find.text('效果'));
+      await press(t, find.widgetWithText(ChoiceChip, '临时战备'));
+      final term = find.byKey(const ValueKey('effect-search-ids'));
+      await t.enterText(term, '迷你核');
+      await t.pumpAndSettle();
+      expect(
+        find.descendant(of: find.byType(ListTile), matching: find.text('官方词条')),
+        findsOneWidget,
+      );
+      expect(find.text('CPV 自定义').hitTestable(), findsOneWidget);
+      expect(badge('trial-effect-156', 'CPV 试验'), findsOneWidget);
+      await t.enterText(term, 'cpv');
+      await t.pumpAndSettle();
+      expect(find.textContaining('#1439'), findsNothing);
+      expect(find.text('CPV 自定义').hitTestable(), findsOneWidget);
+      await t.enterText(term, '官方');
+      await t.pumpAndSettle();
+      expect(find.text('CPV 自定义').hitTestable(), findsNothing);
+      expect(find.text('CPV 试验').hitTestable(), findsNothing);
+      final officials = (core.catalog['effects'] as List)
+          .where((row) => row['effectType'] == 32)
+          .length;
+      expect(find.textContaining('$officials 项词条'), findsOneWidget);
+      await press(t, find.text('保存方案'));
+      expect(core.targets.single['effects'], [1431, 9003]);
+      expect(core.trial['enabled'], isFalse);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'grant sources show a trial in the preview without inventing an official pick',
+    (t) async {
+      await boot(t, withArchive: true);
+      await press(t, find.text('编辑'));
+      await press(t, find.widgetWithText(ChoiceChip, '临时战备'));
+      await t.enterText(
+        find.byKey(const ValueKey('effect-search-ids')),
+        '#156',
+      );
+      await t.pumpAndSettle();
+      await press(t, find.byKey(const ValueKey('trial-effect-156')));
+      await press(t, find.text('星球奖励战备'));
+      await press(t, find.widgetWithText(ChoiceChip, '预计配发'));
+      final trial = find.byKey(const ValueKey('reward-trial-156'));
+      expect(
+        find.descendant(of: trial, matching: find.text('CPV 试验')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('reward-1439')), findsNothing);
+      expect(find.byKey(const ValueKey('reward-9003')), findsNothing);
+      expect(find.byKey(const ValueKey('reward-1501858')), findsNothing);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'grant sources are explicit in the global picker and saved list',
+    (t) async {
+      final core = await boot(t, start: 8, withArchive: true);
+      await press(t, find.byKey(const ValueKey('add-reward')));
+      final search = find.byKey(const ValueKey('reward-search'));
+      await t.enterText(search, '2257364273');
+      await t.pumpAndSettle();
+      for (final (id, label) in [
+        (1439, '官方词条'),
+        (9003, 'CPV 自定义'),
+        (1501858, 'CPV 归档'),
+      ]) {
+        expect(
+          find.descendant(
+            of: find.byKey(ValueKey('pick-reward-$id')),
+            matching: find.text(label),
+          ),
+          findsOneWidget,
+        );
+      }
+      await press(t, find.widgetWithText(ChoiceChip, '官方词条'));
+      expect(find.byKey(const ValueKey('pick-reward-1439')), findsOneWidget);
+      expect(find.byKey(const ValueKey('pick-reward-9003')), findsNothing);
+      expect(find.byKey(const ValueKey('pick-reward-1501858')), findsNothing);
+      await press(t, find.widgetWithText(ChoiceChip, 'CPV 扩展'));
+      expect(find.byKey(const ValueKey('pick-reward-1439')), findsNothing);
+      await press(t, find.byKey(const ValueKey('pick-reward-1501858')));
+      await press(t, find.text('应用选择'));
+      await saveRewards(t);
+      expect(core.options['effects'], [1501858]);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('chosen-1501858')),
+          matching: find.text('CPV 归档'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('原官方 #1439'), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
     'public overview locates Buzzards, grants, active planets and archive IDs',
     (t) async {
       await boot(t, start: 7, withArchive: true);

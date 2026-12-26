@@ -2,8 +2,7 @@ part of 'main.dart';
 
 List<String> _archiveDetails(Json row, bool en) => [
   en ? 'Archived' : '永久归档',
-  if (row['sourceIds'] is List)
-    '${en ? "From" : "原"} ${_idsText(row['sourceIds'])}',
+  if (row['sourceIds'] is List) _grantOriginal(row, en),
   if ((row['uses'] ?? 0) > 0) en ? '${row["uses"]} uses' : '${row["uses"]} 次',
   if (row['inCatalog'] == false) en ? 'Off catalog' : '已撤下',
   if (row['itemId'] == null) en ? 'Needs matching item' : '待匹配物品',

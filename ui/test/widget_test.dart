@@ -220,6 +220,144 @@ void main() {
     }
   });
 
+  testWidgets('planet surges cover all factions and keep markers independent', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(730, 645));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final rows =
+        (jsonDecode(
+                  File('../assets/war_catalog.json').readAsStringSync(),
+                )['effects']
+                as List)
+            .cast<Json>();
+    final picked = <int>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: EffectLibrary(
+            effects: rows,
+            en: false,
+            selected: const {},
+            onToggle: picked.add,
+          ),
+        ),
+      ),
+    );
+    Future<void> tap(Finder target) async {
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    final chipCount = find.byType(ChoiceChip).evaluate().length;
+    final filterCount = find.byType(FilterChip).evaluate().length;
+    await tap(find.byTooltip('快捷筛选'));
+    await tap(find.text('全种族激增'));
+    expect(find.text('18 项词条'), findsOneWidget);
+    expect(find.byType(ChoiceChip), findsNWidgets(chipCount));
+    expect(find.byType(FilterChip), findsNWidgets(filterCount));
+    final search = find.byKey(const ValueKey('effect-search-ids'));
+    for (final (word, count) in [('增加', 11), ('終結族', 9), ('光能者', 1)]) {
+      await tester.enterText(search, word);
+      await tester.pumpAndSettle();
+      expect(find.text('$count 项词条'), findsOneWidget, reason: word);
+    }
+    expect(find.textContaining('#1415  ·  光能者 · 减少 -70'), findsOneWidget);
+    await tester.enterText(search, '#1429');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('终结族 · 增加 +3000'), findsOneWidget);
+    await tester.enterText(search, '#1191');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('终结族 · 零值'), findsOneWidget);
+    for (final id in [1355, 1357, 1359]) {
+      await tester.enterText(search, '#$id');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('机器人 · 激增标记'), findsOneWidget);
+      await tap(find.byType(Checkbox));
+    }
+    expect(picked, [1355, 1357, 1359]);
+    await tester.enterText(search, '機器人');
+    await tester.pumpAndSettle();
+    expect(find.text('8 项词条'), findsOneWidget);
+    await tap(find.byTooltip('快捷筛选'));
+    await tap(find.text('全部效果'));
+    await tester.enterText(search, '');
+    await tester.pumpAndSettle();
+    expect(find.text('${rows.length} 项词条'), findsOneWidget);
+  });
+
+  testWidgets(
+    'directory surges use live targets and exclude repurposed markers',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1280, 850));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final rows =
+          (jsonDecode(
+                    File('../assets/war_catalog.json').readAsStringSync(),
+                  )['effects']
+                  as List)
+              .cast<Json>();
+      final live = [
+        for (final row in rows)
+          if (row['id'] == 1355)
+            {...row, 'identityChanged': true}
+          else if (row['id'] == 1285)
+            {
+              ...row,
+              'identityValues': [921769811, 7],
+            }
+          else
+            row,
+        <String, dynamic>{
+          'id': 9999,
+          'effectType': 72,
+          'identityValues': [123, 50],
+          'name': '新词条',
+          'englishName': 'New target',
+          'groupKey': 'unknown',
+        },
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: EffectDirectory(
+              effects: live,
+              english: true,
+              refreshing: false,
+              onRefresh: () {},
+              surface: (child) => child,
+            ),
+          ),
+        ),
+      );
+      Future<void> tap(Finder target) async {
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await tap(find.byTooltip('Quick filters'));
+      await tap(find.text('All faction surges'));
+      expect(find.text('18 / ${live.length}'), findsOneWidget);
+      expect(find.byType(ChoiceChip), findsNothing);
+      expect(find.byType(FilterChip), findsOneWidget);
+      final field = find.byType(TextField);
+      await tester.enterText(field, 'Unclassified');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('effect-9999')), findsOneWidget);
+      await tester.enterText(field, '#1285');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Illuminate · Increase +7'), findsOneWidget);
+      await tester.enterText(field, '#1355');
+      await tester.pumpAndSettle();
+      expect(find.text('0 / ${live.length}'), findsOneWidget);
+      await tap(find.text('Reset'));
+      expect(find.text('${live.length} / ${live.length}'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '蟲族');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('effect-1191')), findsOneWidget);
+    },
+  );
+
   testWidgets(
     'Void missions are searchable by old labels, mission and template',
     (tester) async {
@@ -2020,11 +2158,18 @@ void main() {
       core.state['itemsUpdated'] = 1;
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
-      await add('400000012');
-      expect(find.text('临时配发：飞鹰掠过'), findsOneWidget);
-      expect(find.textContaining('自动识别'), findsOneWidget);
-      await add('0x17d7840c');
-      expect(find.text('临时配发：飞鹰掠过'), findsOneWidget);
+      for (final alias in ['400000012', '0x17d7840c']) {
+        await add(alias);
+        final grant = find.widgetWithText(ListTile, '飞鹰掠过');
+        expect(grant, findsOneWidget);
+        for (final label in ['官方词条', '#50103', '自动识别', 'MixID 400000012']) {
+          expect(
+            find.descendant(of: grant, matching: find.textContaining(label)),
+            findsOneWidget,
+            reason: alias,
+          );
+        }
+      }
       await add('#1346');
       expect(find.textContaining('2 / 32'), findsOneWidget);
       await add('1431，1346, #1360\r\n1361、＃1360 1361', button: true);

@@ -1,5 +1,115 @@
 part of 'main.dart';
 
+// The planet editor and the effect directory share the same quick filters.
+const _surgePreset = 4;
+List<String> _effectShortcuts(bool english) => english
+    ? const [
+        'Terminids',
+        'Automatons',
+        'Illuminate',
+        'General',
+        'All faction surges',
+        'Global effects',
+        'Temporary stratagems',
+      ]
+    : const ['终结族变种', '机器人变种', '光能者变种', '通用变种', '全种族激增', '全局效果', '临时战备'];
+
+bool _matchesEffectPreset(Json row, int? preset) => switch (preset) {
+  null => true,
+  _surgePreset =>
+    row['effectType'] == 72 ||
+        (row['effectType'] == 71 &&
+            row['identityChanged'] != true &&
+            variantGroups.any(
+              (g) => g.$2 == _surgePreset && g.$3.contains(row['id']),
+            )),
+  5 => row['effectType'] == 94,
+  6 => row['effectType'] == 32,
+  _ => variantGroups.any((g) => g.$2 == preset && g.$3.contains(row['id'])),
+};
+
+const _surgeFactions = {
+  2: ['终结族', 'Terminids'],
+  3: ['机器人', 'Automatons'],
+  4: ['光能者', 'Illuminate'],
+  0: ['未分类', 'Unclassified'],
+};
+
+// Type 72 targets an enemy family. Use the live target when it is available
+// so a reused effect ID cannot inherit the previous family's faction.
+int _surgeFaction(Json row) {
+  if (row['effectType'] == 71) return 3;
+  final pair = row['identityValues'] ?? row['values'];
+  return switch (pair) {
+    [
+      769209189 ||
+          2842755544 ||
+          1299714559 ||
+          514244534 ||
+          2387277009 ||
+          3330362068 ||
+          3478611010,
+      _,
+    ] =>
+      2,
+    [1054068826 || 1925535306 || 819295132 || 2176809320, _] => 3,
+    [921769811, _] => 4,
+    _ => 0,
+  };
+}
+
+num? _spawnAdjustment(Json row) {
+  if (row['effectType'] != 72) return null;
+  return switch (row['identityValues'] ?? row['values']) {
+    [_, final num value] => value,
+    _ => null,
+  };
+}
+
+List<Json> _surgeRows(List<Json> matches) {
+  // Keep each marker next to its numeric counterpart in catalog order.
+  final surges = <Json>[], other = <Json>[];
+  for (final row in matches) {
+    if (row['effectType'] == 71 || (_spawnAdjustment(row) ?? 0) > 0) {
+      surges.add(row);
+    } else {
+      other.add(row);
+    }
+  }
+  return surges..addAll(other);
+}
+
+String _surgeLabel(Json row, bool en) {
+  final faction = _surgeFactions[_surgeFaction(row)]![en ? 1 : 0];
+  if (row['effectType'] == 71) {
+    return en ? '$faction · Map marker' : '$faction · 激增标记';
+  }
+  final value = _spawnAdjustment(row);
+  if (value != null) {
+    if (value > 0) {
+      return en ? '$faction · Increase +$value' : '$faction · 增加 +$value';
+    }
+    if (value < 0) {
+      return en ? '$faction · Decrease $value' : '$faction · 减少 $value';
+    }
+    return en ? '$faction · Zero value' : '$faction · 零值';
+  }
+  return en ? '$faction · Spawn adjustment' : '$faction · 生成调整';
+}
+
+String _effectKeywords(Json row) {
+  final variant = variantKeywords[row['id']] ?? '';
+  if (!_matchesEffectPreset(row, _surgePreset)) return variant.toLowerCase();
+  final other = switch (_surgeFaction(row)) {
+    2 => '虫族 蟲族 終結族',
+    3 => '機器人',
+    4 => '光能族',
+    _ => '',
+  };
+  return '$variant $other 激增 增兵 surge rampage ${_surgeLabel(row, false)} ${_surgeLabel(row, true)}'
+      .toLowerCase();
+}
+
 class EffectDirectory extends StatefulWidget {
   const EffectDirectory({
     super.key,
@@ -29,17 +139,7 @@ class _EffectDirectoryState extends State<EffectDirectory> {
   late Map<String, int> counts;
   String categoryName(String key) =>
       groups[key]?[widget.english ? 1 : 0] ?? key;
-  List<String> get shortcuts => widget.english
-      ? [
-          'Terminids',
-          'Automatons',
-          'Illuminate',
-          'General',
-          'Heavy surges',
-          'Global effects',
-          'Temporary stratagems',
-        ]
-      : ['终结族变种', '机器人变种', '光能者变种', '通用变种', '重甲激增类', '全局效果', '临时战备'];
+  List<String> get shortcuts => _effectShortcuts(widget.english);
   @override
   void initState() {
     super.initState();
@@ -70,7 +170,7 @@ class _EffectDirectoryState extends State<EffectDirectory> {
           'type ${row['effectType']} 类型 ${row['effectType']}',
         row['aliases'],
         row['reference_note'],
-        variantKeywords[row['id']],
+        _effectKeywords(row),
       ].whereType<Object>().join(' ').toLowerCase();
       return (row, words);
     }).toList();
@@ -104,12 +204,7 @@ class _EffectDirectoryState extends State<EffectDirectory> {
     if (category != null && (row['groupKey'] ?? 'unknown') != category) {
       return false;
     }
-    return switch (preset) {
-      null => true,
-      5 => row['effectType'] == 94,
-      6 => row['effectType'] == 32,
-      _ => variantGroups.any((g) => g.$2 == preset && g.$3.contains(row['id'])),
-    };
+    return _matchesEffectPreset(row, preset);
   }
 
   Widget parameters(Json row) {
@@ -182,7 +277,9 @@ class _EffectDirectoryState extends State<EffectDirectory> {
           children: [
             Expanded(
               child: Text(
-                categoryName(key),
+                row['effectType'] == 32
+                    ? '${categoryName(key)} · ${_GrantKind.of(row).label(en)}'
+                    : categoryName(key),
                 style: theme.textTheme.labelLarge?.copyWith(
                   color: colors.primary,
                 ),
@@ -285,12 +382,18 @@ class _EffectDirectoryState extends State<EffectDirectory> {
     final exact = query.startsWith('#')
         ? int.tryParse(query.substring(1))
         : null;
-    final rows = [
+    final matches = [
       for (final (row, words) in index)
-        if ((exact != null ? row['id'] == exact : words.contains(query)) &&
+        if ((exact != null
+                ? row['id'] == exact
+                : (row['effectType'] == 32
+                          ? _GrantKind.of(row).matchesSource(query)
+                          : null) ??
+                      words.contains(query)) &&
             accepts(row))
           row,
     ];
+    final rows = preset == _surgePreset ? _surgeRows(matches) : matches;
     final current =
         rows.where((r) => r['id'] == selected).firstOrNull ?? rows.firstOrNull;
     final menu = PopupMenuButton<String>(
@@ -488,6 +591,9 @@ class _EffectDirectoryState extends State<EffectDirectory> {
                               final row = rows[i];
                               final key =
                                   row['groupKey'] as String? ?? 'unknown';
+                              final category = row['effectType'] == 32
+                                  ? '${_GrantKind.of(row).label(widget.english)} · ${categoryName(key)}'
+                                  : categoryName(key);
                               return Padding(
                                 padding: const EdgeInsets.only(bottom: 4),
                                 child: Material(
@@ -513,7 +619,7 @@ class _EffectDirectoryState extends State<EffectDirectory> {
                                       ),
                                     ),
                                     subtitle: Text(
-                                      '#${row['id']}  ·  ${categoryName(key)}',
+                                      '#${row['id']}  ·  ${preset == _surgePreset ? _surgeLabel(row, widget.english) : category}',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),

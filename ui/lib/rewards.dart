@@ -137,6 +137,17 @@ extension _Rewards on _CpvAppState {
     final origins = <int, List<_GrantOrigin>>{};
     String text(int id) =>
         index.rows.containsKey(id) ? _grantName(index.rows[id]!, en) : '#$id';
+    String originLabel(int id, {bool trial = false}) {
+      if (trial) return _GrantKind.trial.label(en);
+      final row = index.rows[id];
+      if (row == null) return t('来源待确认', 'Unknown source');
+      return [
+        _GrantKind.of(row).label(en),
+        if (row['archived'] == true && row['sourceIds'] is List)
+          _grantOriginal(row, en),
+      ].join(' · ');
+    }
+
     void register(
       Iterable<int> ids,
       String source, {
@@ -278,7 +289,9 @@ extension _Rewards on _CpvAppState {
                 for (final id in ids)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 9),
-                    child: Text('$label  ·  ${text(id)}  #$id'),
+                    child: Text(
+                      '$label  ·  ${text(id)}  #$id  ·  ${originLabel(id)}',
+                    ),
                   ),
             ],
           ),
@@ -358,12 +371,12 @@ extension _Rewards on _CpvAppState {
                   ),
                   for (final row in entry.value)
                     Text(
-                      '${row.title}  ·  ${row.trial ? "T" : "#"}${row.id}  ${row.name}',
+                      '${row.title}  ·  ${row.trial ? "T" : "#"}${row.id}  ·  ${originLabel(row.id, trial: row.trial)}  ·  ${row.name}',
                     ),
                   const Divider(height: 24),
                 ],
                 for (final id in manual)
-                  Text(t('试验物品 $id · 待匹配', 'Trial item $id · Pending')),
+                  Text(t('CPV 试验物品 $id · 待匹配', 'CPV trial item $id · Pending')),
               ],
             ),
           ),
@@ -628,7 +641,7 @@ extension _Rewards on _CpvAppState {
             for (final v in origins.values.expand((x) => x))
               if (!{official, custom, localLabel}.contains(v.title))
                 Text(
-                  '${v.title} · ${v.name}',
+                  '${v.title} · ${originLabel(v.id, trial: v.trial)} · ${v.name}',
                   style: const TextStyle(fontSize: 13),
                 ),
             TextButton.icon(
@@ -675,6 +688,11 @@ extension _Rewards on _CpvAppState {
       bool toggle = false,
     }) {
       final off = toggle && blocked.contains(id);
+      final row = index.rows[id];
+      final title = Text(
+        text(id),
+        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+      );
       return ListTile(
         key: ValueKey(
           '${toggle
@@ -703,12 +721,19 @@ extension _Rewards on _CpvAppState {
             color: off ? colors.onSurfaceVariant : colors.primary,
           ),
         ),
-        title: Text(
-          text(id),
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-        ),
+        title: row == null
+            ? title
+            : _grantTitle(context, _GrantKind.of(row), en, title),
         subtitle: Text(
-          '$source  ·  #$id${index.rows[id]?["extended"] == true ? t("  ·  扩展", "  ·  Extended") : ""}${off ? t("  ·  已停用", "  ·  Muted") : ""}',
+          [
+            source,
+            '#$id',
+            if (row != null &&
+                row['archived'] == true &&
+                row['sourceIds'] is List)
+              _grantOriginal(row, en),
+            if (off) t('已停用', 'Muted'),
+          ].join('  ·  '),
           style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
         ),
         trailing: toggle
@@ -1121,17 +1146,12 @@ class _PickRewardsState extends State<_PickRewards> {
     final needle = q.toLowerCase().trim();
     final index = widget.index;
     final matchesList = index.rows.entries.where((e) {
-      if (filter == 1 && e.value['extended'] != true) return false;
-      if (filter == 2 && e.value['extended'] == true) return false;
+      final kind = _GrantKind.of(e.value);
+      if (filter == 1 && kind == _GrantKind.official) return false;
+      if (filter == 2 && kind != _GrantKind.official) return false;
       if (filter == 3 && !picked.contains(e.key)) return false;
       if (filter == 4 && e.value['archived'] != true) return false;
-      if (_archiveMatches(e.value, needle)) return true;
-      if (needle.startsWith('#')) {
-        return e.key == int.tryParse(needle.substring(1));
-      }
-      return matches(e.value, needle) ||
-          index.mix(e.key) == int.tryParse(needle) &&
-              int.tryParse(needle) != null;
+      return index.matchesGrant(e.key, needle);
     }).toList();
     return AlertDialog(
       title: Text(
@@ -1149,7 +1169,10 @@ class _PickRewardsState extends State<_PickRewards> {
               key: const ValueKey('reward-search'),
               autofocus: true,
               decoration: InputDecoration(
-                hintText: t('搜索名称、#编号或 MixID', 'Name, #ID or MixID'),
+                hintText: t(
+                  '搜名称、#编号、MixID 或来源（官方 / CPV）',
+                  'Name, #ID, MixID, Official or CPV',
+                ),
                 prefixIcon: const Icon(Icons.search_rounded),
               ),
               onChanged: (s) => setState(() => q = s),
@@ -1161,8 +1184,8 @@ class _PickRewardsState extends State<_PickRewards> {
               children: [
                 for (final (i, name) in [
                   t('全部', 'All'),
-                  t('扩展', 'Extended'),
-                  t('官方', 'Official'),
+                  t('CPV 扩展', 'CPV extras'),
+                  _GrantKind.official.label(widget.en),
                   t('已选', 'Selected'),
                   if (index.rows.values.any((r) => r['archived'] == true))
                     t('永久归档', 'Archive'),
@@ -1188,6 +1211,7 @@ class _PickRewardsState extends State<_PickRewards> {
               child: matchesList.isEmpty
                   ? Center(child: Text(t('没有匹配的战备', 'No matching grants')))
                   : ListView.builder(
+                      key: ValueKey((filter, needle)),
                       itemCount: matchesList.length,
                       itemBuilder: (context, i) {
                         final entry = matchesList[i],
@@ -1203,14 +1227,19 @@ class _PickRewardsState extends State<_PickRewards> {
                         return CheckboxListTile(
                           key: ValueKey('pick-reward-$id'),
                           value: picked.contains(id),
-                          title: Text(_grantName(row, widget.en)),
+                          title: _grantTitle(
+                            context,
+                            _GrantKind.of(row),
+                            widget.en,
+                            Text(_grantName(row, widget.en)),
+                          ),
                           subtitle: Text(
                             [
                               '#$id',
                               if (row['archived'] == true)
                                 ..._archiveDetails(row, widget.en)
-                              else if (row['extended'] == true)
-                                t('扩展', 'Extended'),
+                              else if ((row['uses'] ?? 0) > 0)
+                                t('${row["uses"]} 次', '${row["uses"]} uses'),
                               if (index.mix(id) != null)
                                 'MixID ${index.mix(id)}',
                               if (old != null && old != id)

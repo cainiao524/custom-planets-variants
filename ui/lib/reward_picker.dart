@@ -1,5 +1,84 @@
 part of 'main.dart';
 
+// Identify the definition being selected, independently of who grants it
+// (event, planet, global pick) or which other IDs share its MixID.
+enum _GrantKind {
+  official('官方词条', 'Official effect'),
+  custom('CPV 自定义', 'CPV custom'),
+  archive('CPV 归档', 'CPV archive'),
+  trial('CPV 试验', 'CPV trial');
+
+  const _GrantKind(this.zh, this.en);
+  final String zh, en;
+  String label(bool english) => english ? en : zh;
+
+  static _GrantKind of(Json row) {
+    if (row['archived'] == true) return archive;
+    return row['extended'] == true ? custom : official;
+  }
+
+  // Exact source searches take priority over references in the description.
+  // An official effect may mention an equivalent CPV extension, and vice versa.
+  bool? matchesSource(String query) => switch (query) {
+    '官方' ||
+    '官方词条' ||
+    '官方詞條' ||
+    'official' ||
+    'official effect' => this == official,
+    'cpv' => this != official,
+    'cpv 自定义' ||
+    'cpv自定义' ||
+    'cpv 自訂' ||
+    'cpv自訂' ||
+    'cpv custom' => this == custom,
+    'cpv 自写' || 'cpv自写' || '自写' || '自寫' => this == custom || this == trial,
+    'cpv 归档' || 'cpv归档' || 'cpv 歸檔' || 'cpv archive' => this == archive,
+    'cpv 试验' || 'cpv试验' || 'cpv 試驗' || 'cpv trial' => this == trial,
+    _ => null,
+  };
+}
+
+String _grantOriginal(Json row, bool en) =>
+    '${en ? "Original official" : "原官方"} ${_idsText(row["sourceIds"])}';
+
+Widget _grantTitle(
+  BuildContext context,
+  _GrantKind kind,
+  bool en,
+  Widget title,
+) {
+  final colors = Theme.of(context).colorScheme;
+  final (bg, fg) = switch (kind) {
+    _GrantKind.official => (colors.primaryContainer, colors.onPrimaryContainer),
+    _GrantKind.custom => (colors.tertiaryContainer, colors.onTertiaryContainer),
+    _GrantKind.archive => (
+      colors.secondaryContainer,
+      colors.onSecondaryContainer,
+    ),
+    _GrantKind.trial => (colors.surfaceContainerHighest, colors.onSurface),
+  };
+  return Row(
+    children: [
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(
+          kind.label(en),
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: fg,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      const SizedBox(width: 8),
+      Expanded(child: title),
+    ],
+  );
+}
+
 // Only the saved list owned by this editor may be changed. Inherited grants
 // stay in their original scope even when the same MixID is selected locally.
 class _RewardIndex {
@@ -12,6 +91,16 @@ class _RewardIndex {
 
   int? mix(int id) =>
       (rows[id]?['mixId'] ?? rows[id]?['stratagemMixId']) as int?;
+
+  bool matchesGrant(int id, String query) {
+    final row = rows[id]!;
+    final bySource = _GrantKind.of(row).matchesSource(query);
+    if (bySource != null) return bySource;
+    if (_archiveMatches(row, query)) return true;
+    if (query.startsWith('#')) return id == int.tryParse(query.substring(1));
+    return matches(row, query) ||
+        (mix(id) != null && mix(id) == int.tryParse(query));
+  }
 
   // Unknown MixIDs must not collapse unrelated official effects.
   int key(int id) => (mix(id) ?? 0) > 0 ? mix(id)! : -id;
@@ -88,7 +177,16 @@ class _RewardPreview {
           byType[type]?['mixId'] as int? ??
           (extension < 0 ? null : index.mix(9001 + extension));
       final k = mixId ?? -(_manualItemBase + type);
-      grants.putIfAbsent(k, () => ('trial', type));
+      grants.putIfAbsent(k, () {
+        final option = byType[type];
+        trialRows[type] = {
+          'id': type,
+          'name': option?['zh'] ?? option?['name'] ?? 'T$type',
+          'englishName': option?['name'] ?? option?['zh'] ?? 'T$type',
+          'mixId': mixId,
+        };
+        return ('trial', type);
+      });
     }
     // Manual item IDs are pending until the live item catalog resolves them.
     pending = manualItems.toSet().length;
@@ -96,6 +194,7 @@ class _RewardPreview {
 
   final _RewardIndex index;
   final grants = <int, (String, int)>{};
+  final trialRows = <int, Json>{};
   int pending = 0;
   int get count => grants.length;
   int get inherited => grants.values.where((r) => r.$1 == 'global').length;
@@ -136,7 +235,7 @@ class _RewardPickerState extends State<_RewardPicker> {
       'native': t('星球原有', 'Native'),
       'global': t('全局配发', 'Global'),
       'local': t('星球配发', 'Local'),
-      'trial': t('战备试验', 'Trial'),
+      'trial': _GrantKind.trial.label(widget.en),
     };
     final filters = {
       'all': t('全部', 'All'),
@@ -144,13 +243,13 @@ class _RewardPickerState extends State<_RewardPicker> {
       'active': t('预计配发', 'Combined'),
       if (index.rows.values.any((r) => r['archived'] == true))
         'archive': t('永久归档', 'Archive'),
-      'official': t('官方', 'Official'),
+      'official': _GrantKind.official.label(widget.en),
       'buzzard': t('秃鹫', 'Buzzard'),
       'combat': t('常规', 'Combat'),
       'special': t('特殊', 'Special'),
       'mission': t('任务', 'Mission'),
     };
-    final results = <int, int>{};
+    final ids = <int>[];
     final search = query.trim().toLowerCase();
     for (final entry in index.rows.entries) {
       final id = entry.key, row = entry.value, k = index.key(id);
@@ -158,36 +257,25 @@ class _RewardPickerState extends State<_RewardPicker> {
       final include = switch (group) {
         'all' => true,
         'mine' => owned.contains(id),
-        'active' => source != null,
-        'official' => row['extended'] != true,
+        'active' => source != null && source.$1 != 'trial' && source.$2 == id,
+        'official' => _GrantKind.of(row) == _GrantKind.official,
         'archive' => row['archived'] == true,
         _ => row['family'] == group,
       };
-      if (!include) continue;
-      if (search.startsWith('#')) {
-        if ('$id' != search.substring(1) && !_archiveMatches(row, search)) {
-          continue;
-        }
-      } else if (!_archiveMatches(row, search) &&
-          !matches(row, search) &&
-          (index.mix(id) == null || index.mix(id) != int.tryParse(search))) {
-        continue;
-      }
-      // Prefer the explicit selection, then the effective grant. A specific
-      // ID or category search can still select a different alias.
-      if (group == 'archive') {
-        // Show each allowance variant, even when two entries share a MixID.
-        results[-id] = id;
-      } else if (owned.contains(id) ||
-          (!owned.contains(results[k]) &&
-              (source?.$2 == id ||
-                  !results.containsKey(k) ||
-                  (row['archived'] == true &&
-                      index.rows[results[k]]?['catalogMissing'] == true)))) {
-        results[k] = id;
-      }
+      if (include && index.matchesGrant(id, search)) ids.add(id);
     }
-    final ids = results.values.toList();
+    // Trials are keyed by type, not by the ID of an official effect with
+    // the same MixID. They can only be edited in the trial controls.
+    final trials = group == 'active'
+        ? p.trialRows.values.where((row) {
+            final bySource = _GrantKind.trial.matchesSource(search);
+            if (bySource != null) return bySource;
+            if (search.startsWith('#')) return search == '#${row['id']}';
+            return matches(row, search) ||
+                't${row['id']}' == search ||
+                (row['mixId'] != null && '${row["mixId"]}' == search);
+          }).toList()
+        : const <Json>[];
     final colors = Theme.of(context).colorScheme;
     final high = p.count > 6;
     return Column(
@@ -242,7 +330,10 @@ class _RewardPickerState extends State<_RewardPicker> {
           key: const ValueKey('reward-search'),
           decoration: InputDecoration(
             prefixIcon: const Icon(Icons.search),
-            hintText: t('搜战备名称、#编号或 MixID', 'Search name, #ID or MixID'),
+            hintText: t(
+              '搜名称、#编号、MixID 或来源（官方 / CPV）',
+              'Name, #ID, MixID, Official or CPV',
+            ),
             isDense: true,
           ),
           onChanged: (s) => setState(() => query = s),
@@ -265,28 +356,48 @@ class _RewardPickerState extends State<_RewardPicker> {
           ),
         ),
         Expanded(
-          child: ids.isEmpty
+          child: ids.isEmpty && trials.isEmpty
               ? Center(child: Text(t('没有符合条件的战备', 'No matching rewards')))
               : ListView.builder(
                   key: ValueKey((group, query)),
-                  itemCount: ids.length,
+                  itemCount: ids.length + trials.length,
                   itemBuilder: (context, i) {
+                    if (i >= ids.length) {
+                      final row = trials[i - ids.length];
+                      return ListTile(
+                        key: ValueKey('reward-trial-${row["id"]}'),
+                        contentPadding: EdgeInsets.zero,
+                        title: _grantTitle(
+                          context,
+                          _GrantKind.trial,
+                          widget.en,
+                          Text(recordName(row, widget.en)),
+                        ),
+                        subtitle: Text(
+                          [
+                            'T${row["id"]}',
+                            if (row['mixId'] != null) 'MixID ${row["mixId"]}',
+                            t('在战备试验中修改', 'Edit in Stratagem trial'),
+                          ].join('  ·  '),
+                        ),
+                      );
+                    }
                     final id = ids[i], row = index.rows[id]!, k = index.key(id);
                     final mix = index.mix(id), source = p.grants[k];
                     final uses = row['uses'] as int? ?? 0;
                     final details = [
                       '#$id',
                       if (row['archived'] == true)
-                        ..._archiveDetails(row, widget.en)
-                      else
-                        row['extended'] == true
-                            ? t('扩展', 'Extra')
-                            : t('官方', 'Official'),
+                        ..._archiveDetails(row, widget.en),
                       if (uses > 0 && row['archived'] != true)
                         t('$uses 次', '$uses uses'),
                       if (mix != null) 'MixID $mix',
-                      if (source != null)
-                        '${sourceNames[source.$1]} #${source.$2}',
+                      if (source != null && source.$1 == 'trial')
+                        '${sourceNames[source.$1]} T${source.$2}'
+                      else if (source != null && source.$2 != id)
+                        '${sourceNames[source.$1]} · ${_GrantKind.of(index.rows[source.$2]!).label(widget.en)} #${source.$2}'
+                      else if (source != null)
+                        sourceNames[source.$1]!,
                       if (selected[k] != null && selected[k] != id)
                         t('改选将替代 #${selected[k]}', 'Replaces #${selected[k]}'),
                       if (owned.contains(id) && source == null)
@@ -297,7 +408,12 @@ class _RewardPickerState extends State<_RewardPicker> {
                       contentPadding: EdgeInsets.zero,
                       value: owned.contains(id),
                       onChanged: (_) => widget.toggle(id),
-                      title: Text(recordName(row, widget.en)),
+                      title: _grantTitle(
+                        context,
+                        _GrantKind.of(row),
+                        widget.en,
+                        Text(_grantName(row, widget.en)),
+                      ),
                       subtitle: Text(details.join('  ·  ')),
                     );
                   },

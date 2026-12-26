@@ -2333,7 +2333,13 @@ class _CpvAppState extends State<CpvApp>
       final found = (_isExtensionId(id) ? _extraRows(atlas) : effects).where(
         (e) => e['id'] == id,
       );
-      labels.add(found.isEmpty ? '#$id' : recordName(found.first, en));
+      if (found.isNotEmpty && found.first['effectType'] == 32) {
+        labels.add(
+          '${_GrantKind.of(found.first).label(en)} · ${_grantName(found.first, en)}',
+        );
+      } else {
+        labels.add(found.isEmpty ? '#$id' : recordName(found.first, en));
+      }
     }
     final summary = labels.isEmpty
         ? t('尚未选择效果', 'No effects selected')
@@ -6383,41 +6389,29 @@ class _EffectLibraryState extends State<EffectLibrary> {
     final exactId = RegExp(r'^#\d+$').hasMatch(query)
         ? int.tryParse(query.substring(1))
         : null;
-    final presets = widget.en
-        ? [
-            'Terminids',
-            'Automatons',
-            'Illuminate',
-            'General',
-            'Heavy surges',
-            'Global effects',
-            'Temporary stratagems',
-          ]
-        : ['终结族变种', '机器人变种', '光能者变种', '通用变种', '重甲激增类', '全局效果', '临时战备'];
-    final rows = allEffects
+    final presets = _effectShortcuts(widget.en);
+    final temporary = group == 'stratagems' || preset == 6;
+    bool matchesEffect(Json row) {
+      if (exactId != null) return row['id'] == exactId;
+      if (row['effectType'] == 32) {
+        final source = _GrantKind.of(row).matchesSource(query);
+        if (source != null) return source;
+      }
+      return matches(row, query) || _effectKeywords(row).contains(query);
+    }
+
+    final filtered = allEffects
         .where(
           (e) =>
-              (exactId == null
-                  ? matches(e, query) ||
-                        (variantKeywords[e['id']]?.contains(
-                              query.trim().toLowerCase(),
-                            ) ??
-                            false)
-                  : e['id'] == exactId) &&
-              (preset == null ||
-                  (preset == 5
-                      ? e['effectType'] == 94
-                      : preset == 6
-                      ? e['effectType'] == 32
-                      : variantGroups.any(
-                          (g) => g.$2 == preset && g.$3.contains(e['id']),
-                        ))) &&
+              matchesEffect(e) &&
+              _matchesEffectPreset(e, preset) &&
               (group == 'all' ||
                   group == _singleEffectFilter ||
                   e['groupKey'] == group) &&
               (!onlySelected || widget.selected.contains(e['id'])),
         )
         .toList();
+    final rows = preset == _surgePreset ? _surgeRows(filtered) : filtered;
     final trials =
         (preset == null || preset == 6) &&
             (group == 'all' ||
@@ -6427,6 +6421,8 @@ class _EffectLibraryState extends State<EffectLibrary> {
             final id = item['stratagemTypeId'] as int;
             if (onlySelected && !widget.trialTypes.contains(id)) return false;
             if (exactId != null) return id == exactId;
+            final source = _GrantKind.trial.matchesSource(query);
+            if (source != null) return source;
             return [
               item['zh'],
               item['name'],
@@ -6437,11 +6433,13 @@ class _EffectLibraryState extends State<EffectLibrary> {
             ].join(' ').toLowerCase().contains(query);
           }).toList()
         : <Json>[];
-    // Keep the default list in catalog order. Only pin trials to the top
-    // when browsing temporary stratagems or searching for a matching trial.
-    final trialStart = group == 'stratagems' || query.isNotEmpty || onlySelected
+    // In the temporary list, show official effect IDs before local trials.
+    final trialStart = !temporary && (query.isNotEmpty || onlySelected)
         ? 0
         : rows.length;
+    final buzzardsOnly = trials.every(
+      (item) => _extendedBuzzards.contains(item['stratagemTypeId']),
+    );
     final variantRows =
         preset == null && (group == 'all' || group == _effectGroupFilter)
         ? widget.variantGroups.where((variant) {
@@ -6498,7 +6496,12 @@ class _EffectLibraryState extends State<EffectLibrary> {
                             idError = null;
                           }),
                         ),
-                  hintText: widget.onAddIds == null
+                  hintText: temporary
+                      ? t(
+                          '搜战备名称、编号或来源（官方 / CPV）',
+                          'Search name, ID, Official or CPV',
+                        )
+                      : widget.onAddIds == null
                       ? t(
                           '搜索词条、变种组合或 ID',
                           'Search effects, variant groups or IDs',
@@ -6557,10 +6560,15 @@ class _EffectLibraryState extends State<EffectLibrary> {
                   if (group != _effectGroupFilter &&
                       (rows.isNotEmpty || trials.isEmpty))
                     t('${rows.length} 项词条', '${rows.length} effects'),
-                  if (trials.isNotEmpty)
+                  if (trials.isNotEmpty && buzzardsOnly)
                     t(
                       '${trials.length} 项秃鹫试验',
                       '${trials.length} Buzzard trials',
+                    ),
+                  if (trials.isNotEmpty && !buzzardsOnly)
+                    t(
+                      '${trials.length} 项 CPV 试验',
+                      '${trials.length} CPV trials',
                     ),
                   if (variantRows.isNotEmpty || group == _effectGroupFilter)
                     t(
@@ -6585,13 +6593,11 @@ class _EffectLibraryState extends State<EffectLibrary> {
                     for (var i = 0; i < presets.length; i++)
                       PopupMenuItem(value: i, child: Text(presets[i])),
                   ],
-                  onSelected: (i) {
-                    setState(() {
-                      group = 'all';
-                      faction = -1;
-                    });
-                    setState(() => preset = i < 0 ? null : i);
-                  },
+                  onSelected: (i) => setState(() {
+                    group = 'all';
+                    faction = -1;
+                    preset = i < 0 ? null : i;
+                  }),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     child: Row(
@@ -6631,7 +6637,7 @@ class _EffectLibraryState extends State<EffectLibrary> {
                   ),
                 )
               : ListView.builder(
-                  key: ValueKey((group, faction, query, onlySelected)),
+                  key: ValueKey((group, preset, faction, query, onlySelected)),
                   itemCount:
                       (variantRows.isEmpty ? 0 : 1) +
                       trials.length +
@@ -6678,13 +6684,30 @@ class _EffectLibraryState extends State<EffectLibrary> {
                                   value: widget.selected.contains(id),
                                   onChanged: (_) => widget.onToggle!(id),
                                 ),
-                          title: Text(
-                            recordName(row, widget.en),
-                            style: const TextStyle(fontWeight: FontWeight.w500),
-                          ),
+                          title: row['effectType'] == 32
+                              ? _grantTitle(
+                                  context,
+                                  _GrantKind.of(row),
+                                  widget.en,
+                                  Text(
+                                    _grantName(row, widget.en),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                )
+                              : Text(
+                                  recordName(row, widget.en),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
                           subtitle: Text(
                             [
                               '#$id',
+                              if (row['archived'] == true &&
+                                  row['sourceIds'] is List)
+                                _grantOriginal(row, widget.en),
                               if (row['autoNamed'] == true)
                                 t('自动识别', 'Auto-detected'),
                               if (row['mixId'] != null &&
@@ -6697,8 +6720,11 @@ class _EffectLibraryState extends State<EffectLibrary> {
                                 t('原有', 'Original'),
                               if (row['communityReference'] == true)
                                 t('社区留档', 'Community reference'),
-                              groups[row['groupKey']]?[widget.en ? 1 : 0] ??
-                                  row['groupKey'],
+                              if (preset == _surgePreset)
+                                _surgeLabel(row, widget.en)
+                              else
+                                groups[row['groupKey']]?[widget.en ? 1 : 0] ??
+                                    row['groupKey'],
                               if (row['catalogMissing'] == true)
                                 t('当前目录未收录', 'Not in current catalog'),
                               if (row['stopsMissions'] == true)
@@ -6749,12 +6775,17 @@ class _EffectLibraryState extends State<EffectLibrary> {
           leading: toggle == null
               ? const Icon(Icons.science_outlined)
               : Checkbox(value: checked, onChanged: (_) => toggle(type)),
-          title: Text(item[widget.en ? 'name' : 'zh'] as String),
+          title: _grantTitle(
+            context,
+            _GrantKind.trial,
+            widget.en,
+            Text(item[widget.en ? 'name' : 'zh'] as String),
+          ),
           subtitle: Text(
             [
               t('临时战备', 'Temporary stratagem'),
               t('类型 #$type', 'Type #$type'),
-              t('试验 · 只对自己有效', 'Trial · Only for you'),
+              t('只对自己有效', 'Only for you'),
               if (item['nameStatus'] == 'internal_name_translation')
                 t('内部名暂译', 'Provisional name'),
             ].join('  ·  '),
@@ -6869,6 +6900,8 @@ class _EffectLibraryState extends State<EffectLibrary> {
             : row['description'] ?? row['reference_note']);
     final paragraphs = [
       '#${row['id']}',
+      if (temporary) _GrantKind.of(row).label(en),
+      if (row['archived'] == true) _archiveDetails(row, en).join(' · '),
       if (row['catalogMissing'] == true)
         t(
           '此 ID 只供保存或查阅。当前战况目录收录后，CPV 才会将它写入战况。',
@@ -7110,6 +7143,7 @@ class _PlanetEditorState extends State<PlanetEditor> {
     final added = selected.difference(previous);
     final removed = previous.difference(selected);
     final names = effectNames;
+    final grants = rewards.rows;
     final fields = {
       'enabled': t('启用方案', 'Enabled'),
       'campaign': t('添加作战', 'Add operations'),
@@ -7224,6 +7258,9 @@ class _PlanetEditorState extends State<PlanetEditor> {
                     title: Text(
                       '${names[id] ?? t("未知效果", "Unknown effect")} · #$id',
                     ),
+                    subtitle: grants.containsKey(id)
+                        ? Text(_GrantKind.of(grants[id]!).label(widget.en))
+                        : null,
                   ),
             ],
           ),

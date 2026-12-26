@@ -9,6 +9,12 @@
 
 [官方词条更新教程（可直接交给其他模型）](docs/UPDATE_OFFICIAL_GRANTS.md) · [公开配发归档](https://github.com/cainiao524/custom-planets-variants/blob/official-grants/official-grants.json)
 
+## 2.5.2
+
+- **临时战备和奖励战备** 在名称旁标注「官方词条」「CPV 自定义」「CPV 归档」或「CPV 试验」。搜索 `官方` 或 `CPV` 可按来源筛选。归档副本同时显示原官方编号。
+- 同名战备的不同编号在选择时分开列出。例如「秃鹫」迷你核打击有官方 `#1439`、自定义 `#9003` 和归档 `#1501858`。在同一奖励方案中改选会替换相同 MixID 的旧编号。「预计配发」按 MixID 去重，显示预计生效的来源。
+- **星球编辑器和效果图鉴 → 快捷筛选 → 全种族激增** 收录三族的 15 条生成调整和 3 条激增标记。输入「增加」可只看正值。标记和数值可单独选择，参数不能直接换算成敌人数量。
+
 ## 2.5.1
 
 - **效果图鉴 → 原始参数与依据** 可查看参数类型、数值、内部名及物品和许可编号。核对了 321 条官方定义，更新了 93 个中文名称和 264 条中文说明。12 个效果和 1 项配发仍待识别。
@@ -55,7 +61,7 @@
 
 需要 Windows 10 / 11，64 位。
 
-1. 运行本地的 **CPV_2.5.1.exe**，或先完整解压 Windows ZIP 再运行 **自定义星球和变种.exe**。单文件版会在本机校验和释放运行时。
+1. 运行本地的 **CPV_2.5.2.exe**，或先完整解压 Windows ZIP 再运行 **自定义星球和变种.exe**。单文件版会在本机校验和释放运行时。
 2. 在「星图与星球」添加星球，选择效果、作战与分区参数并保存。全局试用可从总览直接进入「奖励战备」。
 3. 在「连接与诊断」生成本机证书。确认用途后点击「安装信任」，在 Windows UAC 中授权后自动安装，仅写入**当前用户**证书库；不会让整个应用长期以管理员身份运行。
 4. 复制界面提供的 Steam 启动选项，粘贴到游戏属性 → 通用 → 启动选项。
@@ -74,7 +80,7 @@
 窗口打不开时，可用命令行启动：
 
 ```powershell
-& '.\CPV_2.5.1.exe' --diagnostic
+& '.\CPV_2.5.2.exe' --diagnostic
 ```
 
 配置默认保存在 `%LOCALAPPDATA%/CPV/RustProfile`，日志位于其 `diagnostics` 子目录。默认目录不可写时尝试 EXE 旁的 `.CPV/Profile`。可用 `CPV_PROFILE` 指定配置目录。
@@ -105,7 +111,7 @@ cd ..
 
 ```powershell
 python tools/package-rust.py --output dist/release --proxy-runtime C:/path/to/mitmproxy-runtime --solid-payload build/cpv-payload.xz --launcher-only
-.\tools\build-rust.ps1 -Payload build/cpv-payload.xz -PayloadManifest dist/release/CPV_2.5.1/manifest.json
+.\tools\build-rust.ps1 -Payload build/cpv-payload.xz -PayloadManifest dist/release/CPV_2.5.2/manifest.json
 ```
 
 启动器输出为 `backend/target/release/cpv-launcher.exe`，可复制并命名为 `自定义星球和变种.exe`。源码不提交 Python 运行时或生成的二进制文件。打包会校验运行时哈希和关键图标字形；出现图标缺失提示时，请先 `flutter clean` 后重新构建。
