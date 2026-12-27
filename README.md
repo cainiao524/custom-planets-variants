@@ -9,6 +9,28 @@
 
 [官方词条更新教程（可直接交给其他模型）](docs/UPDATE_OFFICIAL_GRANTS.md) · [公开配发归档](https://github.com/cainiao524/custom-planets-variants/blob/official-grants/official-grants.json)
 
+## 2.5.3
+
+### 城市、工厂和其他分区
+
+在「星图与星球 → 城市与工厂」中选择添加城市、添加工厂或其他分区，可按启用状态、名字或编号筛选。编辑已有方案时，列表的数量仅统计这颗星还能添加的模板。保存后重启游戏以重读 WarInfo。
+
+- 以战争 801、布局 735 的 [WarInfo](https://api.live.prod.thehelldiversgame.com/api/WarSeason/801/WarInfo) 为内置参考，按编号收录 344 个城市、23 个工厂和 1 个待分类分区。官方已使用 198 个城市、13 个工厂及上述待分类分区。BASE CAMP 8 在两颗星的规格不同，整星复制保留各自参数。
+- MASKIN 在卡戎主星 #157 的分区 0，编号 `3216000044`，规模 0、血量上限 1000000、标记 0、伤害倍率 1.5。直接添加会使用官方值。官方未启用的 10 个工厂与 146 个城市使用可编辑的建议值。
+- 「官方已启用」表示该编号在官方分区定义中出现。分区能否进入还取决于 Status 和战役。自建分区不改变官方标记。
+- 在「官方同步与历史」同步后，已有编号会更新官方参数。新编号可在「其他分区」按编号查找。没有可靠类型的分区标为待分类，显式新类型保留原名。出现暂不支持的结构时保留原定义。内置目录以外的新编号需要当前游戏 WarInfo 也包含它，客户端地表与任务仍需实机确认。
+
+模板元数据来自 [helldivers-2/json](https://github.com/helldivers-2/json/blob/master/planets/planetRegion.json)。维护者可用 `tools/sync_region_templates.py --metadata planetRegion.json --war-info WarInfo.json` 重建内置目录，追加 `--server ../hf-war-server` 可同时更新服务器目录。输入应为原始官方定义和已核对的元数据。
+
+### 剧情战役与全局资源
+
+1. 打开「全星系规则 → 战况与事件」，选择「剧情战役进度标题」。可选沿用游戏、首要战役进度、TCS 建设进度或“阴霾”研究进展。所有 2 型战役共用一个标题，切换标题不会改动任务池或进度数值。
+2. 在同页展开「全局资源计量」，编辑暗物质积聚、光能者舰队战力或生化斯坦预备部队。点「应用到草稿」再保存全星系设置。每项可单独「恢复原战况」，不影响其他资源。
+3. 在「星球设置」选择「剧情战役」使用剧情标题。要关联资源，在非防守战役下选择「全局资源关联」。建议选择光能者。暗物质使用事件 2，潜在累积量默认 12，舰队使用事件 3。预备部队只设全局读数，未发现可靠的星球关联。
+4. 选择「沿用原事件」并保存即可撤销关联。资源未下发时跳过关联。遇到原生防守或冲突事件时保留原战役与事件。同战役同类型的事件沿用原时限和生命值。新建事件每 48 小时自动续期，直到取消关联。
+
+关联只写入战况数据，不模拟战役结算。暗物质和舰队共用显示位置，舰队优先。游戏内是否显示还取决于客户端和战况。
+
 ## 2.5.2
 
 - **临时战备和奖励战备** 在名称旁标注「官方词条」「CPV 自定义」「CPV 归档」或「CPV 试验」。搜索 `官方` 或 `CPV` 可按来源筛选。归档副本同时显示原官方编号。
@@ -61,7 +83,7 @@
 
 需要 Windows 10 / 11，64 位。
 
-1. 运行本地的 **CPV_2.5.2.exe**，或先完整解压 Windows ZIP 再运行 **自定义星球和变种.exe**。单文件版会在本机校验和释放运行时。
+1. 运行本地的 **CPV_2.5.3.exe**，或先完整解压 Windows ZIP 再运行 **自定义星球和变种.exe**。单文件版会在本机校验和释放运行时。
 2. 在「星图与星球」添加星球，选择效果、作战与分区参数并保存。全局试用可从总览直接进入「奖励战备」。
 3. 在「连接与诊断」生成本机证书。确认用途后点击「安装信任」，在 Windows UAC 中授权后自动安装，仅写入**当前用户**证书库；不会让整个应用长期以管理员身份运行。
 4. 复制界面提供的 Steam 启动选项，粘贴到游戏属性 → 通用 → 启动选项。
@@ -80,7 +102,7 @@
 窗口打不开时，可用命令行启动：
 
 ```powershell
-& '.\CPV_2.5.2.exe' --diagnostic
+& '.\CPV_2.5.3.exe' --diagnostic
 ```
 
 配置默认保存在 `%LOCALAPPDATA%/CPV/RustProfile`，日志位于其 `diagnostics` 子目录。默认目录不可写时尝试 EXE 旁的 `.CPV/Profile`。可用 `CPV_PROFILE` 指定配置目录。
@@ -111,7 +133,7 @@ cd ..
 
 ```powershell
 python tools/package-rust.py --output dist/release --proxy-runtime C:/path/to/mitmproxy-runtime --solid-payload build/cpv-payload.xz --launcher-only
-.\tools\build-rust.ps1 -Payload build/cpv-payload.xz -PayloadManifest dist/release/CPV_2.5.2/manifest.json
+.\tools\build-rust.ps1 -Payload build/cpv-payload.xz -PayloadManifest dist/release/CPV_2.5.3/manifest.json
 ```
 
 启动器输出为 `backend/target/release/cpv-launcher.exe`，可复制并命名为 `自定义星球和变种.exe`。源码不提交 Python 运行时或生成的二进制文件。打包会校验运行时哈希和关键图标字形；出现图标缺失提示时，请先 `flutter clean` 后重新构建。

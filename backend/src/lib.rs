@@ -238,6 +238,14 @@ pub fn validate_targets(input: &Value) -> Result<Value> {
                     && t["campaign_race"].as_i64().unwrap() >= 2),
             "初始化分区需开启战役并选择敌人 / Select a campaign and enemy before initializing regions"
         );
+        if let Some(link) = row.get("resource_event") {
+            ensure!(
+                (t["campaign"] == true || t["force_open"] == true) && t["campaign_type"] != 4,
+                "资源事件需要非防守战役 / Select a non-defense campaign"
+            );
+            atlas::resource_event(link)?;
+            t["resource_event"] = link.clone();
+        }
         if t["campaign_type"] == 4 {
             ensure!(
                 (t["campaign"] == true || t["force_open"] == true)
@@ -667,6 +675,32 @@ pub fn save_planet_catalog(profile: &Path, document: &Value) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn story_meters_and_links_survive_plan_validation() {
+        let meter = json!({"id32":194773219,"currentValue":20,"maxValue":99,
+                           "flags":0,"changePerSecond":-0.25});
+        for beat in [0, 961985913, 1569400648] {
+            let galaxy = json!({"storyBeatId32":beat,"globalResources":[meter]});
+            assert_eq!(
+                atlas::import_options(&json!({"galaxy":galaxy})).unwrap(),
+                galaxy
+            );
+        }
+        assert!(atlas::galaxy(&json!({"storyBeatId32":1})).is_err());
+        assert!(atlas::galaxy(&json!({"globalResources":[meter, meter]})).is_err());
+        let link = json!({"eventType":2,"globalResourceId":194773219,"potentialBuildUp":12});
+        let mut planets = json!([{"planet":97,"effects":[],"campaign":true,
+                                  "campaign_type":2,"resource_event":link}]);
+        let validated = validate_targets(&planets).unwrap();
+        assert_eq!(validated[0]["resource_event"], link);
+        planets[0]["campaign"] = json!(false);
+        assert!(validate_targets(&planets).is_err());
+        planets[0]["force_open"] = json!(true);
+        assert!(validate_targets(&planets).is_ok());
+        planets[0]["resource_event"]["eventType"] = json!(1);
+        assert!(validate_targets(&planets).is_err());
+    }
+
     #[test]
     fn proxy_resource_is_verified_before_loading() {
         let original = Path::new(env!("CARGO_MANIFEST_DIR")).join("../proxy/war_status_addon.py");

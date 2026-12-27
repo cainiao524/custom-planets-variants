@@ -43,7 +43,12 @@ Future<Map<String, dynamic>> collectOfficial(OfficialReader read) async {
   return {
     'warId': id,
     'info': {
-      for (final key in ['warId', 'layoutVersion', 'planetInfos'])
+      for (final key in [
+        'warId',
+        'layoutVersion',
+        'planetInfos',
+        'planetRegions',
+      ])
         key: info[key],
     },
     'status': {
@@ -55,6 +60,8 @@ Future<Map<String, dynamic>> collectOfficial(OfficialReader read) async {
         'planetActiveEffects',
         'globalEvents',
         'spaceStations',
+        'storyBeatId32',
+        'globalResources',
       ])
         key: status[key],
     },

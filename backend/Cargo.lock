@@ -85,7 +85,7 @@ dependencies = [
 
 [[package]]
 name = "cpv-core"
-version = "2.5.2"
+version = "2.5.3"
 dependencies = [
  "anyhow",
  "base64",

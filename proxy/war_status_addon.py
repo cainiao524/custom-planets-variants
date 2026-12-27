@@ -210,7 +210,7 @@ NUMERIC = {55: [25, 0, 100, -90, 500, 2, 76488365],
  1415: [72, 1, -70, -100, 5000, 2, 3447873011],
  1424: [36, 1, -120, -300, 600, 1, 4067568618],
  1429: [72, 1, 3000, -100, 5000, 2, 1028487615]}
-REGION_HASHES = {3175334400, 3263317504, 3421372928, 2033316867, 476417027, 1676064266, 3644870667, 1881788943, 1050611219, 3034375188, 3380242454, 586167831, 3363260441, 1344426011, 167295516, 763067932, 2849889311, 1338066975, 3600431647, 1123715107, 3212629027, 2190098981, 1512842277, 1023474728, 491224618, 316170794, 3216000044, 1415969325, 3964263469, 281317935, 3106360883, 3849073717, 518148662, 1578230839, 2300130357, 1543050297, 3311068219, 3647907388, 3921926208, 1954453569, 1178227778, 2788606019, 991650372, 3896987202, 484247622, 660742724, 452138560, 2936987719, 1017291850, 741084747, 3510978126, 1273177678, 1761215575, 16522331, 2491531357, 314025568, 4087006817, 3067104866, 1599927394, 4248413283, 1762725992, 2541809256, 2895050350, 3090254958, 4127238767, 1039071856, 3320001654, 3495232119, 4028778105, 1199462527, 2541292675, 2500124294, 1161134727, 2903117961, 3634134154, 1713282699, 1201038992, 3373033616, 755864726, 1199071894, 2391484056, 1122447002, 1725242014, 1475859103, 3756959393, 3568007842, 3147829923, 2577020579, 2591044773, 4121418923, 1468847276, 1451291824, 4196558004, 3841350324, 2853318855, 3878380748, 2126832849, 3858818769, 2098963156, 4038285524, 3404329179, 1978368732, 1750980320, 4151302370, 873382628, 1230494439, 2735744233, 502504685, 550918906, 1954581243, 2507971325, 2006541056, 3900513024, 3116199682, 832046850, 3185820932, 2634960640, 3603744514, 3626214155, 1063822606, 2184145680, 1028801816, 4187567384, 483548446, 1999301409, 1329166626, 2919580452, 718092071, 1878476075, 1193052974, 687069999, 3342476592, 511490869, 2057457464, 1032709433, 649934138, 3958784315, 4221006651, 786867005, 1000010048, 770916674, 3513777986, 3006088005, 3732722501, 2519594311, 3212687176, 2024755529, 3184875338, 874781515, 1428185423, 2634421583, 438247765, 521454425, 3188612954, 539875676, 1143862620, 4162876257, 4204734822, 472831334, 2258293610, 2563609963, 1097134956, 189783404, 1235784042, 2143424881, 2472296828, 400630653, 2876102528, 2231267715, 2106184075, 2762012044, 2547946895, 4253491601, 3491570579, 559843220, 1121037205, 3540948886, 2409136536, 391918492, 3263074211, 2180989349, 2332413862, 829716394, 1061744043, 1702672301, 1365889454, 2557369266, 27836851, 3036848565, 4179557814, 4051063223, 523284406, 4264188855, 1897395642, 324613052, 2253802431, 2696938432, 3455315905, 119875523, 3385219022, 334066640, 3066706899, 2775422932, 3550784979, 3910908375, 3924472281, 2340207578, 706797536, 311758306, 974467043, 1872830438, 1239520232, 579852265, 3851016682, 3028191212, 3054618608, 855833074, 3205582835, 905823730, 1501066740, 481340922, 4275209727}
+REGION_HASHES = {12564835, 16522331, 27836851, 119875523, 130236915, 137264955, 167295516, 176090569, 189783404, 248027603, 281317935, 297388908, 311758306, 314025568, 316170794, 321980142, 324613052, 334066640, 391918492, 400630653, 438247765, 451637988, 452138560, 457233553, 468034602, 472831334, 476417027, 480136851, 481340922, 483548446, 484247622, 491224618, 502504685, 511490869, 518148662, 521454425, 521646997, 523284406, 539875676, 540250241, 550918906, 559843220, 579852265, 581000702, 586167831, 622301006, 647996051, 649934138, 660742724, 687069999, 697345425, 706797536, 718092071, 741084747, 755864726, 763067932, 770916674, 786534585, 786867005, 799267053, 807761309, 829716394, 832046850, 855833074, 860486103, 867139136, 873089075, 873382628, 874781515, 905823730, 945140203, 967684667, 974467043, 983151377, 991650372, 997505218, 1000010048, 1002278606, 1013683905, 1017291850, 1023474728, 1028801816, 1032709433, 1039071856, 1050611219, 1058460461, 1061744043, 1062239247, 1063822606, 1068743995, 1068853940, 1097134956, 1101206164, 1108939907, 1119186435, 1121037205, 1122447002, 1123715107, 1136017261, 1143862620, 1161134727, 1161514581, 1168572634, 1178227778, 1193052974, 1199071894, 1199462527, 1201038992, 1230494439, 1235784042, 1239520232, 1273177678, 1289084629, 1312916665, 1322103873, 1329166626, 1338066975, 1344426011, 1365889454, 1411801971, 1415969325, 1428185423, 1447385649, 1447639542, 1451291824, 1468847276, 1475859103, 1479079406, 1501066740, 1512842277, 1514913854, 1523836342, 1543050297, 1562611653, 1578230839, 1599927394, 1603459330, 1613437962, 1623710024, 1633627715, 1653634596, 1654362284, 1668618298, 1676064266, 1688960258, 1690681912, 1701644792, 1702672301, 1713282699, 1725242014, 1750980320, 1759245992, 1761215575, 1762725992, 1791361107, 1820689153, 1838126407, 1842220312, 1854961214, 1872830438, 1874705974, 1878476075, 1881788943, 1897395642, 1915702028, 1946203146, 1954453569, 1954581243, 1978368732, 1999301409, 2004207949, 2006541056, 2007842501, 2024755529, 2033316867, 2057457464, 2069832250, 2095568588, 2098963156, 2106184075, 2126832849, 2130828005, 2140217517, 2143424881, 2146650468, 2180989349, 2184145680, 2185109890, 2185475541, 2187047436, 2190098981, 2193235528, 2231267715, 2232171610, 2252336577, 2253802431, 2258293610, 2285651547, 2293980636, 2298034348, 2300130357, 2300653457, 2332413862, 2340207578, 2345167795, 2368444431, 2391484056, 2409136536, 2418052824, 2472296828, 2491531357, 2500124294, 2507971325, 2509774688, 2519594311, 2519745557, 2541292675, 2541809256, 2544875580, 2547946895, 2557369266, 2563609963, 2577020579, 2581434266, 2591044773, 2592017616, 2617273113, 2634421583, 2634960640, 2650088088, 2659108161, 2689075072, 2696938432, 2712707536, 2719536576, 2727770200, 2735744233, 2741839635, 2751322458, 2762012044, 2775422932, 2788606019, 2832454199, 2849889311, 2853318855, 2876102528, 2895050350, 2903117961, 2919580452, 2936987719, 2939223654, 3006088005, 3021776166, 3028191212, 3034375188, 3036848565, 3039275068, 3042839498, 3054618608, 3066706899, 3067104866, 3090254958, 3106360883, 3109135198, 3116199682, 3130397378, 3147829923, 3161124521, 3164536732, 3175334400, 3179108272, 3184875338, 3185820932, 3188612954, 3194418120, 3205582835, 3212629027, 3212687176, 3216000044, 3263074211, 3263317504, 3272102382, 3283689576, 3291554432, 3309151713, 3311068219, 3320001654, 3342476592, 3342871593, 3363260441, 3368734830, 3373033616, 3380242454, 3385219022, 3404329179, 3421372928, 3455315905, 3455957267, 3491570579, 3493472115, 3495232119, 3510978126, 3513777986, 3540948886, 3550784979, 3553590218, 3568007842, 3585703392, 3600431647, 3603744514, 3607786620, 3612551140, 3625692119, 3626214155, 3634134154, 3644870667, 3647907388, 3677320822, 3687523144, 3710473299, 3732722501, 3756959393, 3775882537, 3839797397, 3841350324, 3849073717, 3851016682, 3858818769, 3862302711, 3878380748, 3885625492, 3895412065, 3896987202, 3900513024, 3910908375, 3911522018, 3921926208, 3924472281, 3950276676, 3958784315, 3964263469, 4014866766, 4028778105, 4038285524, 4039645448, 4051063223, 4059243365, 4065420956, 4087006817, 4099883014, 4101984974, 4121418923, 4127238767, 4132827034, 4151302370, 4162876257, 4179557814, 4187567384, 4192092503, 4196558004, 4204734822, 4221006651, 4237135854, 4248413283, 4253491601, 4264188855, 4269009782, 4275209727}
 WORLD_HASHES = {997855239, 301092871, 457459722, 3973023754, 3923589145, 1496025116, 1316898847, 4130121765, 1722929190, 3825459240, 207323189, 945664053, 696145979, 3990945853, 1531805760, 417099853, 1377257553, 982935642, 768352347, 3087050848, 3407890530, 430094434, 3709894755, 2299441253, 641745001, 3894638699, 3031668844, 1223630977, 449319042, 2956267651, 2453835909, 386932878, 4125730959, 1267519632, 438925458, 1126502547, 1597423767, 2623879324, 1321031843, 3450067110, 2442303658, 1557881004, 312754351, 2994862260, 3556243646, 3315509438, 158585041, 458291410, 2151164116, 1138804949, 3265310936, 101839064, 1046304993, 1812451556, 1108826348, 3671746797, 3795087598, 1655533806, 843081973, 2627332343, 1524642040, 1159313659, 3244992775, 2935376141, 3604506896, 925874448, 703506709, 2612672794, 3544477981, 1606226206, 1249196326, 3966660905, 939299113, 922433838, 1297056046, 1486045487, 1555026222, 1366049074, 3052439858, 1730154803, 2995599666, 2830340410, 2360232252, 3531149629, 2391509311, 3087944000, 572242261, 3538905431, 3634094425, 3756972388, 1640169839, 2112907641, 662854011, 2798506372, 293058952, 252504470, 897386910, 3074955678, 3533355425, 412801448, 3992185257, 1657395632, 3118907831, 205330875, 10324412, 1383762373, 4148701638, 635122119, 356540875, 2695815635, 3638342106, 1581052380, 1937725917, 3512826333, 2282459618, 3461540330, 910588397, 4135188973, 2071495162, 3717376507, 572365311, 429955586, 2165203458, 3404343820, 4234355218, 3575106066, 2564387350, 2306843160, 638110234, 2127508003, 2174423588, 688773671, 1018677806, 248400433, 2344219187, 3650236983, 3602852408, 3265059383, 910436923, 1109752394, 975759959, 4206815834, 600607323, 1526977116, 3465898597, 1756822119, 3115954791, 3213455987, 3674393208, 2100206204, 2136773246, 1406573183, 2243203717, 3856827013, 1143730827, 2654907023, 1156965013, 3550298780, 2831860380, 2845725342, 2729833133, 3480296110, 264536752, 2595930801, 4171074231, 792705719, 215016124, 36651719, 3266374354, 1556929234, 101741274, 3084757731, 1043181, 1367796466, 1923795699, 1270268663, 3517952761, 701410047, 3290149632, 2539875090, 3659340575, 457558822, 1588671273, 2872263469, 4182360890, 352961341, 3339959103, 4225545023, 1272337220, 1076755284, 902359892, 1653510998, 4283005796, 1750606702, 2525961073, 694418289, 357264243, 3921453955, 752016260, 17046409, 1616302990, 612402065, 3472221087, 2543303604, 3548580792, 2767954873, 3621417917, 2078192573, 721718208, 964201429, 2003553249, 1231236069, 4020204519, 1678797801, 3215655918, 1586523119, 3766232050, 2706883571, 2875368439, 3685868535, 2007360508, 3407029244, 1886266372, 1125831687, 1730968584, 4053031948, 229350423, 1299274778, 539364379, 1371866141, 3781016616, 2146401321, 499915819, 1826401325, 1805868079, 584272944, 280001593, 4039961663, 996779072, 3692735566, 36406352, 3822560341, 760056919, 1344035939, 279293045, 529527934, 1391690878, 2013504640, 2807946366, 4060269695, 1008084099, 3060137094, 2768073863, 997215371, 435094671, 563995798, 4172053662, 2157554849, 4169407650, 2414771368, 3715077297, 1529228469, 160818366, 984145086, 2174989502, 1017957570, 3757403334, 2115544264, 1538639048, 3487417548, 3117259984, 3791008976, 4254371037, 1554138344, 1413440747, 1969390828, 4231826668, 1029706994, 2378790132, 2198453495, 2426410233, 3789806846, 770159872, 4017257734, 1669152006, 1986037000, 2633633039, 1569522965, 943068451, 4068066596, 2659689769, 2871915822, 2437002548, 1550292276, 4190033207, 957113655, 232742202, 4238148929, 670993741, 726381918, 40826223, 4046521716, 2580049274, 745407869, 1387273604, 46552461, 3172148623, 2131959183, 2442155408, 1797727633, 1838271887, 1003822495, 912379297, 1423930789, 3837447591, 728004013, 642854317, 298165685, 2655630774, 1831450049, 2969736642, 1398996417, 3764590020, 3478070727, 260933067, 4097379787, 714233297, 3482441182, 1534729714, 2877873656, 2658926073, 319528443, 1096398337, 575825411, 1922612740, 3897302531, 2517847560, 1389686288, 2281137684, 3809134104, 2542431771, 23809574, 3515684391, 839493170, 1231076923, 1257502272, 2371182145, 2792842826, 912524883, 3625072224, 2748759648, 2097290850, 1050117740, 167872110, 3064614513, 4009717368, 1260646010, 1341206145, 3860924039, 3900315277, 2273175182, 3749877391, 2036924050, 230950549, 2862366365, 1049999007, 2822176416, 2974582451, 1192040123, 3228999359, 3508924100, 90283719, 2459737800, 104621771, 3088889549, 2598991571, 2529588949, 224163544, 160106209, 1317273314, 433678065, 559027961, 3844933373, 3659425534, 1344759552, 3508592390, 3161413384, 255676170, 3238002446, 4056948497, 1644011282, 1019569949, 2563880739, 3882819373, 666353454, 3951456049, 2740025151, 3843221315, 137703244, 2076606288, 2435651414, 3515299681, 635797345, 440274794, 4065501043, 1039531899, 410562438, 2658611086, 2621050767, 2585302931, 2473967507, 2254239637, 49391513, 1697634205, 1025193891, 835280806, 31903659, 3945891756, 1438199726, 2640422831, 1982461871, 2216912817, 3293929397, 1806559160, 3148797885, 784275392, 4011448258, 2695598028, 3828432844, 487135181, 3822147543, 1640052698, 1893896155, 3551496165, 2898292715, 33972203, 2016899055, 1776828403}
 
 
@@ -1448,7 +1448,137 @@ class LocalRevocationService:
         self.thread.join(timeout=2)
 
 
+def validate_meters(options):
+    if "storyBeatId32" in options:
+        beat = options["storyBeatId32"]
+        if type(beat) is not int or beat not in (0, 961985913, 1569400648):
+            raise ValueError("剧情进度标题无效")
+    rows = options.get("globalResources", [])
+    if not isinstance(rows, list) or len(rows) > 16:
+        raise ValueError("全局资源最多 16 条")
+    used = set()
+    for row in rows:
+        if not isinstance(row, dict) or set(row) != {"id32", "currentValue", "maxValue", "flags", "changePerSecond"}:
+            raise ValueError("全局资源字段无效")
+        ident, cur, cap, flags, rate = (row[k] for k in
+            ("id32", "currentValue", "maxValue", "flags", "changePerSecond"))
+        if not (type(ident) is int and 1 <= ident <= 0xFFFFFFFF and ident not in used and
+                type(cur) is int and type(cap) is int and 0 <= cur <= cap <= 2147483647 and cap > 0 and
+                type(flags) is int and 0 <= flags <= 0xFFFFFFFF and
+                type(rate) in (int, float) and -2147483647 <= rate <= 2147483647):
+            raise ValueError("全局资源编号重复或数值无效")
+        used.add(ident)
+
+
+def apply_meters(status, options):
+    if "storyBeatId32" in options:
+        status["storyBeatId32"] = options["storyBeatId32"]
+    if not options.get("globalResources"):
+        return
+    rows = status.get("globalResources", [])
+    if not isinstance(rows, list) or any(not isinstance(r, dict) or type(r.get("id32")) is not int for r in rows):
+        raise ValueError("全局资源结构不兼容")
+    merged = {r["id32"]: r for r in rows}
+    if len(merged) != len(rows):
+        raise ValueError("原战况全局资源编号重复")
+    for r in options["globalResources"]:
+        merged[r["id32"]] = {**merged.get(r["id32"], {}), **r}
+    if len(merged) > 16:
+        raise ValueError("合并后全局资源超过 16 条")
+    status["globalResources"] = list(merged.values())
+
+
+def validate_resource_event(raw, campaign, campaign_type):
+    """Optional per-planet link, independent of the galaxy's story title."""
+    if "resource_event" not in raw:
+        return
+    link = raw["resource_event"]
+    if not campaign or campaign_type == 4:
+        raise ValueError("资源事件需要非防守战役")
+    if not isinstance(link, dict) or set(link) - {"eventType", "globalResourceId", "potentialBuildUp"}:
+        raise ValueError("资源事件格式无效")
+    kind, ident = link.get("eventType"), link.get("globalResourceId")
+    amount = link.get("potentialBuildUp", 0)
+    if (type(kind) is not int or kind not in (2, 3) or
+            type(ident) is not int or not 1 <= ident <= 0xFFFFFFFF or
+            type(amount) not in (float, int) or not 0 <= amount <= 2147483647):
+        raise ValueError("资源事件的类型、资源编号或潜在累积量无效")
+
+
+def conflicts_with_resource_event(status, target):
+    """Check before applying campaign/owner changes, including force-open."""
+    link = target.get("resource_event")
+    if not link:
+        return False
+    pid = target["planet"]
+    campaign = next((c for c in status.get("campaigns") or []
+                     if isinstance(c, dict) and c.get("planetIndex") == pid), None)
+    if campaign and campaign.get("type") == 4:
+        return True
+    events = status.get("planetEvents", [])
+    if not isinstance(events, list):
+        return True
+    same = [e for e in events if isinstance(e, dict) and e.get("planetIndex") == pid]
+    return bool(same) and (len(same) != 1 or not campaign or
+                           same[0].get("campaignId") != campaign.get("id") or
+                           same[0].get("eventType") != link["eventType"])
+
+
+def link_resource_event(status, target, campaign, states, world_info):
+    """Bind one event without taking over existing defenses or unrelated campaigns.
+
+    Reuse a matching event's clock and health. A synthetic link stays active
+    while configured, with a stable 48-hour window renewed on expiry.
+    """
+    link = target["resource_event"]
+    pid, cid = target["planet"], campaign["id"]
+    kind, ident = link["eventType"], link["globalResourceId"]
+    meters = status.get("globalResources", [])
+    if not isinstance(meters, list) or not any(
+            isinstance(r, dict) and r.get("id32") == ident and
+            type(r.get("maxValue")) is int and r["maxValue"] > 0 for r in meters):
+        raise ValueError(f"未下发全局资源 #{ident}，已跳过事件关联")
+    events = status.get("planetEvents", [])
+    if not isinstance(events, list) or any(not isinstance(e, dict) or type(e.get("id")) is not int for e in events):
+        raise ValueError("星球事件结构不兼容，已跳过关联")
+    same = [e for e in events if e.get("planetIndex") == pid]
+    if same:
+        if len(same) != 1 or same[0].get("campaignId") != cid or same[0].get("eventType") != kind:
+            raise ValueError("已有不同战役或类型的星球事件，保留原事件")
+        event = same[0]
+        changed = any(event.get(k) != v for k, v in link.items())
+        event.update(link)
+        return changed
+    now = status.get("time")
+    if type(now) is not int or now < 0:
+        raise ValueError("缺少战争时间，已跳过事件关联")
+    used = {e["id"] for e in events}
+    signature = ["resource", cid, kind, ident]
+    clock = states.get(pid, {})
+    if clock.get("signature") != signature or not clock["start"] <= now < clock["expire"]:
+        clock = dict(signature=signature, id=1000000 + pid, start=now, expire=now + 48 * 3600)
+    while clock["id"] in used:
+        clock["id"] += 1
+    states[pid] = clock
+    planet = next(p for p in status["planetStatus"] if p["index"] == pid)
+    health = planet.get("health")
+    if type(health) is not int or health <= 0:
+        health = 1000000
+    maximum = world_info.get(pid, {}).get("maxHealth")
+    if type(maximum) is not int or maximum < health:
+        maximum = max(health, clock.get("maxHealth", 0))
+    clock["maxHealth"] = maximum
+    event = dict(id=clock["id"], campaignId=cid, planetIndex=pid,
+                 startTime=clock["start"], expireTime=clock["expire"],
+                 race=target["campaign_race"] or (campaign["race"] if campaign.get("race") in (2, 3, 4) else 4),
+                 health=health, maxHealth=maximum, jointOperationIds=[], potentialBuildUp=0)
+    event.update(link)
+    status.setdefault("planetEvents", []).append(event)
+    return True
+
+
 def normalize_targets(plan,generated=0):
+    validate_meters(plan.get("galaxy") or {})
     if plan.get("schema", 2) != 2:
         raise ValueError("不支持的方案版本")
     targets = plan.get("targets")
@@ -1516,6 +1646,7 @@ def normalize_targets(plan,generated=0):
         if type(force_open) is not bool:
             raise ValueError('强制开放开关必须为布尔值')
         campaign = campaign or force_open
+        validate_resource_event(raw, campaign, campaign_type)
         open_regions=raw.get('open_regions',False)
         if type(open_regions) is not bool:
             raise ValueError("分区开放开关必须为布尔值")
@@ -1557,7 +1688,8 @@ def normalize_targets(plan,generated=0):
                            owner=owner, campaign=campaign, force_open=force_open,
                            campaign_type=campaign_type, campaign_race=campaign_race,
                            open_regions=open_regions, initialize_regions=initialize_regions,
-                           campaign_count=campaign_count, dormant=dormant, position=position, **defense))
+                           campaign_count=campaign_count, dormant=dormant, position=position,
+                           resource_event=raw.get("resource_event"), **defense))
     return result
 
 
@@ -1763,6 +1895,21 @@ def resolve_effects(target, original, allowed, effect_types, effect_hashes, reco
     return [eid for eid in target['effects'] if eid in accepted]
 
 
+REGION_EXTRA = ("regionType", "region_type", "name")
+
+
+def compatible_region(row):
+    """Allow familiar fields only. Never strip a future property on a custom rewrite."""
+    keys = {"planetIndex", "regionIndex", "settingsHash", "maxHealth", "regionSize",
+            "flags", "damageMultiplier", *REGION_EXTRA}
+    return (not set(row).difference(keys)
+            and all(type(row[k]) in (int, str) and 0 < len(str(row[k])) <= 160 for k in REGION_EXTRA if k in row)
+            and type(row.get("regionSize")) is int and 0 <= row["regionSize"] <= 3
+            and type(row.get("flags")) is int and 0 <= row["flags"] <= 255
+            and type(row.get("maxHealth")) is int and 2 <= row["maxHealth"] <= 2147483647
+            and type(row.get("damageMultiplier")) in (float, int) and 0 < row["damageMultiplier"] <= 100)
+
+
 def active_maps(plan):
     return {t['planet']: t['atlas'] for t in plan.get('targets', [])
             if t.get('enabled', True) and t.get('atlas')}
@@ -1776,6 +1923,13 @@ def map_definitions(info, plan, terrain_ids=()):
     out = copy.deepcopy(info)
     planets = {p['index']: p for p in out['planetInfos']}
     regions = out.setdefault('planetRegions', [])
+    # Take the allowlist before applying any overrides. A newly discovered
+    # template must also exist in this session's original WarInfo.
+    # Anchor extended fields to the upstream rows before edits or reordering.
+    originals = {r.get("settingsHash"): r for r in regions if isinstance(r, dict)}
+    known_regions = REGION_HASHES.union(
+        r["settingsHash"] for r in regions
+        if isinstance(r, dict) and type(r.get("settingsHash")) is int and 0 < r["settingsHash"] <= 0xffffffff)
     for pid, edit in edits.items():
         if edit.get('new'):
             if pid in planets or edit.get('terrain') not in WORLD_HASHES:
@@ -1796,11 +1950,17 @@ def map_definitions(info, plan, terrain_ids=()):
             if key in edit:
                 p[key] = edit[key]
         if 'regions' in edit:
-            if not all(r['settingsHash'] in REGION_HASHES for r in edit['regions']):
-                raise ValueError('未知的城市或工厂模板')
+            if (any(not compatible_region(r) for r in regions if r.get('planetIndex') == pid)
+                    or any(r['settingsHash'] in originals and not compatible_region(originals[r['settingsHash']])
+                           for r in edit['regions'])):
+                continue
+            if not all(r['settingsHash'] in known_regions for r in edit['regions']):
+                raise ValueError('分区模板未收录且当前 WarInfo 未提供')
             regions[:] = [r for r in regions if r['planetIndex'] != pid]
             for index, region in enumerate(edit['regions']):
                 entry = {k: region[k] for k in ('settingsHash','maxHealth','flags','regionSize','damageMultiplier')}
+                original = originals.get(entry['settingsHash'], {})
+                entry.update({k: original[k] for k in REGION_EXTRA if k in original})
                 regions.append(dict(entry, planetIndex=pid, regionIndex=index))
     return out
 
@@ -1909,6 +2069,7 @@ def rewrite_status(document, plan, allowed, campaign_ids=None, effect_types=None
     if not isinstance(document,dict) or not isinstance(document.get('planetStatus'),list) or not isinstance(document.get('planetActiveEffects'),list):
         raise ValueError('星图数据格式不兼容')
     doc = copy.deepcopy(document)
+    apply_meters(doc, options)
     working = copy.deepcopy(plan)
     info = region_reference or {}
     if not (info.get('warId') == doc.get('warId') and info.get('layoutVersion') == doc.get('layoutVersion')):
@@ -1951,7 +2112,8 @@ def rewrite_status(document, plan, allowed, campaign_ids=None, effect_types=None
         if 'regions' in edit:
             definitions=sorted([r for r in info.get('planetRegions',[]) if r.get('planetIndex')==pid],
                                key=lambda r:r.get('regionIndex',0))
-            if pid not in worlds or [r['settingsHash'] for r in definitions]!=[r['settingsHash'] for r in edit['regions']]:
+            if (pid not in worlds or any(not compatible_region(r) for r in definitions)
+                    or [r['settingsHash'] for r in definitions] != [r['settingsHash'] for r in edit['regions']]):
                 if recovery is not None:
                     recovery.setdefault('pending_regions',[]).append(pid)
                 continue
@@ -2300,6 +2462,12 @@ def base_rewrite_status(document, plan, allowed, campaign_ids=None, effect_types
                 if (row["index"], row["galacticEffectId"]) not in removed]
     result["planetActiveEffects"] = retained + additions
     changes = len(entries) - len(retained) + len(additions)
+    conflicts = {t["planet"] for t in targets if conflicts_with_resource_event(document, t)}
+    if conflicts:
+        targets = [t for t in targets if t["planet"] not in conflicts]
+        if recovery is not None:
+            recovery.setdefault("resource_skips", {}).update(
+                {pid: "已有不同战役或类型的星球事件，保留原事件" for pid in conflicts})
     definitions = None
     if (isinstance(region_reference, dict)
             and region_reference.get('warId') == document.get('warId')
@@ -2446,6 +2614,12 @@ def base_rewrite_status(document, plan, allowed, campaign_ids=None, effect_types
                     changes += 1
                 else:
                     changes += int(result != before)
+            if target.get("resource_event"):
+                try:
+                    changes += int(link_resource_event(result, target, current, next_defense_states, world_info))
+                except ValueError as error:
+                    if recovery is not None:
+                        recovery.setdefault("resource_skips", {})[target["planet"]] = str(error)
     if defense_states is not None:
         defense_states.clear()
         defense_states.update(next_defense_states)
@@ -3406,6 +3580,12 @@ class WarStatusAddon:
                 ):
                     self.snapshot('atlas-events.json', {
                         'warId': war_id, 'updated': time.time(),
+                        'storyBeatId32': document.get('storyBeatId32') if type(document.get('storyBeatId32')) is int else None,
+                        'globalResources': [{k: r[k] for k in ('id32','currentValue','maxValue','flags','changePerSecond')
+                                             if type(r.get(k)) in (int, float)}
+                                            for r in (document.get('globalResources') or [])[:16]
+                                            if isinstance(r, dict) and type(r.get('id32')) is int]
+                                           if isinstance(document.get('globalResources'), list) else [],
                         'events': [{k: r.get(k, []) for k in ('effectIds', 'planetIndices')} for r in events],
                         'stations': [{'planetIndex':r['planetIndex'], 'activeEffectIds':r.get('activeEffectIds', [])}
                                      for r in stations],
@@ -3424,7 +3604,7 @@ class WarStatusAddon:
             self.effect_report = {k: recovery[k] for k in (
                 'unavailable_effects', 'changed_effects', 'effect_overflow', 'skipped_groups',
                 'excluded_effects', 'absent_exclusions', 'skipped_exclusions',
-                'replaced_effects', 'deferred_replacements','global_skipped','duplicate_rewards'
+                'replaced_effects', 'deferred_replacements','global_skipped','duplicate_rewards','resource_skips'
             ) if recovery.get(k)}
             if recovery.get('pending_regions'):
                 self.effect_report['pending_regions']={pid:[] for pid in recovery['pending_regions']}

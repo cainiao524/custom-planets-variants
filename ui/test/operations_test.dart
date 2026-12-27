@@ -97,6 +97,68 @@ void main() {
     },
   );
 
+  testWidgets('story preset keeps its fields and saves an event link', (
+    tester,
+  ) async {
+    Json? saved;
+    await openEditor(
+      tester,
+      {'planet': 97, 'effects': <int>[], 'enabled': true},
+      (plan) async {
+        saved = {...plan};
+      },
+    );
+    await selectMode(tester, '剧情战役');
+    final link = find.byKey(const ValueKey('link-0'));
+    await tester.ensureVisible(link);
+    await tester.pumpAndSettle();
+    await tester.tap(link);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('光能者入侵 · 暗物质积聚').last);
+    await tester.pumpAndSettle();
+    final input = find.byKey(const ValueKey('buildup-194773219'));
+    await tester.ensureVisible(input);
+    await tester.pumpAndSettle();
+    await tester.enterText(input, 'NaN');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('保存方案'));
+    await tester.pumpAndSettle();
+    expect(saved, isNull);
+    await tester.enterText(input, '24');
+    await tester.tap(find.text('保存方案'));
+    await tester.pumpAndSettle();
+    expect(saved?['campaign_type'], 2);
+    expect(saved?['resource_event'], {
+      'eventType': 2,
+      'globalResourceId': 194773219,
+      'potentialBuildUp': 24,
+    });
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('switching to defense removes a resource link', (tester) async {
+    await openEditor(tester, {
+      'planet': 97,
+      'effects': <int>[],
+      'enabled': true,
+      'campaign': true,
+      'campaign_type': 2,
+      'resource_event': {'eventType': 3, 'globalResourceId': 175685818},
+    }, (plan) async {});
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '剧情战役'))
+          .selected,
+      isTrue,
+    );
+    expect(find.byKey(const ValueKey('link-3')), findsOneWidget);
+    await selectMode(tester, '防守作战（实验性）');
+    expect(find.byType(PlanetResourceLink), findsNothing);
+    await selectMode(tester, '剧情战役');
+    expect(find.byKey(const ValueKey('link-0')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('saved manual operations are retained until a preset is chosen', (
     tester,
   ) async {
@@ -107,7 +169,7 @@ void main() {
       'owner': 3,
       'campaign': true,
       'force_open': false,
-      'campaign_type': 2,
+      'campaign_type': 1,
       'campaign_race': 3,
       'campaign_count': 41,
       'open_regions': true,

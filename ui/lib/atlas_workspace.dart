@@ -14,8 +14,27 @@ String _kind(Json a, Map r, bool en) {
     'Metropolis' => en ? 'City' : '城市',
     'Megafactory' => en ? 'Megafactory' : '巨型工厂',
     'Cyberstan Megafactory' => en ? 'Cyberstan factory' : '生化斯坦巨型工厂',
-    _ => en ? 'Unclassified' : '待确认',
+    'Unknown' || null => en ? 'Unclassified' : '待分类',
+    _ => key.toString(),
   };
+}
+
+bool _factoryKind(Object? kind) =>
+    kind == 'Megafactory' || kind == 'Cyberstan Megafactory';
+
+bool _otherKind(Object? kind) => kind != 'Metropolis' && !_factoryKind(kind);
+
+bool _isDeployed(Json atlas, int id) {
+  final live = atlas['deployedRegions'] as List?;
+  return live?.contains(id) ?? (atlas['templates']?['$id'] != null);
+}
+
+String _regionBadge(Json atlas, int id, bool en) {
+  if (_isDeployed(atlas, id)) return en ? 'Officially deployed' : '官方已启用';
+  if (atlas['templates']?['$id'] != null) {
+    return en ? 'Previously deployed' : '曾启用 · 当前未启用';
+  }
+  return en ? 'Not deployed · Experimental' : '官方未启用 · 实验';
 }
 
 Set<int> _readIds(dynamic raw) => Set<int>.from(raw ?? []);
@@ -279,16 +298,27 @@ Future<int?> _chooseRow(
   BuildContext context,
   String title,
   List<(int, String, String)> rows,
-  bool en,
-) async {
+  bool en, {
+  Json? regionAtlas,
+}) async {
   var query = '';
+  var deployment = 0;
+  final active = regionAtlas == null
+      ? <int>{}
+      : rows
+            .where((r) => _isDeployed(regionAtlas, r.$1))
+            .map((r) => r.$1)
+            .toSet();
   return showDialog<int>(
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, refresh) {
         final list = rows
             .where(
-              (r) => '$r'.toLowerCase().contains(query.replaceFirst('#', '')),
+              (r) =>
+                  (deployment == 0 ||
+                      active.contains(r.$1) == (deployment == 1)) &&
+                  '$r'.toLowerCase().contains(query.replaceFirst('#', '')),
             )
             .toList();
         return AlertDialog(
@@ -307,6 +337,34 @@ Future<int?> _chooseRow(
                     hintText: en ? 'Filter by name or ID' : '搜索名称或编号',
                   ),
                 ),
+                if (regionAtlas != null) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    children: [
+                      for (final (i, label) in [
+                        en ? 'All' : '全部',
+                        en ? 'Deployed' : '官方已启用',
+                        en ? 'Undeployed' : '官方未启用',
+                      ].indexed)
+                        ChoiceChip(
+                          key: ValueKey('region-filter-$i'),
+                          label: Text(
+                            '$label ${[rows.length, active.length, rows.length - active.length][i]}',
+                          ),
+                          selected: deployment == i,
+                          onSelected: (_) => refresh(() => deployment = i),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    en
+                        ? 'Deployment follows WarInfo, not current mission availability.'
+                        : '启用指官方星图已采用该模板，能否进入还取决于分区战况。',
+                    style: Theme.of(ctx).textTheme.bodySmall,
+                  ),
+                ],
                 Expanded(
                   child: ListView.builder(
                     itemCount: list.length,
@@ -379,41 +437,95 @@ class _WorldPanelState extends State<_WorldPanel> {
     widget.onChanged(Json.from(data));
   }
 
-  void saveRows(List<Json> list) => update(() => data['regions'] = list);
+  bool _incompatible(Iterable<Json> rows) => rows.any(
+    (r) =>
+        (a['unsupportedRegions'] as List?)?.contains(r['settingsHash']) == true,
+  );
+
+  void saveRows(List<Json> list) {
+    if (_incompatible(list) || _incompatible(regions)) {
+      warn(
+        t('分区参数暂不支持，保留原定义。', 'Unsupported fields. Original regions preserved.'),
+      );
+      return;
+    }
+    update(() => data['regions'] = list);
+  }
+
   void warn(String msg) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-  Future<void> editRegion({int? index, bool factory = false}) async {
+  Future<void> editRegion({
+    int? index,
+    bool factory = false,
+    bool other = false,
+  }) async {
     final list = regions;
+    if (_incompatible(list)) {
+      warn(
+        t('分区参数暂不支持，保留原定义。', 'Unsupported fields. Original regions preserved.'),
+      );
+      return;
+    }
     Json row;
     if (index == null) {
       final choices = <(int, String, String)>[];
       for (final e in (a['regions'] as Map).entries) {
         final id = int.parse(e.key);
         final tmp = {'settingsHash': id};
-        if (list.any((r) => r['settingsHash'] == id) ||
-            e.value[2].toString().endsWith('factory') != factory ||
-            e.value[2] == 'Unknown') {
+        final kind = e.value[2];
+        if (list.any((r) => r['settingsHash'] == id)) continue;
+        if (other
+            ? !_otherKind(kind)
+            : factory
+            ? !_factoryKind(kind)
+            : kind != 'Metropolis') {
           continue;
         }
+        final name = _regionName(a, tmp, widget.en);
+        final raw = e.value[1];
+        final locked = (a['unsupportedRegions'] as List?)?.contains(id) == true;
+        final def = a['templates']['$id'] as List?;
+        final info = def == null
+            ? ''
+            : t(
+                ' · 规模 ${def[0]} · ${def[1]} 血量',
+                ' · Size ${def[0]} · ${def[1]} HP',
+              );
         choices.add((
           id,
-          _regionName(a, tmp, widget.en),
-          '${_kind(a, tmp, widget.en)} · #$id${a['templates'][e.key] == null ? t(" · 实验模板", " · Experimental") : ""}',
+          name == raw ? name : '$name · $raw',
+          '${_kind(a, tmp, widget.en)} · #$id · ${_regionBadge(a, id, widget.en)}$info${locked ? t(" · 只读", " · Read only") : ""}',
         ));
       }
-      choices.sort(
-        (x, y) => (a['templates']['${x.$1}'] == null ? 1 : 0).compareTo(
-          a['templates']['${y.$1}'] == null ? 1 : 0,
-        ),
-      );
+      choices.sort((x, y) {
+        final group =
+            (_isDeployed(a, y.$1) ? 1 : 0) - (_isDeployed(a, x.$1) ? 1 : 0);
+        return group != 0 ? group : x.$2.compareTo(y.$2);
+      });
       final hash = await _chooseRow(
         context,
-        factory ? t('添加巨型工厂', 'Add megafactory') : t('添加城市', 'Add city'),
+        other
+            ? t('其他分区与待分类模板', 'Other and unclassified regions')
+            : factory
+            ? t('添加巨型工厂', 'Add megafactory')
+            : t('添加城市', 'Add city'),
         choices,
         widget.en,
+        regionAtlas: a,
       );
       if (hash == null || !mounted) return;
-      final def = a['templates']['$hash'] ?? [3, 600000, 0, 1.5];
+      if ((a['unsupportedRegions'] as List?)?.contains(hash) == true) {
+        warn(
+          t(
+            '这个分区含未支持的参数，已保留官方定义。',
+            'Unsupported region fields. Original definition preserved.',
+          ),
+        );
+        return;
+      }
+      final def =
+          a['templates']['$hash'] ??
+          (factory ? [0, 1000000, 0, 1.5] : [2, 400000, 0, 1.5]);
       row = {
         'settingsHash': hash,
         'regionSize': def[0],
@@ -476,6 +588,13 @@ class _WorldPanelState extends State<_WorldPanel> {
             'Cities and factories share region indices. Restart the game after saving definitions. Unedited planets follow official data.',
           ),
         ),
+        if (_incompatible(list))
+          Text(
+            t(
+              '当前分区包含尚未支持的参数，已保留原定义。',
+              'Unsupported fields. Original regions preserved.',
+            ),
+          ),
         const SizedBox(height: 10),
         Wrap(
           spacing: 8,
@@ -491,6 +610,12 @@ class _WorldPanelState extends State<_WorldPanel> {
               icon: const Icon(Icons.factory_outlined),
               label: Text(t('添加工厂', 'Add factory')),
             ),
+            if ((a['regions'] as Map).values.any((r) => _otherKind(r[2])))
+              OutlinedButton.icon(
+                onPressed: () => editRegion(other: true),
+                icon: const Icon(Icons.category_outlined),
+                label: Text(t('其他分区', 'Other regions')),
+              ),
             OutlinedButton(
               onPressed: copyRegions,
               child: Text(t('从其他星球复制', 'Copy regions')),
@@ -534,7 +659,7 @@ class _WorldPanelState extends State<_WorldPanel> {
                 overflow: TextOverflow.ellipsis,
               ),
               subtitle: Text(
-                '${_kind(a, r, widget.en)} · ${t("规模", "Size")} ${r["regionSize"]} · ${r["health"] ?? r["maxHealth"]}/${r["maxHealth"]}${r["isAvailable"] == false ? t(" · 关闭", " · Closed") : ""}',
+                '${_kind(a, r, widget.en)} · ${_regionBadge(a, r['settingsHash'], widget.en)} · ${t("规模", "Size")} ${r["regionSize"]} · ${r["health"] ?? r["maxHealth"]}/${r["maxHealth"]}${r["isAvailable"] == false ? t(" · 关闭", " · Closed") : ""}',
               ),
               onTap: () => editRegion(index: i),
               trailing: Row(
@@ -948,9 +1073,13 @@ class _RegionEditorState extends State<_RegionEditor> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text('${_kind(a, row, widget.en)} · #${row["settingsHash"]}'),
+              Text(_regionBadge(a, row['settingsHash'], widget.en)),
               if (a['templates']['${row["settingsHash"]}'] == null)
                 Text(
-                  t('实验模板 · 未在本地战况发现', 'Experimental · absent from snapshot'),
+                  t(
+                    '以下为建议参数，尚无官方实装数值。',
+                    'Suggested values. No official deployment recorded.',
+                  ),
                 ),
               const SizedBox(height: 8),
               field('label', t('本机分区别名（可选）', 'Local region label (optional)')),
@@ -1302,6 +1431,19 @@ class _GalaxyPanelState extends State<_GalaxyPanel> {
                       children: [
                         ListView(
                           children: [
+                            WarMeterSettings(
+                              en: widget.en,
+                              data: data,
+                              atlas: widget.atlas,
+                              onChange: (key, value) => change(() {
+                                if (value == null) {
+                                  data.remove(key);
+                                } else {
+                                  data[key] = value;
+                                }
+                              }),
+                            ),
+                            const Divider(height: 32),
                             Text(
                               t(
                                 '战况刷新频率 · 重启游戏生效',
@@ -1707,6 +1849,7 @@ class _BatchDialogState extends State<_BatchDialog> {
           'defense_level',
           'defense_hours',
           'defense_count',
+          'resource_event',
         ]) {
           if (from.containsKey(k)) {
             next[k] = from[k];

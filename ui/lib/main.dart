@@ -37,6 +37,7 @@ import 'theme_preferences.dart';
 import 'terrain_preview.dart';
 
 part 'atlas_workspace.dart';
+part 'war_meters.dart';
 part 'reward_picker.dart';
 part 'effect_directory.dart';
 
@@ -2834,6 +2835,19 @@ class _CpvAppState extends State<CpvApp>
         'Unconfirmed in catalog, retained',
       ),
     };
+    final skipped = report['resource_skips'] as Map?;
+    for (final item in skipped?.entries ?? const <MapEntry>[]) {
+      final message = item.value.toString();
+      final id = RegExp(r'#\d+').firstMatch(message)?[0];
+      final reason = id != null
+          ? 'Missing resource $id'
+          : message.contains('原事件')
+          ? 'Existing campaign and event preserved'
+          : 'Incompatible event data or missing war time';
+      lines.add(
+        '#${item.key} · ${t(message, 'Resource link skipped · $reason')}',
+      );
+    }
     for (final reason in reasons.entries) {
       final items = report[reason.key] as Map?;
       if (items == null) continue;
@@ -7789,6 +7803,21 @@ class _PlanetEditorState extends State<PlanetEditor> {
                         onPressed: saving
                             ? null
                             : () async {
+                                final amount =
+                                    draft['resource_event']?['potentialBuildUp'];
+                                if (amount != null &&
+                                    (amount is! num ||
+                                        !amount.isFinite ||
+                                        amount < 0 ||
+                                        amount > 2147483647)) {
+                                  setState(
+                                    () => saveError = t(
+                                      '潜在累积量必须在 0 到 2147483647 之间。',
+                                      'Potential build-up must be between 0 and 2147483647.',
+                                    ),
+                                  );
+                                  return;
+                                }
                                 if (operationMode == 4 &&
                                     (draft['defense_source'] as num? ?? -1) <
                                         0) {
@@ -7873,7 +7902,7 @@ class _PlanetEditorState extends State<PlanetEditor> {
   int get operationMode {
     final type = (draft['campaign_type'] as num? ?? 0).toInt();
     if (draft['campaign'] == true || draft['force_open'] == true || type == 4) {
-      return [0, 3, 4].contains(type) ? type : -2;
+      return [0, 2, 3, 4].contains(type) ? type : -2;
     }
     return draft['initialize_regions'] == true ||
             draft['open_regions'] == true ||
@@ -7888,6 +7917,7 @@ class _PlanetEditorState extends State<PlanetEditor> {
       draft['campaign'] = value != -1;
       draft['force_open'] = value != -1;
       draft['campaign_type'] = value == -1 ? 0 : value;
+      if (value == -1 || value == 4) draft.remove('resource_event');
       draft['initialize_regions'] = false;
       draft['open_regions'] = value == 3;
       draft['campaign_count'] ??= 20;
@@ -7959,6 +7989,7 @@ class _PlanetEditorState extends State<PlanetEditor> {
             for (final item in [
               (-1, t('保持原样', 'Keep as is')),
               (0, t('普通作战', 'Standard operations')),
+              (2, t('剧情战役', 'Story campaign')),
               (3, t('城市作战', 'City operations')),
               (4, t('防守作战（实验性）', 'Defense operations (experimental)')),
               if (mode == -2) (-2, t('保留已有设置', 'Keep saved settings')),
@@ -7978,6 +8009,10 @@ class _PlanetEditorState extends State<PlanetEditor> {
             -1 => t(
               '不改变游戏原本的作战安排。',
               'Leaves the game’s original operations unchanged.',
+            ),
+            2 => t(
+              '进度标题由「全星系规则」统一设置，适用于所有剧情战役。',
+              'Galaxy rules sets the progress title for every story campaign.',
             ),
             3 => t(
               '尝试添加城市作战，并自动准备所需区域。没有可用城市区域时改用普通作战。',
@@ -8075,6 +8110,21 @@ class _PlanetEditorState extends State<PlanetEditor> {
           ),
         ],
         const SizedBox(height: 20),
+        if ((draft['campaign'] == true || draft['force_open'] == true) &&
+            draft['campaign_type'] != 4)
+          PlanetResourceLink(
+            en: widget.en,
+            draft: draft,
+            galaxy: widget.galaxy,
+            atlas: widget.atlas,
+            onChange: (link) => editDraft(() {
+              if (link == null) {
+                draft.remove('resource_event');
+              } else {
+                draft['resource_event'] = link;
+              }
+            }),
+          ),
         advancedOperations(),
         const SizedBox(height: 24),
         Text(
@@ -8109,7 +8159,10 @@ class _PlanetEditorState extends State<PlanetEditor> {
           ),
         ),
         value: draft['force_open'] == true,
-        onChanged: (v) => editDraft(() => draft['force_open'] = v),
+        onChanged: (v) => editDraft(() {
+          draft['force_open'] = v;
+          if (!v && draft['campaign'] != true) draft.remove('resource_event');
+        }),
       ),
       select(
         'owner',
@@ -8147,7 +8200,10 @@ class _PlanetEditorState extends State<PlanetEditor> {
             ? null
             : (v) => editDraft(() {
                 draft['campaign'] = v;
-                if (!v) draft['initialize_regions'] = false;
+                if (!v) {
+                  draft['initialize_regions'] = false;
+                  draft.remove('resource_event');
+                }
               }),
       ),
       select(
@@ -8156,7 +8212,7 @@ class _PlanetEditorState extends State<PlanetEditor> {
         [
           t('普通作战', 'Standard operations'),
           t('侦察作战', 'Recon operations'),
-          t('高优先级作战', 'High-priority operations'),
+          t('剧情战役（高优先级）', 'Story campaign (high priority)'),
           t('城市作战', 'City operations'),
           t('防守（实验性）', 'Defense (experimental)'),
         ],

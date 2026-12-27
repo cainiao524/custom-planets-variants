@@ -1,5 +1,39 @@
 use super::*;
 
+#[test]
+fn region_sync_promotes_known_and_classifies_future_templates_without_mutating_defaults() {
+    let mut raw = sample();
+    raw["info"]["layoutVersion"] = json!(736);
+    raw["status"]["layoutVersion"] = json!(736);
+    let r = json!({"planetIndex":100,"regionIndex":0,"settingsHash":12564835,
+                   "regionSize":1,"maxHealth":717171,"flags":0,"damageMultiplier":1.25});
+    let mut next = r.clone();
+    next["settingsHash"] = json!(4012345678u32);
+    next["regionIndex"] = json!(1);
+    next["regionType"] = json!("Harbor");
+    let mut unsupported = r.clone();
+    unsupported["regionIndex"] = json!(2);
+    unsupported["settingsHash"] = json!(4012345679u32);
+    unsupported["futureLayout"] = json!([1, 2]);
+    raw["info"]["planetRegions"] = json!([r, next, unsupported]);
+    let snap = project(&raw).unwrap();
+    let mut view = crate::atlas::data().clone();
+    crate::atlas::merge_public_regions(&mut view, &snap, true);
+    crate::atlas::set_region_snapshot(&snap);
+    assert_eq!(view["templates"]["12564835"], json!([1,717171,0,1.25]));
+    assert_eq!(view["regions"]["12564835"][2], "Metropolis");
+    assert_eq!(view["regions"]["4012345678"][2], "Harbor");
+    assert_eq!(view["regions"]["4012345679"][2], "Unknown");
+    assert_eq!(view["unsupportedRegions"], json!([4012345679u32]));
+    assert_eq!(view["worlds"]["100"]["regions"][1]["settingsHash"], 4012345678u32);
+    assert!(crate::atlas::data()["templates"]["12564835"].is_null());
+    let plan = json!({"regions":[{"settingsHash":4012345678u32,"regionSize":1,
+                  "maxHealth":717171,"flags":0,"damageMultiplier":1.25}]});
+    assert!(crate::atlas::world(&plan, 4).is_ok());
+    crate::atlas::set_region_snapshot(&Value::Null);
+    assert!(crate::atlas::world(&plan, 4).is_err());
+}
+
 fn sample() -> Value {
     json!({
         "warId":801, "info":{"warId":801,"layoutVersion":731,

@@ -268,6 +268,18 @@ class AtlasTests(unittest.TestCase):
         hook.process_response(f)
         self.assertEqual([r['interval'] for r in json.loads(f.response.content)['pollingConfiguration']],[15,300])
 
+    def test_new_official_region_can_be_copied_but_extra_schema_is_preserved(self):
+        row = dict(settingsHash=4012345678, maxHealth=712345, regionSize=2, flags=0, damageMultiplier=1.5)
+        official = dict(row, planetIndex=2, regionIndex=0, regionType="Harbor")
+        info = dict(planetInfos=[dict(index=1),dict(index=2)], planetRegions=[official])
+        plan = dict(targets=[dict(planet=1, atlas=dict(regions=[row]))])
+        result = addon.map_definitions(info, plan)
+        self.assertEqual(result["planetRegions"][-1], dict(official, planetIndex=1))
+        official["extraLayout"] = {"future": True}
+        self.assertEqual(addon.map_definitions(info, plan), info)
+        with self.assertRaises(ValueError):
+            addon.map_definitions(dict(info, planetRegions=[]), plan)
+
     def test_extended_and_trial_buzzard_share_one_slot_without_extra_rearm(self):
         atlas=json.loads((Path(__file__).resolve().parents[1]/'assets/atlas.json').read_bytes())
         self.assertEqual(set(map(int,atlas['regions'])),addon.REGION_HASHES)
@@ -1968,6 +1980,80 @@ class TestWarStatusAddon(unittest.TestCase):
         self.assertFalse(hook.special_execute("settle", {"factor": 1})["ok"])
         self.assertFalse(hook.special_execute("settle", {"account": "a", "factor": 0})["ok"])
         self.assertTrue(hook.special_execute("status", {})["ok"])
+
+
+class StoryMeterTests(unittest.TestCase):
+    def setUp(self):
+        self.base = {"time": 100, "planetStatus": [{"index": 182, "owner": 4, "health": 6000}],
+                     "planetActiveEffects": [], "campaigns": [], "planetEvents": [], "storyBeatId32": 43,
+                     "globalResources": [{"id32": 42, "maxValue": 100, "other": True}]}
+        self.link = {"eventType": 2, "globalResourceId": 194773219, "potentialBuildUp": 12}
+        self.target = {"planet": 182, "campaign": True, "campaign_type": 2, "campaign_race": 4,
+                       "resource_event": self.link, "effects": []}
+        self.meter = {"id32": 194773219, "currentValue": 30, "maxValue": 100, "flags": 0, "changePerSecond": -0.25}
+        self.options = {"storyBeatId32": 961985913, "globalResources": [self.meter]}
+        self.plan = {"galaxy": self.options, "targets": [self.target]}
+
+    def test_both_story_titles_without_targets_and_restoration(self):
+        for beat in (961985913, 1569400648, 0):
+            self.options["storyBeatId32"] = beat
+            doc, changes = addon.rewrite_status(self.base, dict(self.plan, targets=[]), set())
+            self.assertGreater(changes, 0)
+            self.assertEqual(doc["storyBeatId32"], beat)
+            self.assertEqual(doc["globalResources"], self.base["globalResources"] + [self.meter])
+            self.assertEqual(doc["campaigns"], [])
+        self.assertEqual(self.base["storyBeatId32"], 43)
+        self.assertEqual(addon.rewrite_status(self.base, {"targets":[]}, set())[0], self.base)
+
+    def test_links_stable_and_reuse_existing_event(self):
+        states = {}
+        for kind, resource in ((2, 194773219), (3, 175685818)):
+            self.link.update(eventType=kind, globalResourceId=resource)
+            self.meter["id32"] = resource
+            doc, _ = addon.rewrite_status(self.base, self.plan, set(), defense_states=states, recovery={})
+            event, = doc["planetEvents"]
+            self.assertEqual(event["campaignId"], doc["campaigns"][0]["id"])
+            self.assertEqual(doc["campaigns"][0]["type"], 2)
+            self.assertEqual(event["eventType"], kind)
+            self.assertEqual(event["globalResourceId"], resource)
+            self.assertEqual(event["potentialBuildUp"], 12)
+            self.assertEqual(event["race"], 4)
+            updated, _ = addon.rewrite_status(dict(self.base, time=200), self.plan, set(), defense_states=states)
+            self.assertEqual(updated["planetEvents"], [event])
+            renewed, _ = addon.rewrite_status(dict(self.base, time=event["expireTime"]), self.plan, set(), defense_states=states)
+            self.assertEqual(renewed["planetEvents"][0]["startTime"], event["expireTime"])
+            event.update(id=55, health=18, startTime=20, jointOperationIds=[40], globalResourceId=0)
+            relinked, _ = addon.rewrite_status(doc, self.plan, set())
+            self.assertEqual(relinked["planetEvents"], [dict(event, globalResourceId=resource)])
+            self.assertEqual(event["globalResourceId"], 0)
+
+    def test_missing_meter_and_native_conflict_do_not_create_an_event(self):
+        for base, plan in ((self.base, dict(self.plan, galaxy={})),
+                           (dict(self.base, planetEvents=[{"planetIndex":182,"eventType":1,"id":72,"campaignId":81}]), self.plan)):
+            recovery = {}
+            doc, _ = addon.rewrite_status(base, plan, set(), recovery=recovery)
+            self.assertEqual(doc["planetEvents"], base["planetEvents"])
+            self.assertIn(182, recovery["resource_skips"])
+
+    def test_preserves_native_defense_owner_and_campaign_before_force_open(self):
+        base = dict(self.base, planetStatus=[{"index":182, "owner":1, "health":421}],
+                    campaigns=[{"id":81, "planetIndex":182, "race":2, "type":4, "count":23}],
+                    planetEvents=[{"id":72, "planetIndex":182, "campaignId":81, "eventType":1}])
+        self.target.update(force_open=True, owner=4)
+        doc, _ = addon.rewrite_status(base, self.plan, set(), recovery={})
+        for key in ("planetStatus", "planetEvents", "campaigns"):
+            self.assertEqual(doc[key], base[key])
+
+    def test_invalid_meters_and_links(self):
+        for options in ({"storyBeatId32": True}, {"storyBeatId32": 99},
+                        {"globalResources":[self.meter, self.meter]},
+                        {"globalResources":[dict(self.meter,currentValue=101)]}):
+            with self.assertRaises(ValueError):
+                addon.normalize_targets(dict(self.plan, galaxy=options))
+        for target in (dict(self.target, campaign_type=4), dict(self.target, campaign=False),
+                       dict(self.target, resource_event=dict(self.link, potentialBuildUp=-1))):
+            with self.assertRaises(ValueError):
+                addon.normalize_targets(dict(self.plan, targets=[target]))
 
 
 if __name__ == "__main__":

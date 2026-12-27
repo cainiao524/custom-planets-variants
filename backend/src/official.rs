@@ -62,6 +62,44 @@ pub fn project(args: &Value) -> Result<Value> {
             "settingsHash":integer(&p["settingsHash"],1,MAX)?,"originalEffects":[]}),
         );
     }
+    // Project only region definition fields, never Status or user overrides.
+    let mut regions = Vec::new();
+    if !info["planetRegions"].is_null() {
+        let mut seen = BTreeSet::new();
+        for r in list(info, "planetRegions", 0, 4096)? {
+            let p = integer(&r["planetIndex"], 0, 10000)?;
+            let i = integer(&r["regionIndex"], 0, 255)?;
+            ensure!(known.contains(&p) && seen.insert((p, i)), "Invalid region slot");
+            // A new size or property must not prevent the rest of WarInfo from syncing.
+            // Store a safe projection for inspection and flag incompatible rows read-only.
+            let hash = integer(&r["settingsHash"], 1, MAX)?;
+            let scalar = |name: &str| {
+                r[name].as_str().filter(|s| !s.is_empty() && s.len() <= 160)
+                    .map(str::to_owned).or_else(|| r[name].as_u64().map(|n| n.to_string()))
+            };
+            let kind = scalar("regionType").or_else(|| scalar("region_type"));
+            let name = scalar("name");
+            let keys = ["planetIndex", "regionIndex", "settingsHash", "regionSize", "maxHealth",
+                        "flags", "damageMultiplier", "regionType", "region_type", "name"];
+            let supported = r.as_object().is_some_and(|obj| obj.keys().all(|k| keys.contains(&k.as_str())))
+                && ["regionType", "region_type", "name"].iter().all(|k| r.get(*k).is_none() || scalar(k).is_some())
+                && integer(&r["regionSize"], 0, 3).is_ok()
+                && integer(&r["maxHealth"], 2, i32::MAX as i64).is_ok()
+                && integer(&r["flags"], 0, 255).is_ok()
+                && r["damageMultiplier"].as_f64().is_some_and(|f| f > 0. && f <= 100.);
+            regions.push(json!({
+                "planetIndex":p, "regionIndex":i, "settingsHash":hash,
+                "regionSize":r["regionSize"].as_u64(), "maxHealth":r["maxHealth"].as_u64(),
+                "flags":r["flags"].as_u64(), "damageMultiplier":r["damageMultiplier"].as_f64(),
+                "kind":kind, "name":name, "unsupported":!supported
+            }));
+        }
+        regions.sort_by_key(|r| (r["planetIndex"].as_u64(), r["regionIndex"].as_u64()));
+        ensure!(
+            seen.iter().all(|&(p, i)| i == 0 || seen.contains(&(p, i - 1))),
+            "Incomplete region slots"
+        );
+    }
     let mut observed = BTreeSet::new();
     for p in list(status, "planetStatus", 1, 10001)? {
         let id = integer(&p["index"], 0, 10000)?;
@@ -89,6 +127,17 @@ pub fn project(args: &Value) -> Result<Value> {
             .as_array_mut()
             .unwrap()
             .push(json!(effect));
+    }
+    // Read-only baseline for the editor. Historical rows can omit the rate.
+    let mut resources = Vec::new();
+    for r in status["globalResources"].as_array().into_iter().flatten().take(16) {
+        if r["id32"].as_u64().is_some_and(|id| id > 0 && id <= u32::MAX as u64)
+            && r["currentValue"].is_number() && r["maxValue"].is_number()
+        {
+            resources.push(json!({"id32":r["id32"], "currentValue":r["currentValue"],
+                "maxValue":r["maxValue"], "flags":r["flags"].as_u64().unwrap_or(0),
+                "changePerSecond":r["changePerSecond"].as_f64().unwrap_or(0.)}));
+        }
     }
     let mut events = Vec::new();
     for row in list(status, "globalEvents", 0, 4096)? {
@@ -223,6 +272,7 @@ pub fn project(args: &Value) -> Result<Value> {
     let worlds: Vec<_> = planets.into_values().collect();
     Ok(
         json!({"warId":war,"layoutVersion":layout,"time":clock,"effects":rows,"planets":worlds,
+        "storyBeatId32":status["storyBeatId32"].as_u64(), "globalResources":resources, "planetRegions":regions,
         "events":events,"stations":stations,"licenseLinks":links,"trialItems":trial_items,
         "definitions":definitions,"grantItems":grant_items}),
     )
@@ -256,7 +306,7 @@ fn diff(old: &Value, new: &Value) -> Value {
         }
     }
     json!({"added":added,"removed":removed,"changed":changed,"planets":planets,
-        "events":old["events"]!=new["events"],"stations":old["stations"]!=new["stations"],
+        "events":old["events"]!=new["events"] || old["planetRegions"]!=new["planetRegions"],"stations":old["stations"]!=new["stations"],
         "links":old["licenseLinks"]!=new["licenseLinks"] || old["trialItems"]!=new["trialItems"],
         "layout":old["layoutVersion"]!=new["layoutVersion"] || old["warId"]!=new["warId"]})
 }
@@ -300,6 +350,22 @@ pub fn save(profile: &Path, args: &Value, now: f64) -> Result<Value> {
                     && next["layoutVersion"].as_i64() >= old["layoutVersion"].as_i64(),
                 "过期的战况 / Stale war status"
             );
+            // Carry forward observed hashes, including ones no longer assigned to a planet.
+            let mut known = BTreeMap::new();
+            for r in rows(old, "regionHistory").chain(rows(old, "planetRegions")) {
+                if let Some(h) = r["settingsHash"].as_u64() {
+                    known.insert(h, r.clone());
+                }
+            }
+            if next["planetRegions"].as_array().is_some_and(Vec::is_empty) {
+                next["planetRegions"] = old["planetRegions"].clone();
+            }
+            for r in rows(&next, "planetRegions") {
+                if let Some(h) = r["settingsHash"].as_u64() {
+                    known.remove(&h);
+                }
+            }
+            next["regionHistory"] = json!(known.into_values().take(4096).collect::<Vec<_>>());
         }
         let delta = diff(old, &next);
         let unchanged = ["added", "removed", "changed", "planets"]

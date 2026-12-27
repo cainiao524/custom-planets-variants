@@ -53,7 +53,9 @@ mod tests {
         );
         assert_eq!(data()["extended"].as_array().unwrap().len(), 100);
         assert_eq!(data()["worlds"].as_object().unwrap().len(), 273);
-        assert_eq!(data()["regions"].as_object().unwrap().len(), 222);
+        assert_eq!(data()["regions"].as_object().unwrap().len(), 368);
+        assert_eq!(data()["templates"].as_object().unwrap().len(), 212);
+        assert_eq!(data()["templates"]["3216000044"], json!([0, 1000000, 0, 1.5]));
     }
     #[test]
     fn buzzard_uses_only_the_selected_slots() {
@@ -68,6 +70,78 @@ mod tests {
         assert!(galaxy(&json!({"effects":effects})).is_ok());
         assert!(crate::validate_targets(&json!([{"planet":64,"effects":effects}])).is_ok());
     }
+}
+
+// The core handles a single profile on its IPC thread. Replace the extra
+// IDs on profile load and official sync, never from an imported user plan.
+thread_local! {
+    static OFFICIAL_REGIONS: std::cell::RefCell<std::collections::BTreeSet<u64>> =
+        const { std::cell::RefCell::new(std::collections::BTreeSet::new()) };
+}
+
+pub fn set_region_snapshot(snapshot: &Value) {
+    OFFICIAL_REGIONS.with(|ids| {
+        *ids.borrow_mut() = snapshot["planetRegions"].as_array().into_iter().flatten()
+            .chain(snapshot["regionHistory"].as_array().into_iter().flatten())
+            .filter_map(|r| r["settingsHash"].as_u64())
+            .filter(|h| (1..=u32::MAX as u64).contains(h))
+            .collect();
+    });
+}
+
+pub fn merge_public_regions(view: &mut Value, snapshot: &Value, use_worlds: bool) {
+    let Some(rows) = snapshot["planetRegions"].as_array().filter(|rows| !rows.is_empty()) else {
+        return;
+    };
+    if snapshot["warId"] != view["warId"]
+        || snapshot["layoutVersion"].as_u64() < view["regionLayout"].as_u64()
+    {
+        return;
+    }
+    let mut active = std::collections::BTreeSet::new();
+    let mut unsupported = std::collections::BTreeSet::new();
+    if use_worlds {
+        for p in snapshot["planets"].as_array().into_iter().flatten() {
+            if let Some(id) = p["index"].as_u64() {
+                view["worlds"][id.to_string()]["regions"] = json!([]);
+            }
+        }
+    }
+    let prior = snapshot["regionHistory"].as_array().into_iter().flatten();
+    for (current, row) in prior.map(|r| (false, r)).chain(rows.iter().map(|r| (true, r))) {
+        let (Some(id), Some(hash)) = (row["planetIndex"].as_u64(), row["settingsHash"].as_u64()) else {
+            continue;
+        };
+        let key = hash.to_string();
+        if current {
+            active.insert(hash);
+        }
+        if view["regions"][&key].is_null() {
+            let label = row["name"].as_str().map(str::to_owned).unwrap_or_else(|| format!("#{hash}"));
+            view["regions"][&key] = json!([label, label, "Unknown"]);
+        }
+        if let Some(kind) = row["kind"].as_str() {
+            view["regions"][&key][2] = json!(kind);
+        }
+        if row["unsupported"] == true {
+            unsupported.insert(hash);
+        } else {
+            view["templates"][&key] = json!([
+                row["regionSize"], row["maxHealth"], row["flags"], row["damageMultiplier"]
+            ]);
+        }
+        if use_worlds && current {
+            if let Some(dst) = view["worlds"][id.to_string()]["regions"].as_array_mut() {
+                dst.push(json!({
+                    "settingsHash":hash, "regionSize":row["regionSize"], "maxHealth":row["maxHealth"],
+                    "flags":row["flags"], "damageMultiplier":row["damageMultiplier"]
+                }));
+            }
+        }
+    }
+    view["unsupportedRegions"] = json!(unsupported);
+    view["deployedRegions"] = json!(active);
+    view["regionLayout"] = snapshot["layoutVersion"].clone();
 }
 
 pub fn data() -> &'static Value {
@@ -202,7 +276,8 @@ pub fn world(v: &Value, planet: i64) -> Result<()> {
                 .as_u64()
                 .context("Missing region template")?;
             ensure!(
-                seen.insert(h) && data()["regions"].get(h.to_string()).is_some(),
+                seen.insert(h) && (data()["regions"].get(h.to_string()).is_some()
+                    || OFFICIAL_REGIONS.with(|ids| ids.borrow().contains(&h))),
                 "分区模板重复或未收录 / Duplicate or unknown region"
             );
             for key in ["regionSize", "maxHealth", "flags", "damageMultiplier"] {
@@ -290,6 +365,38 @@ pub fn import_options(doc: &Value) -> Result<Value> {
     galaxy(&opts)
 }
 
+pub fn resource_event(link: &Value) -> Result<()> {
+    fields(link, &["eventType", "globalResourceId", "potentialBuildUp"])?;
+    integer(&link["eventType"], 2, 3)?;
+    integer(&link["globalResourceId"], 1, u32::MAX as i64)?;
+    range(link, "potentialBuildUp", 0., i32::MAX as f64, false)
+}
+
+fn war_meters(v: &Value) -> Result<()> {
+    if let Some(beat) = v.get("storyBeatId32") {
+        ensure!(
+            matches!(beat.as_i64(), Some(0 | 961985913 | 1569400648)),
+            "剧情进度标题无效 / Invalid story beat"
+        );
+    }
+    if let Some(value) = v.get("globalResources") {
+        let rows = value.as_array().context("Expected global resources")?;
+        let mut seen = std::collections::BTreeSet::new();
+        ensure!(rows.len() <= 16, "全局资源最多 16 条 / Maximum 16 resources");
+        for r in rows {
+            fields(r, &["id32", "currentValue", "maxValue", "flags", "changePerSecond"])?;
+            let id = integer(&r["id32"], 1, u32::MAX as i64)?;
+            ensure!(seen.insert(id), "全局资源重复 / Duplicate resource #{id}");
+            let cap = integer(&r["maxValue"], 1, i32::MAX as i64)?;
+            integer(&r["currentValue"], 0, cap)?;
+            integer(&r["flags"], 0, u32::MAX as i64)?;
+            ensure!(r["changePerSecond"].is_number(), "Missing resource rate");
+            range(r, "changePerSecond", -(i32::MAX as f64), i32::MAX as f64, false)?;
+        }
+    }
+    Ok(())
+}
+
 pub fn galaxy(v: &Value) -> Result<Value> {
     fields(
         v,
@@ -304,8 +411,11 @@ pub fn galaxy(v: &Value) -> Result<Value> {
             "autoPairs",
             "preRegister",
             "allowUnlisted",
+            "storyBeatId32",
+            "globalResources",
         ],
     )?;
+    war_meters(v)?;
     ids(v, "effects", 32, 1, i32::MAX as i64)?;
     ids(v, "blocked", 64, 1, i32::MAX as i64)?;
     if let Some(a) = v["effects"].as_array() {

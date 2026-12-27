@@ -492,6 +492,7 @@ impl Host {
         } else {
             json!({"schema":2,"targets":[]})
         };
+        atlas::set_region_snapshot(&official::current(&profile).unwrap_or_default());
         let galaxy = atlas::import_options(&saved)?;
         let targets = import_document(saved)?;
         let catalog = catalog(&profile)?;
@@ -590,6 +591,8 @@ impl Host {
             let local = read_json(&self.root().join("atlas-events.json")).unwrap_or_default();
             let public = official::current(&self.profile).unwrap_or_default();
             let use_public = official::prefer(&public, &local);
+            let use_regions = use_public || view["live"] != true;
+            atlas::merge_public_regions(&mut view, &public, use_regions);
             let events = if use_public { &public } else { &local };
             let valid_ids = |value: &Value| {
                 value.is_null()
@@ -608,7 +611,7 @@ impl Host {
                 rows.iter()
                     .all(|row| row["planetIndex"].is_u64() && valid_ids(&row["activeEffectIds"]))
             }) {
-                for k in ["events", "stations"] {
+                for k in ["events", "stations", "storyBeatId32", "globalResources"] {
                     view[k] = events[k].clone();
                 }
                 view["eventSource"] = json!(if use_public { "public" } else { "snapshot" });
@@ -988,6 +991,7 @@ impl Host {
             "official_sync" => {
                 let report = official::save(&self.profile, &args, now())?;
                 let snapshot = official::current(&self.profile).context("No public snapshot")?;
+                atlas::set_region_snapshot(&snapshot);
                 if self.archive.record(&self.profile, &snapshot)?
                     && self.child.is_some()
                     && !self.preparing
@@ -1568,11 +1572,14 @@ mod tests {
         let file = host.root().join("atlas-events.json");
         write_json(
             &file,
-            &json!({"events":[],"stations":[], "warId":802, "updated":1700000000}),
+            &json!({"events":[],"stations":[], "warId":802, "updated":1700000000,
+                    "storyBeatId32":961985913, "globalResources":[{"id32":194773219, "currentValue":30}]}),
         )
         .unwrap();
         let live = host.atlas_view();
         assert_eq!(live["eventSource"], "snapshot");
+        assert_eq!(live["storyBeatId32"], 961985913);
+        assert_eq!(live["globalResources"][0]["currentValue"], 30);
         assert_eq!(live["events"], json!([]));
         assert_eq!(live["warId"], 802);
         assert_eq!(live["eventsUpdated"].as_f64(), Some(1700000000.0));

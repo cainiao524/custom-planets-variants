@@ -9,6 +9,26 @@ A standalone planet and variant configuration tool for Helldivers 2. Search plan
 
 [Official data maintenance guide (Chinese)](docs/UPDATE_OFFICIAL_GRANTS.md) · [Public grant archive](https://github.com/cainiao524/custom-planets-variants/blob/official-grants/official-grants.json)
 
+## 2.5.3
+
+### Cities, factories and other regions
+
+Use Cities and factories in Planet settings to search by name, ID or official deployment. The picker excludes templates already placed on this planet. Restart the game after saving new definitions.
+
+- The bundled [WarInfo](https://api.live.prod.thehelldiversgame.com/api/WarSeason/801/WarInfo) reference uses war 801, layout 735. It includes 198 deployed cities, 13 deployed factories and one unclassified region. The other 146 cities and 10 factories have suggested, editable values. MASKIN (#3216000044) uses size 0, 1000000 HP, flags 0 and a damage multiplier of 1.5.
+- Official deployment tracks the latest official region definitions. Current mission availability also depends on Status and campaign conditions. Custom placements do not change official badges.
+- Official sync updates recognized templates. Search Other regions for new hashes or new types. Unknown types remain unclassified until identified. Definitions with incompatible fields stay read-only. New hashes must also be present in the running game's WarInfo.
+- Template metadata comes from [helldivers-2/json](https://github.com/helldivers-2/json/blob/master/planets/planetRegion.json). Maintainers can refresh packaged data with `tools/sync_region_templates.py --metadata planetRegion.json --war-info WarInfo.json` and optionally `--server ../hf-war-server`.
+
+### Story campaigns and global resources
+
+1. Under **Galaxy rules → Status & events**, choose the story campaign progress title. The game default, generic high-priority title, TCS construction and Gloom research are available. All type 2 campaigns share this title. It leaves mission pools and progress values unchanged.
+2. Expand **Global resource meters** to change Dark Energy, Illuminate Fleet Strength or Cyberstan reserves. Apply the draft, then save galaxy settings. Use original restores just that meter.
+3. Choose **Story campaign** in Planet settings to use the title. Any non-defense campaign can link an event. The two presets are intended for the Illuminate. Dark Energy uses event 2 with a default potential build-up of 12. Fleet Strength uses event 3. Reserves have no verified planet link.
+4. Select **Keep original event** to remove a link. A missing meter skips the link. Native defenses and unrelated events take priority. Matching events retain their timing and health. Newly created events renew every 48 hours while configured.
+
+The link changes status data only. It does not simulate campaign outcomes. The fleet takes precedence over Dark Energy in their shared display. In-game visibility depends on the client and war state.
+
 ## 2.5.2
 
 - **Temporary stratagems and Rewards** label each entry as Official effect, CPV custom, CPV archive or CPV trial. Search for `Official` or `CPV` to filter by source. Archived copies also show the original official IDs.
@@ -61,7 +81,7 @@ A standalone planet and variant configuration tool for Helldivers 2. Search plan
 
 Windows 10 / 11, 64-bit, is required.
 
-1. Run the local **CPV_2.5.2.exe**, or extract the entire Windows ZIP and open **自定义星球和变种.exe**. The single file verifies and extracts its own runtime.
+1. Run the local **CPV_2.5.3.exe**, or extract the entire Windows ZIP and open **自定义星球和变种.exe**. The single file verifies and extracts its own runtime.
 2. In Map & planets, add a planet and save its effects, operations and regions. You can go directly from Overview to Rewards to manage global trials.
 3. Generate a local certificate in Connection & logs. After reviewing its purpose, select Trust certificate. Authorize the Windows UAC prompt to install automatically. Only the **current-user** trust store is used; the main application does not remain elevated.
 4. Copy the generated Steam launch options into the game's Properties → General → Launch Options.
@@ -80,7 +100,7 @@ Open Settings → Diagnostics & logs. Enable diagnostic mode, run the checks, an
 If the window cannot open, start it from PowerShell:
 
 ```powershell
-& '.\CPV_2.5.2.exe' --diagnostic
+& '.\CPV_2.5.3.exe' --diagnostic
 ```
 
 The default profile is `%LOCALAPPDATA%/CPV/RustProfile`; logs are under `diagnostics`. If that location is not writable, the launcher tries `.CPV/Profile` next to the executable. Set `CPV_PROFILE` to choose another profile directory.
@@ -111,7 +131,7 @@ Prepare an official-mitmproxy-based Windows Python runtime containing `python.ex
 
 ```powershell
 python tools/package-rust.py --output dist/release --proxy-runtime C:/path/to/mitmproxy-runtime --solid-payload build/cpv-payload.xz --launcher-only
-.\tools\build-rust.ps1 -Payload build/cpv-payload.xz -PayloadManifest dist/release/CPV_2.5.2/manifest.json
+.\tools\build-rust.ps1 -Payload build/cpv-payload.xz -PayloadManifest dist/release/CPV_2.5.3/manifest.json
 ```
 
 The launcher is written to `backend/target/release/cpv-launcher.exe`; copy and rename it to `自定义星球和变种.exe`. Python runtimes and generated binaries are not committed. Packaging verifies runtime hashes and required icon glyphs. If it detects missing glyphs, run `flutter clean` and rebuild.

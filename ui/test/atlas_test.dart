@@ -256,6 +256,54 @@ void main() {
       await t.pumpWidget(const SizedBox());
     },
   );
+  testWidgets(
+    'deployment filters use official template IDs and editable experimental defaults',
+    (t) async {
+      final core = await boot(t);
+      await press(t, find.text('星图'));
+      await t.enterText(find.byType(TextField).last, '127');
+      await t.pumpAndSettle();
+      await press(t, find.text('天使投资').last);
+      await press(t, find.text('城市与工厂'));
+      Future<void> add(
+        String kind,
+        String hash,
+        int filter,
+        String name,
+      ) async {
+        await press(t, find.text(kind));
+        await press(t, find.byKey(ValueKey('region-filter-$filter')));
+        await t.enterText(find.byType(TextField).last, hash);
+        await t.pumpAndSettle();
+        await press(t, find.textContaining(name).last);
+        await press(t, find.text('应用分区'));
+      }
+
+      await add('添加工厂', '3216000044', 1, 'MASKIN');
+      await add('添加工厂', '1122447002', 2, 'SAMEN-STARK');
+      await add('添加城市', '12564835', 2, 'GARAGE DUNE');
+      await add('其他分区', '483548446', 1, '#483548446');
+      await press(t, find.text('保存方案'));
+      final regions = core.targets.single['atlas']['regions'] as List;
+      expect(regions.map((r) => r['settingsHash']), [
+        3216000044,
+        1122447002,
+        12564835,
+        483548446,
+      ]);
+      expect(regions.map((r) => r['maxHealth']), [
+        1000000,
+        1000000,
+        400000,
+        400000,
+      ]);
+      expect(regions[0]['regionSize'], 0);
+      expect(regions[0]['flags'], 0);
+      expect(regions[0]['damageMultiplier'], 1.5);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
   testWidgets('atlas cities and factories edit and save independently', (
     t,
   ) async {
