@@ -1345,6 +1345,7 @@ Future<Set<int>?> _editIds(
 
 class _GalaxyPanel extends StatefulWidget {
   const _GalaxyPanel({
+    required this.decorReport,
     required this.onSave,
     required this.onRewards,
     required this.onDraft,
@@ -1356,6 +1357,7 @@ class _GalaxyPanel extends StatefulWidget {
     required this.effects,
   });
   final Json atlas, initial;
+  final Map? decorReport;
   final bool en, busy;
   final Json saved;
   final ValueChanged<Json?> onDraft;
@@ -1492,7 +1494,7 @@ class _GalaxyPanelState extends State<_GalaxyPanel> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(22, 18, 22, 12),
             child: DefaultTabController(
-              length: 2,
+              length: 3,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1532,6 +1534,7 @@ class _GalaxyPanelState extends State<_GalaxyPanel> {
                     tabs: [
                       Tab(text: t('战况与事件', 'Status & events')),
                       Tab(text: t('词条数值', 'Values')),
+                      Tab(text: t('飞船装饰', 'Ship decor')),
                     ],
                   ),
                   const SizedBox(height: 14),
@@ -1824,6 +1827,19 @@ class _GalaxyPanelState extends State<_GalaxyPanel> {
                                 },
                               ),
                           ],
+                        ),
+                        ShipDecorSettings(
+                          data: data,
+                          atlas: a,
+                          en: widget.en,
+                          report: widget.decorReport,
+                          onChange: (key, value) => change(() {
+                            if (value == null) {
+                              data.remove(key);
+                            } else {
+                              data[key] = value;
+                            }
+                          }),
                         ),
                       ],
                     ),

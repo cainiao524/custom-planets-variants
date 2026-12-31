@@ -775,6 +775,21 @@ class RewardSessionTests(unittest.TestCase):
         self.assertEqual(self.ids(doc),[1438,1343,9001,55,9002])
         self.assertEqual(self.hook.effect_report['duplicate_rewards'][182],[9034,9034])
 
+    def test_ship_decor_uses_original_event_for_snapshot_and_restores_next_status(self):
+        self.catalogs()
+        self.plan['galaxy'] = {'shipDecor': 'both'}
+        original = dict(eventId=1501141, id32=582317299, expireTime=90816975,
+                        planetIndices=[], effectIds=[])
+        raw = dict(BASE, time=90787870, globalEvents=[dict(original, title="exclude")])
+        changed = self.status(raw)
+        self.assertEqual([r['id32'] for r in changed['globalEvents']], [582317299,3024757915])
+        self.assertEqual(self.hook.effect_report['ship_decor'], {'ship':'ok'})
+        atlas = json.loads((self.root/'atlas-events.json').read_text('utf8'))
+        self.assertEqual(atlas['events'], [original])
+        self.plan['galaxy'] = {}
+        self.assertEqual(self.status(raw)['globalEvents'], raw['globalEvents'])
+        self.assertNotIn('ship_decor', self.hook.effect_report)
+
     def test_trial_snapshot_keeps_official_sources_and_ignores_replays(self):
         self.catalogs()
         self.plan['galaxy']={'blocked':[1438], 'effects':[9034], 'poll':15}
@@ -1723,6 +1738,32 @@ class TestWarStatusAddon(unittest.TestCase):
             self.assertEqual(reports['planets.json']['planets'][0]['originalEffects'], native)
             self.assertEqual(instance.effect_report.get('effect_overflow', {}).get(182, []), skipped)
             self.assertEqual('skipped_groups' in instance.effect_report, len(skipped) == 2)
+
+    def test_robot_surge_pairs_apply_together_or_skip_when_unavailable(self):
+        root = Path(__file__).resolve().parents[1]
+        catalog = {r['id']:r for r in json.loads((root/'assets/war_catalog.json').read_bytes())['effects']}
+        groups = json.loads((root/'assets/hostops_planet_effects.json').read_bytes())['variantGroups']
+        for value, marker in [(1354,1355),(1356,1357),(1358,1359)]:
+            key = f'variant-{marker}'
+            group = next(g for g in groups if g['key']==key)
+            self.assertEqual(group['effectIds'],[value,marker])
+            self.assertEqual([catalog[i]['effectType'] for i in group['effectIds']],[72,71])
+            self.assertEqual(group['legacyMarkerId'],marker)
+            members = [{k:catalog[i][k] for k in ('id','effectType','nameHash')} for i in group['effectIds']]
+            plan = dict(targets=[dict(planet=182, effects=[value,marker],variant_groups=[key],effect_mode='append')],
+                        variant_definitions={key:members})
+            types = {r['id']:r['effectType'] for r in members}
+            hashes = {r['id']:r['nameHash'] for r in members}
+            for native,allowed,expect in [([],set(types),[value,marker]),
+                    ([marker],set(types),[marker,value]),([value],set(types),[value,marker]),
+                    ([],{marker},[]),([],{value},[]),
+                    (list(range(1,32)),set(types),list(range(1,32)))]:
+                doc = dict(BASE,planetActiveEffects=[dict(index=182,galacticEffectId=i) for i in native])
+                result,_ = addon.rewrite_status(doc,plan,allowed,effect_types=types,effect_hashes=hashes,recovery={})
+                self.assertEqual(EffectModeTests.ids(result,182),expect)
+            hashes[marker] += 1
+            result,_ = addon.rewrite_status(BASE,plan,set(types),effect_types=types,effect_hashes=hashes,recovery={})
+            self.assertEqual(EffectModeTests.ids(result,182),[])
 
     def test_reject_malformed_groups_and_count_only_unique_ids(self):
         plan = self.linked_plan()

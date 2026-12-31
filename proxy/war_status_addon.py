@@ -1462,6 +1462,51 @@ class LocalRevocationService:
         self.thread.join(timeout=2)
 
 
+SHIP_EVENTS = {"liberty_day": 3024757915, "festival_of_reckoning": 582317299}
+SHIP_EVENT_LIMIT = 8  # Number read by the checked ship visibility implementation.
+
+
+def validate_decor(options):
+    if "shipDecor" in options and options["shipDecor"] not in (*SHIP_EVENTS, "both", "off"):
+        raise ValueError("飞船装饰选项无效")
+
+
+def apply_ship_events(status, mode):
+    # The ship checks globalEvents[].id32. The event instance, its briefing
+    # and its effects are independent of the prop visibility condition.
+    events = status.get("globalEvents", [])
+    if not isinstance(events, list) or not all(isinstance(e, dict) for e in events):
+        return "events"
+    wanted = [tag for name, tag in SHIP_EVENTS.items() if mode in (name, "both")]
+    active = [e.get("id32") for e in events]
+    missing = [tag for tag in wanted if tag not in active]
+    if (any(tag in active and tag not in active[:SHIP_EVENT_LIMIT] for tag in wanted)
+            or (missing and len(events) + len(missing) > SHIP_EVENT_LIMIT)):
+        # Keep the original selection intact when the full request cannot fit.
+        return "capacity"
+    now = status.get("time")
+    if missing and (type(now) is not int or not 0 <= now <= 0x7fffffff - 86400):
+        return "clock"
+    used = {e["eventId"] for e in events if type(e.get("eventId")) is int}
+    for e in events:
+        if e.get("id32") in SHIP_EVENTS.values() and e["id32"] not in wanted:
+            e["id32"] = 0
+    for tag in missing:
+        # Stable, separate instance IDs. Never reuse an official ID or a past
+        # holiday's expiry. War time is relative to the current war.
+        instance = 1900000000 + list(SHIP_EVENTS.values()).index(tag)
+        while instance in used:
+            instance += len(SHIP_EVENTS)
+        used.add(instance)
+        events.append(dict(eventId=instance, id32=tag, portraitId32=0, title="", titleId32=0,
+                           message="", messageId32=0, race=0, flag=0, introMediaId32=0,
+                           outroMediaId32=0, assignmentId32=0, effectIds=[], planetIndices=[],
+                           expireTime=now + 86400))
+    if missing:
+        status["globalEvents"] = events
+    return "ok"
+
+
 def validate_meters(options):
     if "storyBeatId32" in options:
         beat = options["storyBeatId32"]
@@ -1592,6 +1637,7 @@ def link_resource_event(status, target, campaign, states, world_info):
 
 
 def normalize_targets(plan,generated=0):
+    validate_decor(plan.get("galaxy") or {})
     validate_meters(plan.get("galaxy") or {})
     if plan.get("schema", 2) != 2:
         raise ValueError("不支持的方案版本")
@@ -2192,6 +2238,10 @@ def rewrite_status(document, plan, allowed, campaign_ids=None, effect_types=None
             if mix:
                 granted.add(mix)
             out['planetActiveEffects'].append(dict(index=pid,galacticEffectId=eid))
+    if "shipDecor" in options:
+        ship = apply_ship_events(out, options["shipDecor"])
+        if recovery is not None:
+            recovery["ship_decor"] = {"ship": ship}
     return out, max(changes,int(out!=document))
 
 
@@ -3613,7 +3663,10 @@ class WarStatusAddon:
                                             for r in (document.get('globalResources') or [])[:16]
                                             if isinstance(r, dict) and type(r.get('id32')) is int]
                                            if isinstance(document.get('globalResources'), list) else [],
-                        'events': [{k: r.get(k, []) for k in ('effectIds', 'planetIndices')} for r in events],
+                        'events': [{**{k: r.get(k, []) for k in ('effectIds', 'planetIndices')},
+                                    **{k: r[k] for k in ('id32','eventId','expireTime')
+                                       if type(r.get(k)) is int and 0 <= r[k] <= 0xffffffff}}
+                                   for r in events],
                         'stations': [{'planetIndex':r['planetIndex'], 'activeEffectIds':r.get('activeEffectIds', [])}
                                      for r in stations],
                     })
@@ -3631,7 +3684,8 @@ class WarStatusAddon:
             self.effect_report = {k: recovery[k] for k in (
                 'unavailable_effects', 'changed_effects', 'effect_overflow', 'skipped_groups',
                 'excluded_effects', 'absent_exclusions', 'skipped_exclusions',
-                'replaced_effects', 'deferred_replacements','global_skipped','duplicate_rewards','resource_skips'
+                'replaced_effects', 'deferred_replacements','global_skipped','duplicate_rewards','resource_skips',
+                'ship_decor'
             ) if recovery.get(k)}
             if recovery.get('pending_regions'):
                 self.effect_report['pending_regions']={pid:[] for pid in recovery['pending_regions']}
@@ -3647,7 +3701,7 @@ class WarStatusAddon:
                 except (TypeError, ValueError):
                     pass
                 response.content = json.dumps(changed, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-                if trial_count or recovery.get('excluded_effects') or recovery.get('replaced_effects'):
+                if trial_count or recovery.get('excluded_effects') or recovery.get('replaced_effects') or recovery.get('ship_decor'):
                     response.headers["cache-control"] = "no-store"
                 for header in ("etag", "content-md5", "digest"):
                     response.headers.pop(header, None)
@@ -3689,6 +3743,8 @@ class WarStatusAddon:
             self.applied_plan_digest = self.plan_digest
             self.last_status_at = time.time()
             notes = []
+            if any(v != "ok" for v in recovery.get("ship_decor", {}).values()):
+                notes.append("飞船装饰未应用，请查看连接与诊断")
             if region_error:
                 notes.append("分区实验未应用："+region_error)
             for pid, reason in recovery.get('campaign_fallbacks', {}).items():

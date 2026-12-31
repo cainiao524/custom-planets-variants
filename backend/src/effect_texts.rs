@@ -155,10 +155,27 @@ pub(crate) fn apply(profile: &Path, effects: &mut Value, live: &Value) -> Value 
             !placeholder(row["name"].as_str().unwrap_or_default()) {
             continue;
         }
-        if FIELDS.iter().any(|field| row[*field] != guide[*field]) {
-            for field in FIELDS {
-                row[field] = guide[field].clone();
+        let mut updated = false;
+        for field in FIELDS {
+            // 2.5.4 cached instructions described the old single-marker presets.
+            // Do not let those obsolete lines replace the bundled pair guidance.
+            if matches!(field, "description" | "englishDescription")
+                && row[field].is_string()
+                && crate::surge_pairs().iter().any(|(_, marker, modifier)| {
+                    let s = guide[field].as_str().unwrap();
+                    (id == *modifier as u64 && (s.contains("激增组只选标记")
+                        || s.contains("CPV surge group selects the associated marker")))
+                    || (id == *marker as u64 && (s.contains(&format!("数值词条 #{modifier} 另选"))
+                        || s.contains(&format!("Numeric modifier #{modifier} is separate"))))
+                }) {
+                continue;
             }
+            if row[field] != guide[field] {
+                row[field] = guide[field].clone();
+                updated = true;
+            }
+        }
+        if updated {
             row["onlineText"] = json!(true);
             changed += 1;
         }

@@ -1784,7 +1784,9 @@
       "nameZhHant": "重甲激增",
       "nameZhHans": "重甲激增",
       "nameEn": "Heavy Armor Surge",
+      "legacyMarkerId": 1355,
       "effectIds": [
+        1354,
         1355
       ],
       "aliases": [
@@ -1802,7 +1804,9 @@
       "nameZhHant": "巨型者激增",
       "nameZhHans": "巨型者激增",
       "nameEn": "Hulk Surge",
+      "legacyMarkerId": 1357,
       "effectIds": [
+        1356,
         1357
       ],
       "aliases": [
@@ -1820,7 +1824,9 @@
       "nameZhHant": "蹂躪者激增",
       "nameZhHans": "蹂躏者激增",
       "nameEn": "Devastator Surge",
+      "legacyMarkerId": 1359,
       "effectIds": [
+        1358,
         1359
       ],
       "aliases": [

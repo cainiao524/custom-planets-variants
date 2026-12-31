@@ -9,6 +9,23 @@
 
 [官方词条更新教程（可直接交给其他模型）](docs/UPDATE_OFFICIAL_GRANTS.md) · [公开配发归档](https://github.com/cainiao524/custom-planets-variants/blob/official-grants/official-grants.json)
 
+## 2.5.5
+
+### 机器人激增组合
+
+- **变种组合 → 机器人** 中的重甲激增（#1354 + #1355）、巨型者激增（#1356 + #1357）和蹂躏者激增（#1358 + #1359）均会同时加入生成调整和星图标记。完整配对算一组、占两格。旧版已勾选整组的方案在槽位足够且没有明确排除时补齐生成调整。
+- **星球编辑器和效果图鉴 → 快捷筛选 → 全种族激增** 可单独选择生成调整或星图标记。手选同组两条后自动关联，取消其中一条会保留另一条。实际敌人数还受任务池、难度与生成上限影响。
+
+### 飞船装饰
+
+打开「全星系规则 → 飞船装饰」，选择跟随官方、解放日、清算节、同时开启两个节日或关闭节日装饰。点击「保存全星系设置」，等待游戏刷新战况。如舰内摆件仍未变化，重新进入舰桥。
+
+舰内装饰匹配 `globalEvents[].id32`。CPV 复用已有节日事件，只在有空位时补入本机活动。前 8 个活动位置不足时保留原装饰。处理结果可在「连接与诊断」查看。
+
+选「跟随官方」并保存即可移除本地装饰规则。切回旧版前请先这样操作。已在 Steam 客户端实测两个节日可以同时显示。旧客户端需要包含相应场景资源，客机显示尚未验证。
+
+![飞船装饰](ui/test/previews/16-ship-decor.png)
+
 ## 2.5.4
 
 本版更新战备登记表与秃鹫重新装填映射。新建星球时可直接选择隐藏地形，已有星球支持地形联机风险提示、群系同步和客机同步码。
@@ -57,7 +74,6 @@
 
 - **临时战备和奖励战备** 在名称旁标注「官方词条」「CPV 自定义」「CPV 归档」或「CPV 试验」。搜索 `官方` 或 `CPV` 可按来源筛选。归档副本同时显示原官方编号。
 - 同名战备的不同编号在选择时分开列出。例如「秃鹫」迷你核打击有官方 `#1439`、自定义 `#9003` 和归档 `#1501858`。在同一奖励方案中改选会替换相同 MixID 的旧编号。「预计配发」按 MixID 去重，显示预计生效的来源。
-- **星球编辑器和效果图鉴 → 快捷筛选 → 全种族激增** 收录三族的 15 条生成调整和 3 条激增标记。输入「增加」可只看正值。标记和数值可单独选择，参数不能直接换算成敌人数量。
 
 ## 2.5.1
 
@@ -105,7 +121,7 @@
 
 需要 Windows 10 / 11，64 位。
 
-1. 运行本地的 **CPV_2.5.4.exe**，或先完整解压 Windows ZIP 再运行 **自定义星球和变种.exe**。单文件版会在本机校验和释放运行时。
+1. 运行本地的 **CPV_2.5.5.exe**，或先完整解压 Windows ZIP 再运行 **自定义星球和变种.exe**。单文件版会在本机校验和释放运行时。
 2. 在「星图与星球」添加星球，选择效果、作战与分区参数并保存。全局试用可从总览直接进入「奖励战备」。
 3. 在「连接与诊断」生成本机证书。确认用途后点击「安装信任」，在 Windows UAC 中授权后自动安装，仅写入**当前用户**证书库；不会让整个应用长期以管理员身份运行。
 4. 复制界面提供的 Steam 启动选项，粘贴到游戏属性 → 通用 → 启动选项。
@@ -124,7 +140,7 @@
 窗口打不开时，可用命令行启动：
 
 ```powershell
-& '.\CPV_2.5.4.exe' --diagnostic
+& '.\CPV_2.5.5.exe' --diagnostic
 ```
 
 配置默认保存在 `%LOCALAPPDATA%/CPV/RustProfile`，日志位于其 `diagnostics` 子目录。默认目录不可写时尝试 EXE 旁的 `.CPV/Profile`。可用 `CPV_PROFILE` 指定配置目录。
@@ -155,7 +171,7 @@ cd ..
 
 ```powershell
 python tools/package-rust.py --output dist/release --proxy-runtime C:/path/to/mitmproxy-runtime --solid-payload build/cpv-payload.xz --launcher-only
-.\tools\build-rust.ps1 -Payload build/cpv-payload.xz -PayloadManifest dist/release/CPV_2.5.4/manifest.json
+.\tools\build-rust.ps1 -Payload build/cpv-payload.xz -PayloadManifest dist/release/CPV_2.5.5/manifest.json
 ```
 
 启动器输出为 `backend/target/release/cpv-launcher.exe`，可复制并命名为 `自定义星球和变种.exe`。源码不提交 Python 运行时或生成的二进制文件。打包会校验运行时哈希和关键图标字形；出现图标缺失提示时，请先 `flutter clean` 后重新构建。

@@ -175,9 +175,19 @@ class _VariantPicker extends StatelessWidget {
       ?state,
       if (original && state == null && !candidate) t('含原有词条', 'Original IDs'),
     ];
-    final detail = label.isEmpty ? numbers : label.join(' · ');
+    final paired = variant['legacyMarkerId'] != null;
+    final detail = paired && linked
+        ? t('整组套用 · $numbers', 'Linked · $numbers')
+        : label.isEmpty
+        ? numbers
+        : label.join(' · ');
     final hint = [
       '$name  $numbers',
+      if (paired)
+        t(
+          '生成调整 #${ids.first} · 星图标记 #${ids.last}',
+          'Spawn modifier #${ids.first} · Map marker #${ids.last}',
+        ),
       ?problem,
       if (original) t('含原有词条', 'Includes original IDs'),
       if (candidate) t('CPV 候选，须单独选择', 'CPV candidate. Select separately.'),

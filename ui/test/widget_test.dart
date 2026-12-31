@@ -1842,15 +1842,24 @@ void main() {
       await press(key('variant-batch-2'));
       expect(find.textContaining('17 / 32'), findsOneWidget);
       await press(key('variant-batch-3'));
-      expect(find.textContaining('24 / 32'), findsOneWidget);
+      expect(find.textContaining('27 / 32'), findsOneWidget);
       await press(key('variant-batch-4'));
+      expect(find.text('最多选择 32 个效果'), findsOneWidget);
+      expect(find.textContaining('27 / 32'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await press(key('variant-1377'));
+      await press(key('variant-1380'));
       expect(find.textContaining('31 / 32'), findsOneWidget);
       await press(key('variant-1435'));
       expect(find.text('最多选择 32 个效果'), findsOneWidget);
       await press(find.text('保存方案'));
       final target = core.targets.single;
       final expected = all.where(
-        (r) => r['basis'] == 'hostops-menu' && r['faction'] != 0,
+        (r) =>
+            r['basis'] == 'hostops-menu' &&
+            ([2, 3].contains(r['faction']) ||
+                ['variant-1377', 'variant-1380'].contains(r['key'])),
       );
       expect(
         target['variant_groups'],
@@ -1866,13 +1875,116 @@ void main() {
       expect(target['effects'], isNot(contains(1435)));
       await press(open);
       await press(key('variant-batch-3'));
-      expect(find.textContaining('22 / 32'), findsOneWidget);
+      expect(find.textContaining('19 / 32'), findsOneWidget);
       await tester.enterText(key('effect-search-ids'), '虫族');
       await tester.pumpAndSettle();
       expect(key('variant-batch-2'), findsNothing);
       await press(find.text('取消'));
       expect(core.targets.single['effects'], hasLength(31));
       expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'Wasat recognizes manual surge pairs, fills one half, and saves whole groups',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final core = FakeCore();
+      core.settings['animations'] = false;
+      core.targets = [
+        {
+          'planet': 245,
+          'enabled': true,
+          'effect_mode': 'append',
+          'effects': [
+            1360,
+            1361,
+            1248,
+            1249,
+            1202,
+            1203,
+            1356,
+            1355,
+            1357,
+            1354,
+            1359,
+          ],
+          'variant_groups': ['variant-1360', 'variant-1248', 'variant-1202'],
+        },
+      ];
+      core.catalog['planets'] = [
+        {
+          'id': 245,
+          'name': '天樽二',
+          'originalEffects': [1360, 1361, 1439, 1441],
+        },
+      ];
+      core.catalog['variantGroups'] = jsonDecode(
+        File('../assets/hostops_planet_effects.json').readAsStringSync(),
+      )['variantGroups'];
+      core.catalog['effects'] = jsonDecode(
+        File('../assets/war_catalog.json').readAsStringSync(),
+      )['effects'];
+      await tester.pumpWidget(
+        CpvApp(core: core, initial: core.initial, nativeWindow: false),
+      );
+      await openSection(tester, 0);
+      Future<void> press(Finder item) async {
+        await tester.ensureVisible(item.first);
+        await tester.pumpAndSettle();
+        await tester.tap(item.first);
+        await tester.pumpAndSettle();
+      }
+
+      Finder key(String k) => find.byKey(ValueKey(k));
+      await press(key('quick-variants-245'));
+      expect(find.textContaining('整组套用 · #1354 + 1355'), findsOneWidget);
+      expect(find.textContaining('整组套用 · #1356 + 1357'), findsOneWidget);
+      expect(find.textContaining('已选 1/2 · 补齐'), findsOneWidget);
+      await press(key('variant-1359'));
+      expect(find.textContaining('整组套用 · #1358 + 1359'), findsOneWidget);
+      await press(key('variant-1355'));
+      expect(find.text('#1354 + 1355'), findsOneWidget);
+      await press(key('variant-1355'));
+      await press(find.text('保存方案'));
+      final row = core.targets.single;
+      expect(
+        row['effects'],
+        unorderedEquals([
+          1360,
+          1361,
+          1248,
+          1249,
+          1202,
+          1203,
+          1354,
+          1355,
+          1356,
+          1357,
+          1358,
+          1359,
+        ]),
+      );
+      expect(
+        row['variant_groups'],
+        containsAll(['variant-1355', 'variant-1357', 'variant-1359']),
+      );
+      await press(key('quick-variants-245'));
+      await press(find.text('单条词条'));
+      await tester.enterText(key('effect-search-ids'), '#1354');
+      await tester.pumpAndSettle();
+      await press(find.byType(Checkbox).last);
+      await press(find.text('保存方案'));
+      expect(core.targets.single['effects'], isNot(contains(1354)));
+      expect(core.targets.single['effects'], contains(1355));
+      expect(
+        core.targets.single['variant_groups'],
+        isNot(contains('variant-1355')),
+      );
       await tester.pumpWidget(const SizedBox());
     },
   );
@@ -1912,13 +2024,26 @@ void main() {
     await tester.tap(find.text('Add 6 groups'));
     await tester.pumpAndSettle();
     expect(find.text('Remove 6 groups'), findsOneWidget);
-    expect(find.textContaining('9 / 32'), findsOneWidget);
+    expect(find.textContaining('12 / 32'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Save plan'));
     await tester.pumpAndSettle();
     expect(
       core.targets.single['effects'],
-      unorderedEquals([1360, 1361, 1248, 1249, 1202, 1203, 1355, 1357, 1359]),
+      unorderedEquals([
+        1360,
+        1361,
+        1248,
+        1249,
+        1202,
+        1203,
+        1354,
+        1355,
+        1356,
+        1357,
+        1358,
+        1359,
+      ]),
     );
     await tester.pumpWidget(const SizedBox());
   });

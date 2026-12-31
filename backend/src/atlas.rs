@@ -417,9 +417,20 @@ pub fn galaxy(v: &Value) -> Result<Value> {
             "allowUnlisted",
             "storyBeatId32",
             "globalResources",
+            "shipDecor",
+            "earthFireworks",
         ],
     )?;
     war_meters(v)?;
+    if let Some(mode) = v.get("shipDecor") {
+        ensure!(
+            matches!(mode.as_str(), Some("liberty_day" | "festival_of_reckoning" | "both" | "off")),
+            "飞船装饰选项无效 / Invalid ship decoration mode"
+        );
+    }
+    if let Some(toggle) = v.get("earthFireworks") {
+        ensure!(toggle.is_boolean(), "超级地球烟火开关无效 / Invalid Super Earth fireworks option");
+    }
     ids(v, "effects", 32, 1, i32::MAX as i64)?;
     ids(v, "blocked", 64, 1, i32::MAX as i64)?;
     if let Some(a) = v["effects"].as_array() {
@@ -459,7 +470,13 @@ pub fn galaxy(v: &Value) -> Result<Value> {
             );
         }
     }
-    Ok(v.clone())
+    // The first ship-decor preview stored a separate fireworks switch.
+    // Discard it on read so it cannot silently override planet effect #1330.
+    let mut options = v.clone();
+    if let Some(map) = options.as_object_mut() {
+        map.remove("earthFireworks");
+    }
+    Ok(options)
 }
 
 pub fn document(rows: &Value, opts: &Value) -> Value {

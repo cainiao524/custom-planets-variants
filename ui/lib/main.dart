@@ -39,6 +39,7 @@ import 'terrain_preview.dart';
 
 part 'atlas_workspace.dart';
 part 'war_meters.dart';
+part 'ship_decor.dart';
 part 'reward_picker.dart';
 part 'effect_directory.dart';
 
@@ -2887,6 +2888,8 @@ class _CpvAppState extends State<CpvApp>
         'Unconfirmed in catalog, retained',
       ),
     };
+    final decor = report['ship_decor'];
+    if (decor is Map) lines.addAll(_decorFeedback(decor, en));
     final skipped = report['resource_skips'] as Map?;
     for (final item in skipped?.entries ?? const <MapEntry>[]) {
       final message = item.value.toString();
@@ -6904,7 +6907,11 @@ class _EffectLibraryState extends State<EffectLibrary> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${factionName(variant)} · ${variant['basis'] == 'hostops-menu' ? 'HostOps F11' : t('CPV 候选', 'CPV candidate')}',
+                '${factionName(variant)} · ${variant['legacyMarkerId'] != null
+                    ? t("生成调整 + 星图标记", "Spawn modifier + map marker")
+                    : variant['basis'] == 'hostops-menu'
+                    ? 'HostOps F11'
+                    : t('CPV 候选', 'CPV candidate')}',
               ),
               const SizedBox(height: 12),
               for (final id in ids)
@@ -6918,6 +6925,10 @@ class _EffectLibraryState extends State<EffectLibrary> {
                   subtitle: Text(
                     [
                       '#$id',
+                      if (variant['legacyMarkerId'] != null)
+                        id == variant['legacyMarkerId']
+                            ? t('星图标记', 'Map marker')
+                            : t('生成调整', 'Spawn modifier'),
                       if (widget.original.contains(id)) t('原有', 'Original'),
                       if (byId[id]?['catalogMissing'] == true)
                         t('目录未收录', 'Not listed'),
@@ -7084,6 +7095,7 @@ class _PlanetEditorState extends State<PlanetEditor> {
     selected = rewards.dedupe(_readIds(draft['effects']));
     replace = draft['effect_mode'] == 'replace';
     linkedGroups = Set<String>.from(draft['variant_groups'] ?? []);
+    syncSurgeGroups();
     if (recovered != null) {
       widget.trial?.selected
         ?..clear()
@@ -7096,7 +7108,10 @@ class _PlanetEditorState extends State<PlanetEditor> {
 
   void editDraft(VoidCallback edit) {
     if (saving) return;
-    setState(edit);
+    setState(() {
+      edit();
+      syncSurgeGroups();
+    });
     final file = widget.draftFile;
     if (file == null) return;
     final revision = ++draftRevision;
@@ -7289,16 +7304,6 @@ class _PlanetEditorState extends State<PlanetEditor> {
               if (widget.trial?.changed == true)
                 Text(t('本机试验已修改', 'Local trial changed')),
               if (!changed) Text(t('暂无修改', 'No changes')),
-              if (variantGroups
-                      .where((g) => g.$2 == 4 && g.$3.any(selected.contains))
-                      .length >
-                  1)
-                Text(
-                  t(
-                    '选中了多种重甲激增标记，建议只保留一种。',
-                    'Multiple heavy surge markers selected. Keep one.',
-                  ),
-                ),
               for (final g in variantGroups)
                 if (g.$3.length == 2 &&
                     g.$3.any(selected.contains) &&
@@ -7387,6 +7392,18 @@ class _PlanetEditorState extends State<PlanetEditor> {
 
   void toggleGroup(Json group) {
     toggleVariantBatch([group]);
+  }
+
+  void syncSurgeGroups() {
+    for (final group in widget.variantGroups) {
+      if (group['legacyMarkerId'] == null) continue;
+      final key = group['key'] as String;
+      if (selected.containsAll(group['effectIds'] as List)) {
+        linkedGroups.add(key);
+      } else {
+        linkedGroups.remove(key);
+      }
+    }
   }
 
   void toggleVariantBatch(List<Json> groups) {

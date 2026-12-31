@@ -86,6 +86,7 @@ void main() {
     bool retire = false,
     int start = 0,
     List<int>? globalEffects,
+    List<Json>? events,
     List<Json>? plans,
   }) async {
     t.view.physicalSize = small ? const Size(900, 620) : const Size(1340, 900);
@@ -93,6 +94,7 @@ void main() {
     addTearDown(t.view.resetPhysicalSize);
     addTearDown(t.view.resetDevicePixelRatio);
     final core = AtlasCore();
+    if (events != null) core.atlas['events'] = events;
     if (withArchive) {
       core.atlas['grantArchive'] = jsonDecode(
         File('test/grants-view.json').readAsStringSync(),
@@ -113,7 +115,11 @@ void main() {
         core: core,
         initial: core.initial,
         nativeWindow: false,
-        version: withArchive ? "2.5.0" : "2.2.0",
+        version: events != null
+            ? "2.5.5"
+            : withArchive
+            ? "2.5.0"
+            : "2.2.0",
       ),
     );
     await t.pumpAndSettle();
@@ -822,6 +828,74 @@ void main() {
     expect(find.text('32 / 32'), findsOneWidget);
     await saveRewards(t);
     expect(core.options['effects'], [...existing, 9003]);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('ship decor saves and resets without a fireworks override', (
+    t,
+  ) async {
+    final core = await boot(
+      t,
+      globalEffects: [9003],
+      start: 9,
+      events: [
+        {
+          'id32': 582317299,
+          'eventId': 1501141,
+          'effectIds': [],
+          'planetIndices': [],
+        },
+      ],
+    );
+    await press(t, find.text('飞船装饰'));
+    await press(t, find.byKey(const ValueKey('decor-both')));
+    expect(find.textContaining('烟火'), findsNothing);
+    expect(find.byKey(const ValueKey('fireworks-true')), findsNothing);
+    expect(find.text('官方活动 · 清算节'), findsOneWidget);
+    await shot(t, '16-ship-decor');
+    await press(t, find.text('保存全星系设置'));
+    expect(core.options['shipDecor'], 'both');
+    expect(core.options.containsKey('earthFireworks'), isFalse);
+    expect(core.options['effects'], [9003]);
+    await press(t, find.byKey(const ValueKey('decor-off')));
+    await press(t, find.text('保存全星系设置'));
+    expect(core.options['shipDecor'], 'off');
+    expect(core.options.containsKey('earthFireworks'), isFalse);
+    await press(t, find.byKey(const ValueKey('decor-null')));
+    await press(t, find.text('保存全星系设置'));
+    expect(core.options.containsKey('shipDecor'), isFalse);
+    expect(core.options['effects'], [9003]);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('ship decor respects unknown snapshots', (t) async {
+    await boot(
+      t,
+      start: 9,
+      small: true,
+      events: [
+        {'effectIds': [], 'planetIndices': []},
+      ],
+    );
+    await press(t, find.text('飞船装饰'));
+    expect(find.text('官方活动 · 等待同步'), findsOneWidget);
+    await press(t, find.byKey(const ValueKey('decor-liberty_day')));
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+  });
+  testWidgets('ship decor warns about the 8 event limit', (t) async {
+    final core = await boot(
+      t,
+      start: 9,
+      small: true,
+      events: List.generate(8, (i) => {'id32': i, 'effectIds': []}),
+    );
+    await press(t, find.text('飞船装饰'));
+    await press(t, find.byKey(const ValueKey('decor-festival_of_reckoning')));
+    expect(find.textContaining('前 8 个活动位置不足'), findsOneWidget);
+    await press(t, find.text('撤销修改'));
+    expect(core.options, isEmpty);
+    expect(t.takeException(), isNull);
     await t.pumpWidget(const SizedBox());
   });
 

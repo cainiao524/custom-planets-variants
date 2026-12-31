@@ -65,6 +65,21 @@ pub fn variant_definitions() -> &'static Value {
     &DEFINITIONS
 }
 
+// Older CPV saves used the icon alone for these group keys.
+fn surge_pairs() -> &'static [(String, i64, i64)] {
+    static PAIRS: std::sync::LazyLock<Vec<(String, i64, i64)>> =
+        std::sync::LazyLock::new(|| {
+            let catalog: Value = serde_json::from_str(HOSTOPS_EFFECTS).unwrap();
+            catalog["variantGroups"].as_array().unwrap().iter().filter_map(|g| {
+                let marker = g["legacyMarkerId"].as_i64()?;
+                let modifier = g["effectIds"].as_array()?.iter()
+                    .filter_map(Value::as_i64).find(|&id| id != marker)?;
+                Some((g["key"].as_str()?.to_owned(), marker, modifier))
+            }).collect()
+        });
+    &PAIRS
+}
+
 pub fn verified_addon(path: &Path) -> Result<Vec<u8>> {
     use sha2::{Digest, Sha256};
     ensure!(
@@ -179,13 +194,33 @@ pub fn validate_targets(input: &Value) -> Result<Value> {
             );
             t["explicit_effects"] = explicit.clone();
         }
-        if let Some(groups) = row.get("variant_groups") {
-            let keys = groups
-                .as_array()
-                .filter(|g| g.len() <= 32)
-                .ok_or_else(|| anyhow::anyhow!("变种组合无效 / Invalid variant groups"))?;
+        {
+            let mut keys = row.get("variant_groups")
+                .map(|v| v.as_array().cloned().ok_or_else(|| anyhow::anyhow!("Invalid variant groups")))
+                .transpose()?.unwrap_or_default();
+            ensure!(keys.len() <= 32, "变种组合无效 / Invalid variant groups");
+            for (key, marker, modifier) in surge_pairs() {
+                if !effects.contains(marker) {
+                    continue;
+                }
+                let linked = keys.iter().any(|v| v == key.as_str());
+                if linked && !effects.contains(modifier) {
+                    // An explicitly excluded modifier or a full legacy plan must
+                    // not invalidate every saved planet on startup.
+                    if effects.len() >= 32 || t["exclude_effects"].as_array()
+                        .is_some_and(|list| list.iter().any(|v| v.as_i64() == Some(*modifier))) {
+                        keys.retain(|v| v != key.as_str());
+                        continue;
+                    }
+                    effects.push(*modifier);
+                    t["effects"] = json!(effects);
+                } else if !linked && effects.contains(modifier)
+                    && (row["explicit_effects"] == true || row.get("effect_mode").is_some() || !keys.is_empty()) {
+                    keys.push(json!(key));
+                }
+            }
             let mut selected = Vec::new();
-            for key in keys {
+            for key in &keys {
                 let members = key
                     .as_str()
                     .and_then(|k| variant_definitions()[k].as_array())
@@ -837,6 +872,38 @@ mod tests {
         }
         let too_many: Vec<_> = (1..=33).collect();
         assert!(validate_targets(&json!([{"planet": 182, "effects": too_many}])).is_err());
+    }
+    #[test]
+    fn surge_groups_upgrade_old_keys_and_recognize_saved_pairs_without_forcing_single_ids() {
+        for (modifier, marker) in [(1354,1355), (1356,1357), (1358,1359)] {
+            let key = format!("variant-{marker}");
+            let members = &variant_definitions()[&key];
+            assert_eq!(members[0]["id"],modifier);
+            assert_eq!(members[0]["effectType"],72);
+            assert_eq!(members[1]["id"],marker);
+            assert_eq!(members[1]["effectType"],71);
+            let old = json!([{"planet":156,"effects":[marker],"variant_groups":[key]}]);
+            let next = validate_targets(&old).unwrap();
+            assert_eq!(next[0]["effects"],json!([marker,modifier]));
+            assert_eq!(next[0]["variant_groups"],json!([key]));
+            assert_eq!(validate_targets(&next).unwrap(),next);
+            let both = json!([{"planet":245,"effects":[modifier,marker,marker],"effect_mode":"append"}]);
+            assert_eq!(validate_targets(&both).unwrap()[0]["variant_groups"],json!([key]));
+            for one in [modifier,marker] {
+                let single = validate_targets(&json!([{"planet":245,"effects":[one],"effect_mode":"append"}])).unwrap();
+                assert_eq!(single[0]["effects"],json!([one]));
+                assert!(single[0].get("variant_groups").is_none());
+            }
+            let blocked = validate_targets(&json!([{"planet":245,"effects":[marker],
+                "variant_groups":[key],"exclude_effects":[modifier]}])).unwrap();
+            assert_eq!(blocked[0]["effects"],json!([marker]));
+            assert!(blocked[0].get("variant_groups").is_none());
+            let mut full: Vec<i32> = (1..=31).collect();
+            full.push(marker);
+            let kept=validate_targets(&json!([{"planet":156,"effects":full,"variant_groups":[key]}])).unwrap();
+            assert_eq!(kept[0]["effects"],json!(full));
+            assert!(kept[0].get("variant_groups").is_none());
+        }
     }
     #[test]
     fn complete_catalog() {

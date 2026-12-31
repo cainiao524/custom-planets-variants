@@ -54,6 +54,33 @@ fn sample() -> Value {
 }
 
 #[test]
+fn ship_events_preserve_numeric_identity_and_validate_galaxy_options() {
+    let mut raw = sample();
+    raw["status"]["globalEvents"][0] = json!({
+        "eventId":1501083, "id32":3024757915u32, "expireTime":85115331,
+        "title":"omit", "effectIds":[], "planetIndices":[]
+    });
+    assert_eq!(project(&raw).unwrap()["events"][0], json!({
+        "eventId":1501083, "id32":3024757915u32, "expireTime":85115331,
+        "effectIds":[], "planetIndices":[]
+    }));
+    for mode in ["liberty_day", "festival_of_reckoning", "both", "off"] {
+        let opts = json!({"shipDecor":mode, "poll":60});
+        let doc = crate::atlas::document(&json!([]), &opts);
+        assert_eq!(crate::atlas::import_options(&doc).unwrap(), opts);
+        for old in [true, false] {
+            let mut legacy = doc.clone();
+            legacy["galaxy"]["earthFireworks"] = json!(old);
+            assert_eq!(crate::atlas::import_options(&legacy).unwrap(), opts);
+        }
+    }
+    for opts in [json!({"shipDecor":false}),json!({"shipDecor":"other"}),
+                 json!({"earthFireworks":1}),json!({"earthFireworks":null})] {
+        assert!(crate::atlas::galaxy(&opts).is_err());
+    }
+}
+
+#[test]
 fn projects_links_and_rejects_partial_or_ambiguous_responses() {
     let raw = sample();
     let s = project(&raw).unwrap();

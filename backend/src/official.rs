@@ -141,7 +141,13 @@ pub fn project(args: &Value) -> Result<Value> {
     }
     let mut events = Vec::new();
     for row in list(status, "globalEvents", 0, 4096)? {
-        events.push(json!({"effectIds":ids(row,"effectIds",None)?,"planetIndices":ids(row,"planetIndices",Some(&known))?}));
+        let mut event = json!({"effectIds":ids(row,"effectIds",None)?,"planetIndices":ids(row,"planetIndices",Some(&known))?});
+        for key in ["id32", "eventId", "expireTime"] {
+            if let Some(value) = row[key].as_u64().filter(|n| *n <= u32::MAX as u64) {
+                event[key] = json!(value);
+            }
+        }
+        events.push(event);
     }
     let mut stations = Vec::new();
     for row in list(status, "spaceStations", 0, 256)? {

@@ -99,6 +99,26 @@ fn live_identity_gates_text_and_new_definitions_appear_only_from_official_data()
 }
 
 #[test]
+fn old_marker_only_help_cannot_undo_pair_guidance_but_new_text_can_refresh() {
+    let dir = profile("surge");
+    let mut marker = guide(1355);
+    marker["description"] = json!("数值词条 #1354 另选。");
+    marker["englishDescription"] = json!("Numeric modifier #1354 is separate.");
+    let mut value = guide(1354);
+    value["description"] = json!("CPV 的激增组只选标记。");
+    save(&dir,&args(json!([marker,value])),1.).unwrap();
+    let cards=catalog(&dir).unwrap();
+    for id in [1354,1355] {
+        assert_eq!(first(&cards,id)["description"],guide(id)["description"]);
+    }
+    assert_eq!(first(&cards,1355)["englishDescription"],guide(1355)["englishDescription"]);
+    marker["description"] = json!("新说明");
+    save(&dir,&args(json!([marker])),2.).unwrap();
+    assert_eq!(first(&catalog(&dir).unwrap(),1355)["description"],"新说明");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn invalid_download_keeps_last_good_and_damaged_cache_falls_back() {
     let dir = profile("atomic");
     let mut row = guide(1410);

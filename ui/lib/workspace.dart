@@ -1089,6 +1089,7 @@ extension _Workspace on _CpvAppState {
   }
 
   Widget rulesPage() => _GalaxyPanel(
+    decorReport: state['health']?['effect_report']?['ship_decor'] as Map?,
     en: en,
     atlas: atlas,
     effects: effects,
@@ -1098,6 +1099,7 @@ extension _Workspace on _CpvAppState {
     onRewards: () => go(_rewardRoute),
     onDraft: (value) => redraw(() => ruleDraft = value),
     onSave: (next) async {
+      final decorChanged = next['shipDecor'] != galaxy['shipDecor'];
       final restart =
           (next['preRegister'] != false) != (galaxy['preRegister'] != false) ||
           (next['poll'] ?? 300) != (galaxy['poll'] ?? 300) ||
@@ -1116,6 +1118,11 @@ extension _Workspace on _CpvAppState {
               ? t(
                   '规则已保存。目录、数值或刷新频率的变化需重进游戏。',
                   'Saved. Restart to reload the catalog, values or refresh interval.',
+                )
+              : decorChanged
+              ? t(
+                  '已保存。等待战况刷新，若装饰未更新，请重新进入舰桥。',
+                  'Saved. Wait for a war update, then reload the bridge if needed.',
                 )
               : t('全星系规则已保存', 'Galaxy rules saved'),
         );
