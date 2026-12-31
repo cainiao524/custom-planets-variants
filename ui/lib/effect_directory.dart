@@ -170,6 +170,10 @@ class _EffectDirectoryState extends State<EffectDirectory> {
           'type ${row['effectType']} 类型 ${row['effectType']}',
         row['aliases'],
         row['reference_note'],
+        if (row['onlineText'] == true) ...[
+          row['description'],
+          row['englishDescription'],
+        ],
         _effectKeywords(row),
       ].whereType<Object>().join(' ').toLowerCase();
       return (row, words);
@@ -323,6 +327,14 @@ class _EffectDirectoryState extends State<EffectDirectory> {
         ],
         const Divider(height: 32),
         Text(t('效果说明', 'Description'), style: theme.textTheme.titleSmall),
+        if (row['onlineText'] == true)
+          Text(
+            t(
+              '名称与说明来自 CPV 在线词条库',
+              'Name and description from the CPV repository',
+            ),
+            style: theme.textTheme.bodySmall,
+          ),
         const SizedBox(height: 8),
         SelectableText(
           description is String && description.trim().isNotEmpty

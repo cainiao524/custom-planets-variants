@@ -22,6 +22,14 @@ def flow(path, document, host=addon.HOST, method="GET"):
 
 
 class EffectModeTests(unittest.TestCase):
+    def test_game_capture_keeps_identity_for_online_text_without_copying_freeform_fields(self):
+        raw = dict(id=1441, effectType=36, gameplayEffectId32=0, flags=1,
+                   descriptionFluffHash=0, nameHash=1739263684, descriptionGamePlayLongHash=2572251108,
+                   descriptionGamePlayShortHash=4223398790, valueTypes=[4, 1], values=[4294006725, -90])
+        public = addon.public_effect(dict(raw, name="unused", private="not public"))
+        types, values = raw.pop("valueTypes"), raw.pop("values")
+        self.assertEqual(public, dict(raw, identityTypes=types, identityValues=values))
+
     def test_reviewed_effect_subjects_are_public_numbers_only(self):
         for typ in (1, 21, 23, 25, 36, 40, 50, 56, 70, 71, 72, 80, 95, 96, 97):
             row = {'id': 1406, 'effectType': typ, 'values': [3250061308.0, -70]}
@@ -368,6 +376,18 @@ class BuzzardTrialTests(unittest.TestCase):
         self.assertEqual(ids(),[20,155])
         self.assertEqual(self.hook.buzzard.report['planets'][182]['companions'],[])
 
+    def test_official_rearm_uses_child_mix_once_and_cooldown_is_not_a_grant(self):
+        self.config.write_text(json.dumps({**self.plan,'types':[20,46,155,155]}),'utf8')
+        rearm=dict(progressionCategory=10,itemId=2218957487,mixId=4294006725,parentId=1971768661)
+        result=self.send(addon.ITEM_CATALOG,self.items+[rearm])
+        self.assertEqual([r for r in result if r['itemId']==2218957487],[rearm])
+        cooldown=dict(id=1441,effectType=36,nameHash=1739263684,valueTypes=[4,1],values=[4294006725,-90])
+        result=self.send(self.gwe,self.effects+[cooldown])
+        grants=[r for r in result if r.get('effectType')==32 and r.get('values',[0])[0]==4294006725]
+        self.assertEqual([r['id'] for r in grants],[addon.TRIAL_BASE+155])
+        self.assertEqual(addon.numeric_effects([cooldown],{'1441':-45}),1)
+        self.assertEqual(cooldown['values'],[4294006725,-45])
+
     def test_planet_and_galaxy_buzzards_use_only_requested_slots(self):
         self.config.write_text(json.dumps({**self.plan,'enabled':False}),'utf8')
         plan={'targets':[{'planet':182,'effects':[9001,9006],'effect_mode':'append'}],
@@ -376,7 +396,7 @@ class BuzzardTrialTests(unittest.TestCase):
         self.hook.reload_plan()
         items=self.send(addon.ITEM_CATALOG,self.items)
         effects=self.send(self.gwe,self.effects)
-        self.assertNotIn(2218957487,[r['mixId'] for r in items])
+        self.assertFalse(any(r['itemId']==2218957487 or r['mixId']==4294006725 for r in items))
         self.assertEqual({r['id']:r['values'] for r in effects[1:]},
                          {9001:[1595311067,2],9002:[4057060964,3],9006:[363224733,1]})
         original=[dict(index=p,galacticEffectId=i) for p in (182,198) for i in range(1,31)]
@@ -424,7 +444,7 @@ class BuzzardTrialTests(unittest.TestCase):
         active = self.send(self.status, BASE)["planetActiveEffects"]
         self.assertEqual(len(active), 8)
         self.assertEqual(len({r["mixId"] for r in items}), len(self.items) + 8)
-        self.assertNotIn(2218957487, [r["mixId"] for r in items])
+        self.assertFalse(any(r["itemId"]==2218957487 or r["mixId"]==4294006725 for r in items))
         self.assertNotIn(addon.TRIAL_BASE + 155, [r["id"] for r in effects])
         self.assertEqual(self.hook.buzzard.report['planets'][182]['companions'],[])
         for tid, row in zip(selected, active):
@@ -731,7 +751,7 @@ class RewardSessionTests(unittest.TestCase):
         self.assertFalse(self.hook.buzzard.available())
         items=self.send(addon.ITEM_CATALOG,self.items)[1:]
         self.assertEqual(len(items),100)
-        self.assertNotIn(2218957487,{r['mixId'] for r in items})
+        self.assertFalse(any(r['itemId']==2218957487 or r['mixId']==4294006725 for r in items))
         self.assertEqual(self.ids(),[])
         for i in [9001,9002,9001,None,*addon.EXTENDED]:
             expected=[] if i is None else [i]
@@ -868,6 +888,28 @@ class TerrainTests(unittest.TestCase):
         self.hook.process_response(f)
         return f.response
 
+    def test_biome_mode_follows_verified_source_and_rejects_partial_mappings(self):
+        self.hook.terrain_biomes={222: 532}
+        out=json.loads(self.send(dict(self.plan,syncBiome=True)).content)
+        self.assertEqual(out['planetInfos'][0],dict(self.original['planetInfos'][0],
+                         settingsHash=222,planetBiomeId32=532))
+        self.assertEqual(self.hook.terrain_report['biomes'],{198:532})
+        self.assertEqual(out['planetRegions'],self.original['planetRegions'])
+        self.assertEqual(out['planetInfos'][1:],self.original['planetInfos'][1:])
+        out=json.loads(self.send(dict(self.plan,syncBiome=False)).content)
+        self.assertEqual(out['planetInfos'][0]['planetBiomeId32'],99)
+        bad=dict(self.plan,syncBiome=True,changes=[self.change,
+                  dict(targetIndex=1,expectedSettingsHash=444,sourceSettingsHash=333)])
+        self.assertEqual(json.loads(self.send(bad).content),self.original)
+        self.assertEqual(json.loads(self.send(dict(self.plan,syncBiome=1)).content),self.original)
+
+    def test_new_planet_biome_uses_selected_terrain_only(self):
+        plan=dict(targets=[dict(planet=520,atlas={'new':True,'terrain':1797727633,
+                   'syncBiome':True,'x':0.1,'y':0.3})])
+        out=addon.map_definitions(self.original,plan,biomes={1797727633:2100206204})
+        self.assertEqual(out['planetInfos'][-1]['planetBiomeId32'],2100206204)
+        self.assertEqual(out['planetInfos'][:-1],self.original['planetInfos'])
+
     def test_replaces_only_the_matched_entry_and_preserves_native_reference(self):
         plan = {**self.plan, "changes": [self.change,
             {"targetIndex": 0, "expectedSettingsHash": 222, "sourceSettingsHash": 333}]}
@@ -901,6 +943,26 @@ class TerrainTests(unittest.TestCase):
             self.hook.process_response(f)
             self.assertEqual(f.request.headers, {'If-None-Match':'old'})
             self.assertEqual(json.loads(f.response.content), self.original)
+
+    def test_new_hidden_planet_survives_warinfo_status_and_native_terrain_override(self):
+        self.hook.plan = {'targets': [dict(planet=501, effects=[], campaign=True,
+            owner=3, campaign_race=3, campaign_type=0, force_open=True,
+            atlas={'new': True, 'terrain': 2994862260, 'x': 0.5, 'y': 0.4})]}
+        for override in (None, self.plan):
+            with self.subTest(override=bool(override)):
+                info = json.loads(self.send(override).content)
+                worlds = {w['index']: w for w in info['planetInfos']}
+                self.assertEqual(worlds[501]['settingsHash'], 2994862260)
+                self.assertEqual(worlds[501]['position'], {'x': 0.5, 'y': 0.4})
+                self.assertEqual(worlds[198]['settingsHash'], 222 if override else 111)
+                self.assertEqual(len(worlds), len(self.original['planetInfos']) + 1)
+                self.assertNotIn(501, self.hook.terrain_report['original'])
+                self.assertEqual(self.hook.terrain_report['applied'][501], 2994862260)
+                state = dict(BASE, warId=801, layoutVersion=730, campaigns=[], planetEvents=[])
+                out, _ = addon.rewrite_status(state, self.hook.plan, set(),
+                                              region_reference=self.hook.region_reference)
+                self.assertEqual([r['owner'] for r in out['planetStatus'] if r['index'] == 501], [3])
+                self.assertEqual([c['planetIndex'] for c in out['campaigns']], [501])
 
     def test_dedicated_terrain_wins_but_preserves_atlas_and_reports_final_hash(self):
         self.hook.plan = {'targets':[{'planet':198, 'effects':[],

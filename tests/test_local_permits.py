@@ -46,7 +46,7 @@ class Permits(unittest.TestCase):
         return [r['mixId'] for r in self.send(addon.INVENTORY, doc)['items']]
 
     def test_official_table_is_unmodified_even_with_every_permit(self):
-        self.assertEqual(len(ALL), 60)
+        self.assertEqual(len(ALL), 59)
         self.assertIn(FLARE, ALL)
         self.save(ALL)
         for doc in (ROWS, {'items': ROWS, 'future': {'data': 3}}):
@@ -55,21 +55,21 @@ class Permits(unittest.TestCase):
             if type(doc) is dict:
                 self.assertEqual(res['future'], doc['future'])
             self.assertEqual(items[:len(ROWS)], ROWS)
-            self.assertEqual(len(items) - len(ROWS), 120)
-            self.assertEqual(len(addon.public_links(items)), 172)
+            self.assertEqual(len(items) - len(ROWS), 2 * len(ALL))
+            self.assertEqual(len(addon.public_links(items)), 113 + len(ALL))
             self.assertEqual(self.owned(), [v for pair in ALL for v in pair[2:]])
             snap = json.loads((self.root / 'item-catalog.json').read_bytes())
-            self.assertEqual(len(snap['licenseLinks']), 112)
-            self.assertEqual(len(snap['trialItems']), 115)
+            self.assertEqual(len(snap['licenseLinks']), 113)
+            self.assertEqual(len(snap['trialItems']), 116)
             self.assertNotIn(str(FLARE[2]), json.dumps(snap))
         self.assertEqual(self.hook.item_catalog['localBlocked'], [])
-        self.assertEqual(len(self.hook.inventory['localOwned']), 60)
+        self.assertEqual(len(self.hook.inventory['localOwned']), 59)
 
     def test_empty_plan_round_trip_and_independent_manual_limits(self):
         manual = [dict(mixId=10000+i, amount=1, isDiscovered=True) for i in range(128)]
         self.save(ALL, manual)
         self.send()
-        self.assertEqual(len(self.owned()), 248)
+        self.assertEqual(len(self.owned()), 128 + 2 * len(ALL))
         self.save([], manual)
         self.assertEqual(len(self.owned()), 128)
         self.assertEqual(self.send(), ROWS)

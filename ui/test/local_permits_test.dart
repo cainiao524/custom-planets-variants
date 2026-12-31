@@ -100,7 +100,7 @@ void main() {
     () async {
       final rows = buildRegistrationIndex(snapshot, armory, effects);
       final eligible = rows.where((r) => r['localPermit'] != null);
-      expect(eligible.length, 60);
+      expect(eligible.length, 59);
       expect(
         eligible.every(
           (r) =>
@@ -110,9 +110,10 @@ void main() {
         ),
         isTrue,
       );
+      expect(eligible.map((r) => r["stratagemTypeId"]), isNot(contains(155)));
       expect(
         eligible.map((r) => r['stratagemTypeId']),
-        containsAll([5, 20, 32, 79, 109, 115, 125, 140, 155]),
+        containsAll([5, 20, 32, 79, 109, 115, 125, 140]),
       );
       expect(
         rows.singleWhere((r) => r['stratagemTypeId'] == 156)['localPermit'],
@@ -134,7 +135,7 @@ void main() {
         'items': [],
         'customization': [],
       });
-      expect(plan['localPermits'], hasLength(60));
+      expect(plan['localPermits'], hasLength(59));
       expect(
         (await real.call('inventory_preview'))['localPermits'],
         plan['localPermits'],
@@ -199,7 +200,7 @@ void main() {
   );
 
   testWidgets(
-    'batch matches filter, staged edits cancel cleanly and all 60 save',
+    'batch matches filter, staged edits cancel cleanly and all 59 save',
     (t) async {
       final core = PermitCore();
       Future<void> chooseLocal() async {
@@ -209,7 +210,7 @@ void main() {
 
       await showArmory(t, core);
       await chooseLocal();
-      expect(find.text('60/173'), findsOneWidget);
+      expect(find.text('59/173'), findsOneWidget);
       await search(t, '1695682779');
       await press(t, find.text('批量生成 (1)'));
       expect(find.text('加入草稿 (1)'), findsOneWidget);
@@ -220,11 +221,11 @@ void main() {
         find.byType(CpvApp),
         matchesGoldenFile('previews/local-batch.png'),
       );
-      await press(t, find.text('批量生成 (60)'));
-      await press(t, find.text('加入草稿 (60)'));
+      await press(t, find.text('批量生成 (59)'));
+      await press(t, find.text('加入草稿 (59)'));
       expect(core.inventory.containsKey('localPermits'), isFalse);
       await press(t, find.byKey(const ValueKey('save-local-permits')));
-      expect(core.inventory['localPermits'], hasLength(60));
+      expect(core.inventory['localPermits'], hasLength(59));
       expect(core.inventory['items'], isEmpty);
       await press(t, find.byKey(const ValueKey('local-permits-clear')));
       await press(t, find.byKey(const ValueKey('save-local-permits')));

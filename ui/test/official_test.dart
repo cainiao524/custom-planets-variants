@@ -142,7 +142,7 @@ void main() {
     final rows = buildRegistrationIndex(data, armory, effects);
     expect(rows.length, 173);
     expect(rows.where((r) => r['hidden'] == true), hasLength(10));
-    expect(rows.where((r) => r['registered'] == true), hasLength(112));
+    expect(rows.where((r) => r['registered'] == true), hasLength(113));
     for (final n in [3713958336, 2428534546, 2257364273, 1439, 9003, 156]) {
       for (final input in ['#$n', '0x${n.toRadixString(16)}']) {
         final row = rows.singleWhere((r) => registrationMatches(r, input));

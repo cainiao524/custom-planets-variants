@@ -143,7 +143,8 @@ mod tests {
             334
         );
         let current = options(&Value::Null, &Value::Null);
-        assert_eq!(current.len(), 60);
+        assert_eq!(current.len(), 59);
+        assert!(!current.iter().any(|pair| pair[0] == 155));
         assert_eq!(options(&Value::Null, &json!({"licenseLinks":[]})), current);
         assert!(links(&json!({"licenseLinks":[[false,2,3]]})).is_none());
         assert!(current.contains(&[5, 1695682779, 3964665861, 3319602954]));

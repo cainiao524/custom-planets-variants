@@ -742,7 +742,7 @@ impl Host {
             .env("CPV_WAR_PLAN", root.join("plan.json"))
             .env(
                 "CPV_TERRAIN_HASHES",
-                serde_json::to_string(&terrain::hashes())?,
+                serde_json::to_string(&terrain::biomes())?,
             )
             .env("CPV_PREPARE_CA", if prepare { "1" } else { "0" })
             .env("TEMP", root.join("tmp"))
@@ -988,6 +988,11 @@ impl Host {
                 "buzzardTrial": buzzard_trial(&self.root(), json!({})).ok(),
             })),
             "state" => self.poll(),
+            "sync_effect_texts" => {
+                let changed = cpv_core::effect_texts::save(&self.profile, &args, now())?;
+                self.catalog = catalog(&self.profile)?;
+                Ok(json!({"changed":changed,"catalog":self.catalog}))
+            }
             "official_sync" => {
                 let report = official::save(&self.profile, &args, now())?;
                 let snapshot = official::current(&self.profile).context("No public snapshot")?;

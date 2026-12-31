@@ -5,10 +5,12 @@ import 'dart:math' as math;
 import 'package:crypto/crypto.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'core.dart';
 
 part 'terrain_dialog.dart';
+part 'terrain_sync.dart';
 
 const _build = 27243501;
 // Both builds use the same planet table for terrain JSON files.
@@ -47,7 +49,18 @@ String _hex(int value) =>
     '0x${value.toRadixString(16).toUpperCase().padLeft(8, '0')}';
 
 class _Terrain {
-  const _Terrain(this.hash, this.name, this.internal, this.region, this.setup);
+  const _Terrain(
+    this.hash,
+    this.name,
+    this.internal,
+    this.region,
+    this.setup,
+    this.metadata,
+  );
+  final Map metadata;
+  int? get layout => metadata['planetLayoutId'] as int?;
+  int? get biome => metadata['biomeHash'] as int?;
+  bool get template => metadata['isTemplate'] == true;
 
   final int hash;
   final String name;
@@ -91,6 +104,7 @@ List<_Terrain> _readCatalog(Object input, String identitySha256) {
         internal,
         region,
         setup,
+        row,
       ),
     );
   }

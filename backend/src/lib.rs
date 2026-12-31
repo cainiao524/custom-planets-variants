@@ -3,6 +3,7 @@ use serde_json::{Value, json};
 use std::{collections::BTreeSet, fs, io::Write, path::Path};
 
 pub mod atlas;
+pub mod effect_texts;
 pub mod grant_archive;
 mod grant_names;
 pub mod official;
@@ -642,8 +643,11 @@ pub fn catalog(profile: &Path) -> Result<Value> {
             }
         }
     }
+    let active = if use_public { &public } else { &game };
+    let text_sync = effect_texts::apply(profile, &mut meta["effects"], active);
     // Large game string dictionary stays inside the core; UI only receives display records.
     Ok(json!({
+        "effectTexts":text_sync,
         "effects":meta["effects"],"referenceEffects":reference_effects,"documented":documented,
         "publicSource":use_public,"variantGroups":hostops["variantGroups"],
         "planets":meta["planets"],"revision":meta["catalog_revision"]
@@ -837,7 +841,7 @@ mod tests {
     #[test]
     fn complete_catalog() {
         let v: Value = serde_json::from_str(CATALOG).unwrap();
-        assert_eq!(v["effects"].as_array().unwrap().len(), 321);
+        assert_eq!(v["effects"].as_array().unwrap().len(), 322);
         assert!(v["planets"].as_array().unwrap().len() >= 273);
         for row in v["effects"].as_array().unwrap() {
             assert!(row["groupKey"].is_string());
@@ -850,7 +854,7 @@ mod tests {
         let cached = catalog(&root).unwrap();
         let effects = cached["effects"].as_array().unwrap();
         let groups = cached["variantGroups"].as_array().unwrap();
-        assert_eq!(effects.len(), 321);
+        assert_eq!(effects.len(), 322);
         assert_eq!(groups.len(), 19);
         assert_eq!(
             groups

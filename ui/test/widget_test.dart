@@ -1374,6 +1374,7 @@ void main() {
           'warId': 801,
           'layoutVersion': 731,
           'applied': {'198': 357264243},
+          'biomes': {'198': 2100206204},
         },
       };
       await press(find.byTooltip('刷新'));

@@ -18,11 +18,11 @@ class CurrentCatalogs(unittest.TestCase):
                   'descriptionGamePlayShortHash', 'descriptionGamePlayLongHash',
                   'descriptionFluffHash', 'valueTypes', 'values')
         rows = sorted(catalog['effects'], key=lambda row: row['id'])
-        # Canonical snapshot of the 315 archived rows plus the six-row supplement.
+        # Canonical snapshot of the 322 official rows verified on 2026-12-31.
         public = [{key: row[key] for key in fields} for row in rows]
         payload = json.dumps(public, sort_keys=True, separators=(',', ':')).encode()
         self.assertEqual(hashlib.sha256(payload).hexdigest(),
-                         'e4ee22308ab1653720f164212c6ad2c87696a0958f5c886badc2653dd111775f')
+                         'bddb8d4b4feeaab7040e6d20606a76f10b3135bba95adaf648cfa1820cbe78a2')
         for row in rows:
             ref = catalog['effect_reference'][str(row['id'])]
             with self.subTest(effect=row['id']):

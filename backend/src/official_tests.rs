@@ -145,7 +145,7 @@ fn all_guides_survive_sync_without_freezing_changed_parameters() {
     save(&profile, &doc, 1.0).unwrap();
     let synced = crate::catalog(&profile).unwrap();
     assert_eq!(synced["publicSource"], true);
-    assert_eq!(synced["effects"].as_array().unwrap().len(), 321);
+    assert_eq!(synced["effects"].as_array().unwrap().len(), 322);
     for (guide, row) in offline["effects"].as_array().unwrap().iter()
         .zip(synced["effects"].as_array().unwrap()) {
         for key in ["id", "name", "englishName", "description", "englishDescription",

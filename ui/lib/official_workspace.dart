@@ -11,6 +11,87 @@ String _idsText(dynamic items) =>
     (items as List? ?? []).map((n) => '#$n').join('  ');
 
 extension _OfficialWorkspace on _CpvAppState {
+  Future<void> readEffectTexts({bool manual = false}) async {
+    if (!mounted ||
+        closing != null ||
+        textReader != null ||
+        textReport == null) {
+      return;
+    }
+    final reader = EffectTextReader();
+    textReader = reader;
+    textError = null;
+    notifySync();
+    try {
+      final download = await reader.fetch(
+        etag: manual ? '' : textReport?['etag'] ?? '',
+      );
+      if (!mounted || closing != null) return;
+      if (download.raw != null) {
+        final res = await widget.core.call('sync_effect_texts', {
+          'remote': download.raw,
+          'etag': download.etag,
+        });
+        if (!mounted || closing != null) return;
+        final catalog = res['catalog'] as Map;
+        redraw(() {
+          textReport = Json.from(catalog['effectTexts']);
+          effectCatalog.value = _CpvAppState.effectRows(catalog);
+        });
+      }
+      textChecked = DateTime.now();
+      Diagnostics.record('effect_texts', {
+        'result': download.raw == null ? 'current' : 'checked',
+        'matched': textReport?['matched'],
+        'updatedRows': textReport?['updatedRows'],
+        'mismatched': textReport?['mismatched'],
+      });
+    } catch (e) {
+      final network = e is IOException || e is TimeoutException;
+      textError = network
+          ? t(
+              '文案仓库暂时无法连接，继续使用本地资料。',
+              'Text repository unavailable. Local text retained.',
+            )
+          : t(
+              '仓库文案未通过校验，继续使用本地资料。',
+              'Invalid repository text. Local text retained.',
+            );
+      Diagnostics.record('effect_texts', {
+        'error': network ? 'network' : 'data',
+      });
+    } finally {
+      reader.close();
+      textReader = null;
+      if (mounted && closing == null) {
+        notifySync();
+        if (manual) note(textError ?? textStatus);
+      }
+    }
+  }
+
+  String get textStatus {
+    final r = textReport!;
+    if (textReader != null) return t('正在读取仓库文案…', 'Fetching text…');
+    if (r['revision'] == null) {
+      return t('使用内置名称与说明', 'Using built-in names and descriptions');
+    }
+    final count = r['matched'],
+        updated = r['updatedRows'],
+        skipped = r['mismatched'];
+    final checked = textChecked?.toString().split('.').first;
+    final when = checked == null
+        ? t(
+            '缓存 ${_snapshotTime(r["updated"])}',
+            'Cached ${_snapshotTime(r["updated"])}',
+          )
+        : t('上次核对 $checked', 'Checked $checked');
+    return t(
+      '匹配 $count 条 · 文案更新 $updated 条 · 定义不符 $skipped 条 · $when',
+      '$count matched · $updated updated · $skipped mismatches · $when',
+    );
+  }
+
   int get syncMinutes => (settings['officialMinutes'] as int?) ?? 30;
   void scheduleOfficial({bool startup = false}) {
     startupCatalog?.cancel();
@@ -37,6 +118,10 @@ extension _OfficialWorkspace on _CpvAppState {
       syncError = null;
     });
     notifySync();
+    // Fetch independently so an outage on either service never blocks the other.
+    if (widget.nativeWindow && textReport != null) {
+      unawaited(readEffectTexts());
+    }
     try {
       final client = OfficialClient(lookup: widget.officialLookup);
       syncClient = client;
@@ -52,6 +137,9 @@ extension _OfficialWorkspace on _CpvAppState {
       redraw(() {
         syncReport = report;
         atlas = Json.from(res['atlas']);
+        if (catalog['effectTexts'] is Map) {
+          textReport = Json.from(catalog['effectTexts']);
+        }
         effectCatalog.value = updated;
         planetCatalog.value = _CpvAppState.rows(catalog['planets']);
       });
@@ -120,6 +208,7 @@ extension _OfficialWorkspace on _CpvAppState {
         builder: (context, _, child) {
           final items = _CpvAppState.rows(syncReport['history'] ?? []);
           final latest = items.firstOrNull;
+          final missingTexts = textReport?['missing'] as List? ?? const [];
           final color = Theme.of(context).colorScheme;
           final unknown = effects
               .where(
@@ -179,6 +268,41 @@ extension _OfficialWorkspace on _CpvAppState {
                   ),
                   const SizedBox(height: 10),
                   if (atlas['grantArchive'] is Map) publicArchivePanel(context),
+                  if (textReport != null) ...[
+                    Wrap(
+                      spacing: 10,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          t('普通词条名称与说明', 'Effect names and descriptions'),
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        TextButton.icon(
+                          key: const ValueKey('effect-text-sync'),
+                          onPressed: textReader != null
+                              ? null
+                              : () => readEffectTexts(manual: true),
+                          icon: const Icon(
+                            Icons.cloud_download_outlined,
+                            size: 18,
+                          ),
+                          label: Text(t('刷新词条文案', 'Refresh text')),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      textStatus,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    if (missingTexts.isNotEmpty)
+                      Text(
+                        '${t("仓库缺项，沿用本地资料", "Missing in repository, local text retained")} · ${_idsText(missingTexts.take(12).toList())}${missingTexts.length > 12 ? " …" : ""}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    if (textError != null)
+                      Text(textError!, style: TextStyle(color: color.error)),
+                    const SizedBox(height: 10),
+                  ],
                   if (refreshingEffects) const LinearProgressIndicator(),
                   if (syncError != null)
                     Text(syncError!, style: TextStyle(color: color.error)),

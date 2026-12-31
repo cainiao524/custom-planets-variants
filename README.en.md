@@ -9,7 +9,29 @@ A standalone planet and variant configuration tool for Helldivers 2. Search plan
 
 [Official data maintenance guide (Chinese)](docs/UPDATE_OFFICIAL_GRANTS.md) · [Public grant archive](https://github.com/cainiao524/custom-planets-variants/blob/official-grants/official-grants.json)
 
-## 2.5.3
+## 2.5.4
+
+Updated stratagem registrations and the Buzzard rearm mapping. New planets can use hidden terrain directly. Existing planets support terrain risk estimates, biome sync and guest codes.
+
+### Online effect text
+
+Use Overview → Official sync & history → Refresh text to fetch Chinese and English names and descriptions separately. Automatic checks follow the official sync interval. Manual-only mode disables automatic requests.
+
+CPV reads the [main branch catalog](https://github.com/cainiao524/custom-planets-variants/blob/main/assets/war_catalog.json) anonymously. It accepts text only for matching official definitions and keeps the last validated cache on network errors. Type 32 uses its own archive. After a one-time client upgrade, further text changes require no new release.
+
+### Co-op terrain and biome sync
+
+Select a planet and a terrain source. The picker estimates risk from layout, cities, factories, conflicting terrain selections, special worlds and environmental modifiers. Low risk still needs multiplayer testing. Base templates require confirmation.
+
+1. The host applies terrain and copies the guest code. Biome sync applies to all existing-planet overrides. New plans enable it by default. Legacy plans retain original biomes.
+2. Guests paste an `HSL-T1-` code and review it before replacing the saved terrain set. Up to 64 existing planets can be shared. Effects and equipment are preserved. Check legacy map edits separately.
+3. Restart the game on all machines with the proxy running. Use the plan library for custom planets. Their biome option is in Map edits.
+
+The local layout table was checked against [Strain Lab v1.8.1 terrain data](https://github.com/BitterG/hd2-strain-lab/blob/v1.8.1/assets/terrain_catalog.json), which also provides biome and compatibility metadata. All 273 active biome IDs matched WarInfo. Codes use the [HSL-T1 format](https://github.com/BitterG/hd2-strain-lab/blob/v1.8.1/internal/config/plan.go). The checksum checks for errors and cannot authenticate a sender.
+
+### Buzzard rearm
+
+The December 31, 2026 item catalog links rearm #155 to ItemID `2218957487`, MixID `4294006725` and permit `1971768661`. Strikes keep native rearm handling. Effect #1441 adjusts cooldown by an inferred -90 seconds and grants no extra slot.
 
 ### Cities, factories and other regions
 
@@ -37,14 +59,14 @@ The link changes status data only. It does not simulate campaign outcomes. The f
 
 ## 2.5.1
 
-- Open **Effect directory → Parameters and evidence** for raw values, value types and available resource, item and license identifiers. All 321 definitions were reviewed. Twelve effects and one grant still lack a verified identity.
+- Open **Effect directory → Parameters and evidence** for raw values, value types and available resource, item and license identifiers. All 322 definitions were reviewed. Twelve effects and one grant still lack a verified identity.
 - Sync now keeps reviewed descriptions and drops stale guidance when effect identities or parameters change. When only a grant's second parameter changes, CPV keeps the item name and updates the value.
 - Compare `#1410` and `#1411` to see the two Investigate Void Planet mission pools. Only the latter includes Suppress Toxic Pollination in the older mission table. See `#1395` for Activate TCS+ defense conditions. Operation data comes from build 25480438 and awaits verification in the current game.
 
 ## 2.5.0
 
 - Use **Overview → Official sync → Fetch public archive** for an anonymous, read-only download. Scheduled sync also merges archived grants. In **Rewards → Add global picks (or Add planet picks) → Archive**, search by original or local ID to select a grant after the event ends.
-- The Armory registration index can generate experimental local permits for 60 entries, including Orbital Illumination Flare (ItemID 1695682779). Select entries, generate permits, add them to the draft and save the Armory plan. Permits remain local. Card visibility, deployment and multiplayer require in-game testing.
+- The Armory registration index can generate experimental local permits for 59 entries, including Orbital Illumination Flare (ItemID 1695682779). Select entries, generate permits, add them to the draft and save the Armory plan. Permits remain local. Card visibility, deployment and multiplayer require in-game testing.
 
 - Choose **Overview → Official sync → Sync now** to refresh public effects, planets, grants and permits. Automatic sync runs at startup and every 30 minutes. Other options are manual only, 10, 60 and 120 minutes. For a loopback game host the client uses Google Public DNS and validates HTTPS for the original hostname.
 - Review up to 12 different snapshots in `official-history.json`. Select a row to inspect or export a snapshot. Failed requests keep the last valid snapshot. Saving plans and the game session catalog remain independent.
@@ -81,7 +103,7 @@ The link changes status data only. It does not simulate campaign outcomes. The f
 
 Windows 10 / 11, 64-bit, is required.
 
-1. Run the local **CPV_2.5.3.exe**, or extract the entire Windows ZIP and open **自定义星球和变种.exe**. The single file verifies and extracts its own runtime.
+1. Run the local **CPV_2.5.4.exe**, or extract the entire Windows ZIP and open **自定义星球和变种.exe**. The single file verifies and extracts its own runtime.
 2. In Map & planets, add a planet and save its effects, operations and regions. You can go directly from Overview to Rewards to manage global trials.
 3. Generate a local certificate in Connection & logs. After reviewing its purpose, select Trust certificate. Authorize the Windows UAC prompt to install automatically. Only the **current-user** trust store is used; the main application does not remain elevated.
 4. Copy the generated Steam launch options into the game's Properties → General → Launch Options.
@@ -100,7 +122,7 @@ Open Settings → Diagnostics & logs. Enable diagnostic mode, run the checks, an
 If the window cannot open, start it from PowerShell:
 
 ```powershell
-& '.\CPV_2.5.3.exe' --diagnostic
+& '.\CPV_2.5.4.exe' --diagnostic
 ```
 
 The default profile is `%LOCALAPPDATA%/CPV/RustProfile`; logs are under `diagnostics`. If that location is not writable, the launcher tries `.CPV/Profile` next to the executable. Set `CPV_PROFILE` to choose another profile directory.
@@ -131,7 +153,7 @@ Prepare an official-mitmproxy-based Windows Python runtime containing `python.ex
 
 ```powershell
 python tools/package-rust.py --output dist/release --proxy-runtime C:/path/to/mitmproxy-runtime --solid-payload build/cpv-payload.xz --launcher-only
-.\tools\build-rust.ps1 -Payload build/cpv-payload.xz -PayloadManifest dist/release/CPV_2.5.3/manifest.json
+.\tools\build-rust.ps1 -Payload build/cpv-payload.xz -PayloadManifest dist/release/CPV_2.5.4/manifest.json
 ```
 
 The launcher is written to `backend/target/release/cpv-launcher.exe`; copy and rename it to `自定义星球和变种.exe`. Python runtimes and generated binaries are not committed. Packaging verifies runtime hashes and required icon glyphs. If it detects missing glyphs, run `flutter clean` and rebuild.

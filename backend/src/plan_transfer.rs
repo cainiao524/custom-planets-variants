@@ -181,6 +181,10 @@ impl Host {
                 let reference = terrain::reference(&self.root())?.0;
                 let local = terrain::validate(&current["terrain"], &reference)
                     .context("本机地形已失效，请先清除或选择替换 / Stale local terrain")?;
+                ensure!((local["syncBiome"] == true) == (plan["syncBiome"] == true)
+                    || local["changes"].as_array().unwrap().iter().all(|r|
+                        plan["changes"].as_array().unwrap().iter().any(|n| n["targetIndex"] == r["targetIndex"])),
+                    "群系同步选项不同，请使用替换 / Biome options differ. Replace terrain instead.");
                 plan["changes"] = merge_rows(&local["changes"], &plan["changes"], "targetIndex");
                 plan = terrain::validate(&plan, &reference)?;
             }

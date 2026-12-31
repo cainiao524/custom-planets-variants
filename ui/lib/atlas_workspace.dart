@@ -93,6 +93,100 @@ extension _AtlasWorkspace on _CpvAppState {
     }
   }
 
+  Future<TerrainSources?> loadTerrainSources() async {
+    try {
+      final data = await widget.core.call('terrain');
+      return TerrainSources(data, en, planetName);
+    } catch (_) {
+      if (mounted) {
+        note(
+          t('无法读取地形目录，请刷新后重试。', 'Cannot load terrain. Refresh and try again.'),
+        );
+      }
+      return null;
+    }
+  }
+
+  Future<void> createPlanet({int? source}) async {
+    final anchor = overlayCtx;
+    await updateAtlas();
+    if (!mounted || !anchor.mounted) return;
+    final terrain = await loadTerrainSources();
+    if (terrain == null || !mounted || !anchor.mounted) return;
+    final hash = source ?? await terrain.choose(anchor);
+    if (hash == null || !mounted || !anchor.mounted) return;
+    final occupied = <int>{
+      ...terrain.planetIds,
+      for (final p in planets) p['id'] as int,
+      for (final key in (atlas['worlds'] as Map? ?? {}).keys) int.parse(key),
+      for (final row in targets) row['planet'] as int,
+      ...savedDrafts,
+    };
+    final first = terrain.planetIds.reduce(math.max) + 1;
+    final suggested = Iterable<int>.generate(
+      10001,
+      (i) => (first + i) % 10001,
+    ).where((i) => !occupied.contains(i)).firstOrNull;
+    if (suggested == null) {
+      note(t('没有可用的星球编号。', 'No free planet IDs.'));
+      return;
+    }
+    final id = await _askNumber(
+      anchor,
+      t('新星球编号', 'New planet ID'),
+      0,
+      10000,
+      initial: suggested,
+      description: terrain.describe(hash),
+      occupied: occupied,
+      duplicateMessage: t('编号已存在，请选择其他编号', 'ID already in use'),
+    );
+    if (id == null || !mounted || !anchor.mounted) return;
+    // Give successive custom planets distinct defaults so each remains selectable on the map.
+    final positions = [
+      for (final world in (atlas['worlds'] as Map? ?? {}).values)
+        world['position'],
+      for (final row in targets) row['atlas'],
+    ];
+    final point =
+        Iterable<Offset>.generate(
+              100,
+              (i) => Offset((5 - i % 10) / 10, (5 - i ~/ 10) / 10),
+            )
+            .where(
+              (p) => !positions.any(
+                (v) =>
+                    v?['x'] is num &&
+                    v?['y'] is num &&
+                    (p - Offset(v['x'].toDouble(), v['y'].toDouble()))
+                            .distance <
+                        0.04,
+              ),
+            )
+            .firstOrNull ??
+        const Offset(0.5, 0.5);
+    final label = terrain.localName(hash);
+    await edit(
+      {
+        ..._draftFor(id),
+        'atlas': {
+          'new': true,
+          'terrain': hash,
+          'syncBiome': true,
+          if (label != null && label.length <= 64) 'name': label,
+          'x': point.dx,
+          'y': point.dy,
+        },
+        'campaign': true,
+        'force_open': true,
+        'campaign_race': 3,
+        'owner': 3,
+      },
+      initialTab: 5,
+      terrainSources: terrain,
+    );
+  }
+
   Future<void> openAtlas() async {
     final anchor = overlayCtx;
     await updateAtlas();
@@ -181,33 +275,20 @@ extension _AtlasWorkspace on _CpvAppState {
       await batchEdit(List<int>.from(picked['batch']));
       return;
     }
-    if (picked is int && picked < 0) {
-      final isNew = picked == -2;
+    if (picked == -2) {
+      await createPlanet();
+      return;
+    }
+    if (picked == -1) {
       final input = await _askNumber(
         anchor,
-        t(
-          isNew ? '新星球编号' : '休眠星编号',
-          isNew ? 'New planet ID' : 'Dormant planet ID',
-        ),
+        t('休眠星编号', 'Dormant planet ID'),
         0,
         10000,
       );
       if (input == null || !mounted || !anchor.mounted) return;
-      if (isNew &&
-          (atlas['worlds']['$input'] != null ||
-              targets.any((x) => x['planet'] == input))) {
-        note(t('编号已存在，请选择其他编号', 'ID already in use'));
-        return;
-      }
       final saved = targets.where((x) => x['planet'] == input).firstOrNull;
-      final data = Json.from(saved?['atlas'] ?? {});
-      if (isNew) {
-        final terrain = await _pickTerrain(anchor, atlas, en);
-        if (terrain == null || !mounted) return;
-        data.addAll({'new': true, 'terrain': terrain, 'x': 0.5, 'y': 0.5});
-      } else {
-        data['dormant'] = true;
-      }
+      final data = Json.from(saved?['atlas'] ?? {})..['dormant'] = true;
       await edit({
         ...(saved ?? _draftFor(input)),
         'atlas': data,
@@ -264,6 +345,9 @@ Future<int?> _askNumber(
   int min,
   int max, {
   int? initial,
+  String? description,
+  Set<int> occupied = const {},
+  String? duplicateMessage,
 }) async {
   int? number = initial;
   return showDialog<int>(
@@ -274,7 +358,13 @@ Future<int?> _askNumber(
         content: TextFormField(
           autofocus: true,
           initialValue: initial?.toString(),
-          decoration: InputDecoration(helperText: '$min – $max'),
+          decoration: InputDecoration(
+            helperText: description == null
+                ? '$min – $max'
+                : '$description\n$min – $max',
+            helperMaxLines: 3,
+            errorText: occupied.contains(number) ? duplicateMessage : null,
+          ),
           onChanged: (s) => refresh(() => number = int.tryParse(s)),
         ),
         actions: [
@@ -283,7 +373,11 @@ Future<int?> _askNumber(
             child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
           ),
           FilledButton(
-            onPressed: number == null || number! < min || number! > max
+            onPressed:
+                number == null ||
+                    number! < min ||
+                    number! > max ||
+                    occupied.contains(number)
                 ? null
                 : () => Navigator.pop(ctx, number),
             child: Text(MaterialLocalizations.of(ctx).okButtonLabel),
@@ -393,17 +487,11 @@ Future<int?> _chooseRow(
   );
 }
 
-Future<int?> _pickTerrain(BuildContext context, Json a, bool en) => _chooseRow(
-  context,
-  en ? 'Terrain source' : '选择地形来源',
-  [for (final r in a['terrains']) (r[0] as int, r[1].toString(), '#${r[0]}')],
-  en,
-);
-
 class _WorldPanel extends StatefulWidget {
   const _WorldPanel({
     super.key,
     this.onTerrain,
+    this.terrainSources,
     required this.en,
     required this.regions,
     required this.atlas,
@@ -416,6 +504,7 @@ class _WorldPanel extends StatefulWidget {
   });
   final bool en, regions, campaign;
   final Future<void> Function(int)? onTerrain;
+  final TerrainSources? terrainSources;
   final Json atlas, initial;
   final List<Json> planets;
   final int planet;
@@ -869,8 +958,8 @@ class _WorldPanelState extends State<_WorldPanel> {
         if (data['new'] == true)
           Text(
             t(
-              '新建星球 · 游戏内显示名沿用模板',
-              'New planet · in-game name follows template',
+              '自建星球 · 地形随方案保存。可在「位置、血量和航线」修改本机别名。',
+              'Custom planet · Terrain is saved with the plan. Change the local label under Position, health and routes.',
             ),
           ),
         ListTile(
@@ -887,7 +976,7 @@ class _WorldPanelState extends State<_WorldPanel> {
           title: Text(t('指定本星球地形', 'Override terrain')),
           subtitle: Text(
             data['new'] == true
-                ? '#$hash'
+                ? widget.terrainSources?.describe(hash) ?? '#$hash'
                 : data.containsKey('terrain')
                 ? t(
                     '旧星图地形 #$hash，地形切换优先。',
@@ -913,10 +1002,30 @@ class _WorldPanelState extends State<_WorldPanel> {
               await widget.onTerrain?.call(widget.planet);
               return;
             }
-            final id = await _pickTerrain(context, a, widget.en);
-            if (id != null && mounted) update(() => data['terrain'] = id);
+            final sources = widget.terrainSources;
+            if (sources == null) {
+              warn(t('请重新打开方案以加载地形。', 'Reopen this plan to load terrain.'));
+              return;
+            }
+            final id = await sources.choose(context, selected: hash);
+            if (id != null && mounted) {
+              update(() {
+                if (data['name'] == sources.localName(hash)) {
+                  final label = sources.localName(id);
+                  if (label != null && label.length <= 64) data['name'] = label;
+                }
+                data['terrain'] = id;
+                data.putIfAbsent('syncBiome', () => true);
+              });
+            }
           },
         ),
+        if (data['new'] == true)
+          SwitchListTile(
+            title: Text(t('同步地形群系', 'Sync terrain biome')),
+            value: data['syncBiome'] == true,
+            onChanged: (v) => update(() => data['syncBiome'] = v),
+          ),
         if (data['new'] != true)
           SwitchListTile(
             value: data['dormant'] == true,

@@ -45,201 +45,92 @@ String _regionLabel(String region, bool english) => region
     })
     .join(' / ');
 
-class TerrainDialog extends StatefulWidget {
-  const TerrainDialog({
-    super.key,
-    required this.core,
-    required this.english,
-    required this.planetName,
-    required this.preferredPlanets,
-    this.initialPlanet,
-    this.legacyTerrain = const {},
-  });
-  final CpvApi core;
+/// Shared by existing-planet overrides and new planet drafts. Source hashes
+/// always come from the verified catalogue, even when WarInfo has no such planet.
+class TerrainSources {
+  TerrainSources(Map data, this.english, this.planetName)
+    : regionPlanets = (data['regionPlanets'] as List? ?? [])
+          .whereType<int>()
+          .toSet(),
+      _snapshot = _readSnapshot(data['snapshot']),
+      _catalog = {
+        for (final r in _readCatalog(data['catalog'], _planetIdentitySha256))
+          r.hash: r,
+      } {
+    nativeIndex = {for (final e in _snapshot.planets.entries) e.value: e.key};
+    final mapped = {
+      for (final r in _catalog.values)
+        if (nativeIndex.containsKey(r.hash)) r.region,
+    };
+    hidden = _catalog.keys.toSet().difference(nativeIndex.keys.toSet());
+    uniqueRegions = {
+      for (final h in hidden)
+        if (!mapped.contains(_catalog[h]!.region)) h,
+    };
+  }
+
   final bool english;
+  final Set<int> regionPlanets;
   final String Function(int) planetName;
-  final List<int> preferredPlanets;
-  final int? initialPlanet;
-  final Map<int, int> legacyTerrain;
+  final _Snapshot _snapshot;
+  final Map<int, _Terrain> _catalog;
+  late final Map<int, int> nativeIndex;
+  late final Set<int> hidden, uniqueRegions;
 
-  @override
-  State<TerrainDialog> createState() => _TerrainDialogState();
-}
+  String t(String zh, String en) => english ? en : zh;
+  Iterable<int> get planetIds => _snapshot.planets.keys;
+  String? localName(int hash) => _catalog[hash]?.name;
+  String describe(int hash) => [
+    if (hidden.contains(hash)) t('隐藏地形', 'Hidden terrain'),
+    terrainName(hash),
+    '#$hash',
+    if (_catalog[hash]?.biome != null)
+      '${t("群系", "Biome")} ${_catalog[hash]!.biome}',
+  ].join(' · ');
 
-class _TerrainDialogState extends State<TerrainDialog> {
-  _Snapshot? snapshot;
-  Map<int, _Terrain> catalog = {};
-  Map<int, int> changes = {};
-  Map<int, int> nativeIndex = {};
-  Set<int> hidden = {};
-  Set<int> uniqueRegions = {};
-  int? target;
-  int? source;
-  bool busy = false;
-  bool stale = false;
-  bool captured = false;
-  String? message;
-  Map? report;
-
-  String t(String zh, String en) => widget.english ? en : zh;
-  String entry(int i) => '${widget.planetName(i)} · #$i';
+  String entry(int i) => '${planetName(i)} · #$i';
   String terrainName(int hash) {
     final index = nativeIndex[hash];
-    final name = catalog[hash]?.name ?? _hex(hash);
-    if (index == null && catalog.containsKey(hash)) {
-      return '${_regionLabel(catalog[hash]!.region, widget.english)} · $name';
+    final name = _catalog[hash]?.name ?? _hex(hash);
+    if (index == null && _catalog.containsKey(hash)) {
+      return '${_regionLabel(_catalog[hash]!.region, english)} · $name';
     }
-    return index == null || widget.english
-        ? name
-        : '${widget.planetName(index)} · $name';
+    return index == null || english ? name : '${planetName(index)} · $name';
   }
 
-  @override
-  void initState() {
-    super.initState();
-    load();
-  }
+  Future<int?> choose(BuildContext context, {int? selected}) =>
+      _pick(context, selected: selected);
 
-  void select(int index) {
-    target = index;
-    source = changes[index];
-  }
-
-  Future<void> load() async {
-    setState(() {
-      busy = true;
-      message = null;
-    });
-    try {
-      final data = await widget.core.call('terrain');
-      final state = await widget.core.call('state');
-      final original = _readSnapshot(data['snapshot']);
-      final entries = _readCatalog(data['catalog'], _planetIdentitySha256);
-      if (!mounted) return;
-      setState(() {
-        snapshot = original;
-        nativeIndex = {
-          for (final row in original.planets.entries) row.value: row.key,
-        };
-        catalog = {for (final row in entries) row.hash: row};
-        // WarInfo identifies terrain by settings hash, not by planet index.
-        final mappedRegions = {
-          for (final row in entries)
-            if (nativeIndex.containsKey(row.hash)) row.region,
-        };
-        hidden = catalog.keys.toSet().difference(nativeIndex.keys.toSet());
-        uniqueRegions = {
-          for (final id in hidden)
-            if (!mappedRegions.contains(catalog[id]!.region)) id,
-        };
-        captured = data['captured'] == true;
-        stale = data['stale'] == true;
-        report = state['health']?['terrain'] as Map?;
-        changes = {
-          for (final row in data['plan']?['changes'] ?? [])
-            row['targetIndex'] as int: row['sourceSettingsHash'] as int,
-        };
-        select(
-          [
-            ?target,
-            ?widget.initialPlanet,
-            ...changes.keys,
-            ...widget.preferredPlanets,
-            ...original.planets.keys,
-          ].firstWhere(original.planets.containsKey),
-        );
-      });
-    } catch (_) {
-      if (mounted) {
-        setState(
-          () => message = t(
-            '读取失败，请刷新地形。',
-            'Could not load terrain. Refresh to retry.',
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  Map<String, dynamic> plan(Map<int, int> selected) => {
-    'build': _build,
-    'warId': snapshot!.war,
-    'layoutVersion': snapshot!.layout,
-    'changes': [
-      for (final index in selected.keys.toList()..sort())
-        {
-          'targetIndex': index,
-          'expectedSettingsHash': snapshot!.planets[index],
-          'sourceSettingsHash': selected[index],
-        },
-    ],
-  };
-
-  Future<void> save(Map<int, int> selected) async {
-    setState(() {
-      busy = true;
-      message = null;
-    });
-    try {
-      await widget.core.call('terrain', {
-        'plan': selected.isEmpty ? null : plan(selected),
-      });
-      if (!mounted) return;
-      setState(() {
-        changes = selected;
-        stale = false;
-        report = null;
-        select(target!);
-        message = selected.isEmpty
-            ? t(
-                '已清除地形切换。请重新进入游戏，旧星图地形仍会生效。',
-                'Cleared. Restart the game. Any legacy map terrain still applies.',
-              )
-            : t(
-                '已保存。请开启代理并重新进入游戏，刷新后查看应用状态。',
-                'Saved. Run the proxy, restart the game and refresh to check status.',
-              );
-      });
-    } catch (_) {
-      if (mounted) {
-        setState(
-          () => message = t(
-            '保存失败。请刷新并核对原地形和布局，最多可设 64 颗星球。',
-            'Save failed. Refresh and check native terrain, layout and the 64-planet limit.',
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  Future<void> pick(
-    bool isEntry, {
+  Future<int?> _pick(
+    BuildContext context, {
+    int? selected,
+    Map<int, int>? entries,
+    Set<int> changed = const {},
+    int? planet,
+    Map<int, int> overrides = const {},
     _TerrainScope scope = _TerrainScope.all,
-  }) async {
-    final preferred = {...changes.keys, ...widget.preferredPlanets};
-    final entries = {
-      ...preferred.where(snapshot!.planets.containsKey),
-      ...snapshot!.planets.keys,
-    };
+  }) {
+    final isEntry = entries != null;
+    final ratings = isEntry
+        ? <int, TerrainRating>{}
+        : {for (final h in _catalog.keys) h: rating(planet, h, overrides)};
+    bool friendly = false;
     String query = '';
-    final chosen = await showDialog<int>(
+    return showDialog<int>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (_, update) {
           final words = query.trim().toLowerCase().split(RegExp(r'\s+'));
           final sources = switch (scope) {
-            _TerrainScope.all => catalog.keys,
+            _TerrainScope.all => _catalog.keys,
             _TerrainScope.hidden => hidden,
             _TerrainScope.uniqueRegion => uniqueRegions,
           };
-          final list = (isEntry ? entries : sources).where((id) {
+          final list = (isEntry ? entries.keys : sources).where((id) {
+            if (friendly && ratings[id]?.level != TerrainRisk.low) return false;
             final label = isEntry
                 ? entry(id)
-                : '${terrainName(id)} ${catalog[id]!.search} ${_regionLabel(catalog[id]!.region, false)} ${hidden.contains(id) ? "隐藏 hidden" : ""}';
+                : '${terrainName(id)} ${_catalog[id]!.search} ${_regionLabel(_catalog[id]!.region, false)} ${hidden.contains(id) ? "隐藏 hidden" : ""} ${ratings[id]!.label} ${_catalog[id]!.biome} ${_catalog[id]!.layout}';
             return words.every(label.toLowerCase().contains);
           }).toList();
           return AlertDialog(
@@ -271,7 +162,7 @@ class _TerrainDialogState extends State<TerrainDialog> {
                       spacing: 8,
                       children: [
                         for (final item in [
-                          (_TerrainScope.all, t('全部', 'All'), catalog.length),
+                          (_TerrainScope.all, t('全部', 'All'), _catalog.length),
                           (
                             _TerrainScope.hidden,
                             t('隐藏地形', 'Hidden'),
@@ -289,6 +180,13 @@ class _TerrainDialogState extends State<TerrainDialog> {
                             selected: scope == item.$1,
                             showCheckmark: false,
                             onSelected: (_) => update(() => scope = item.$1),
+                          ),
+                        if (planet != null)
+                          FilterChip(
+                            key: const ValueKey('terrain-low-risk'),
+                            label: Text(t('仅低风险', 'Low risk')),
+                            selected: friendly,
+                            onSelected: (v) => update(() => friendly = v),
                           ),
                       ],
                     ),
@@ -315,25 +213,39 @@ class _TerrainDialogState extends State<TerrainDialog> {
                         final id = list[i];
                         return ListTile(
                           key: ValueKey('terrain-choice-$id'),
-                          selected: isEntry ? id == target : id == source,
+                          selected: id == selected,
                           title: Text(isEntry ? entry(id) : terrainName(id)),
                           subtitle: Text(
                             isEntry
-                                ? _hex(snapshot!.planets[id]!)
+                                ? (_snapshot.planets.containsKey(id)
+                                      ? _hex(entries[id]!)
+                                      : t(
+                                          '自建星球 · 在星图参数中编辑',
+                                          'Custom planet · Edit in map settings',
+                                        ))
                                 : [
                                     if (hidden.contains(id)) t('隐藏', 'Hidden'),
-                                    if (catalog[id]!.internal !=
-                                        catalog[id]!.name)
-                                      catalog[id]!.internal,
-                                    catalog[id]!.region,
+                                    if (_catalog[id]!.internal !=
+                                        _catalog[id]!.name)
+                                      _catalog[id]!.internal,
+                                    _catalog[id]!.region,
                                     '$id',
                                     _hex(id),
                                   ].join(' · '),
                           ),
-                          trailing: isEntry && changes.containsKey(id)
+                          trailing: isEntry && changed.contains(id)
                               ? const Icon(Icons.landscape_outlined)
-                              : null,
-                          onTap: () => Navigator.pop(ctx, id),
+                              : isEntry
+                              ? null
+                              : _TerrainBadge(ratings[id]!),
+                          onTap: () async {
+                            if (!isEntry &&
+                                _catalog[id]!.template &&
+                                !await confirmTerrainTemplate(ctx, english)) {
+                              return;
+                            }
+                            if (ctx.mounted) Navigator.pop(ctx, id);
+                          },
                         );
                       },
                     ),
@@ -351,16 +263,243 @@ class _TerrainDialogState extends State<TerrainDialog> {
         },
       ),
     );
-    if (mounted && chosen != null) {
-      setState(() {
-        message = null;
-        if (isEntry) {
-          select(chosen);
+  }
+}
+
+typedef TerrainAction = ({int? planet, int? terrain});
+
+class TerrainDialog extends StatefulWidget {
+  const TerrainDialog({
+    super.key,
+    required this.core,
+    required this.english,
+    required this.planetName,
+    required this.preferredPlanets,
+    this.initialPlanet,
+    this.legacyTerrain = const {},
+    this.allowCreate = false,
+    this.customPlanets = const {},
+    this.regionOverrides = const {},
+  });
+  final CpvApi core;
+  final bool english;
+  final String Function(int) planetName;
+  final List<int> preferredPlanets;
+  final int? initialPlanet;
+  final Map<int, int> legacyTerrain;
+  final bool allowCreate;
+  final Map<int, int> customPlanets;
+  final Map<int, bool> regionOverrides;
+
+  @override
+  State<TerrainDialog> createState() => _TerrainDialogState();
+}
+
+class _TerrainDialogState extends State<TerrainDialog> {
+  TerrainSources? sources;
+  _Snapshot? get snapshot => sources?._snapshot;
+  Map<int, _Terrain> get catalog => sources!._catalog;
+  Set<int> get hidden => sources!.hidden;
+  Map<int, int> changes = {};
+  bool syncBiome = true;
+  bool savedSyncBiome = true;
+  int? target;
+  int? source;
+  bool busy = false;
+  bool stale = false;
+  bool captured = false;
+  String? message;
+  Map? report;
+
+  String t(String zh, String en) => widget.english ? en : zh;
+  String entry(int i) => sources!.entry(i);
+  String terrainName(int hash) => sources!.terrainName(hash);
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  void select(int index) {
+    target = index;
+    source = changes[index];
+  }
+
+  Future<void> load() async {
+    setState(() {
+      busy = true;
+      message = null;
+    });
+    try {
+      final data = await widget.core.call('terrain');
+      final state = await widget.core.call('state');
+      final list = TerrainSources(data, widget.english, widget.planetName);
+      for (final e in widget.regionOverrides.entries) {
+        if (e.value) {
+          list.regionPlanets.add(e.key);
         } else {
-          source = chosen == snapshot!.planets[target] ? null : chosen;
+          list.regionPlanets.remove(e.key);
         }
+      }
+      final original = list._snapshot;
+      if (!mounted) return;
+      setState(() {
+        sources = list;
+        captured = data['captured'] == true;
+        stale = data['stale'] == true;
+        savedSyncBiome = syncBiome =
+            data['plan'] == null || data['plan']['syncBiome'] == true;
+        report = state['health']?['terrain'] as Map?;
+        changes = {
+          for (final row in data['plan']?['changes'] ?? [])
+            row['targetIndex'] as int: row['sourceSettingsHash'] as int,
+        };
+        select(
+          [
+            ?target,
+            ?widget.initialPlanet,
+            ...changes.keys,
+            ...widget.preferredPlanets,
+            ...original.planets.keys,
+          ].firstWhere(original.planets.containsKey),
+        );
       });
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => message = t(
+            '读取失败，请刷新地形。',
+            'Could not load terrain. Refresh to retry.',
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
     }
+  }
+
+  Map<String, dynamic> plan(Map<int, int> selected) => {
+    'syncBiome': syncBiome,
+    'build': _build,
+    'warId': snapshot!.war,
+    'layoutVersion': snapshot!.layout,
+    'changes': [
+      for (final index in selected.keys.toList()..sort())
+        {
+          'targetIndex': index,
+          'expectedSettingsHash': snapshot!.planets[index],
+          'sourceSettingsHash': selected[index],
+        },
+    ],
+  };
+
+  Future<void> save(Map<int, int> selected, {int? focus}) async {
+    setState(() {
+      busy = true;
+      message = null;
+    });
+    try {
+      await widget.core.call('terrain', {
+        'plan': selected.isEmpty ? null : plan(selected),
+      });
+      if (!mounted) return;
+      setState(() {
+        changes = selected;
+        if (selected.isEmpty) syncBiome = true;
+        savedSyncBiome = syncBiome;
+        stale = false;
+        report = null;
+        select(focus ?? target!);
+        message = selected.isEmpty
+            ? t(
+                '已清除地形切换。请重新进入游戏，旧星图地形仍会生效。',
+                'Cleared. Restart the game. Any legacy map terrain still applies.',
+              )
+            : t(
+                '已保存。请开启代理并重新进入游戏，刷新后查看应用状态。',
+                'Saved. Run the proxy, restart the game and refresh to check status.',
+              );
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => message = t(
+            '保存失败。请刷新并核对原地形和布局，最多可设 64 颗星球。',
+            'Save failed. Refresh and check native terrain, layout and the 64-planet limit.',
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> pick(
+    bool isEntry, {
+    _TerrainScope scope = _TerrainScope.all,
+  }) async {
+    final original = snapshot!.planets;
+    final chosen = await sources!._pick(
+      context,
+      scope: scope,
+      selected: isEntry ? target : source,
+      planet: isEntry ? null : target,
+      overrides: {...widget.customPlanets, ...widget.legacyTerrain, ...changes},
+      changed: changes.keys.toSet(),
+      entries: isEntry
+          ? {
+              for (final id in {...changes.keys, ...widget.preferredPlanets})
+                if (original.containsKey(id)) id: original[id]!,
+              for (final e in widget.customPlanets.entries)
+                if (!original.containsKey(e.key)) e.key: e.value,
+              ...original,
+            }
+          : null,
+    );
+    if (!mounted || chosen == null) return;
+    if (isEntry && !original.containsKey(chosen)) {
+      Navigator.pop<TerrainAction>(context, (planet: chosen, terrain: null));
+      return;
+    }
+    setState(() {
+      message = null;
+      if (isEntry) {
+        select(chosen);
+      } else {
+        source = chosen == original[target] ? null : chosen;
+      }
+    });
+  }
+
+  void _notice(String value) => setState(() => message = value);
+  Future<void> copyCode() async {
+    try {
+      final code =
+          await widget.core.call('terrain', {'exportCode': true}) as String;
+      await Clipboard.setData(ClipboardData(text: code));
+      if (mounted) _notice(t('已复制客机同步码。', 'Guest code copied.'));
+    } catch (_) {
+      if (mounted) {
+        _notice(t('复制失败，请刷新后重试。', 'Copy failed. Refresh and try again.'));
+      }
+    }
+  }
+
+  Future<void> importCode() async {
+    final result = await showDialog<Map>(
+      context: context,
+      builder: (_) => _GuestCodeDialog(this),
+    );
+    if (result == null || !mounted) return;
+    final selected = <int, int>{
+      for (final r in result['changes'])
+        r['targetIndex'] as int: r['sourceSettingsHash'] as int,
+    };
+    final previous = syncBiome;
+    syncBiome = result['syncBiome'] == true;
+    await save(selected, focus: selected.keys.first);
+    if (mounted && savedSyncBiome != syncBiome) syncBiome = previous;
   }
 
   String status() {
@@ -405,7 +544,12 @@ class _TerrainDialogState extends State<TerrainDialog> {
         report?['status'] == 'local_response' &&
         report?['warId'] == snapshot!.war &&
         report?['layoutVersion'] == snapshot!.layout &&
-        changes.entries.every((e) => active?['${e.key}'] == e.value);
+        changes.entries.every(
+          (e) =>
+              active?['${e.key}'] == e.value &&
+              (!savedSyncBiome ||
+                  report?['biomes']?['${e.key}'] == catalog[e.value]?.biome),
+        );
     if (matches) {
       return t(
         '本机 WarInfo 已替换 ${changes.length} 颗星球的地形哈希。请新开行动验证。',
@@ -426,7 +570,16 @@ class _TerrainDialogState extends State<TerrainDialog> {
     final legacy = widget.legacyTerrain[index];
     final received = report?['original']?['$index'];
     final returned = report?['returned']?['$index'];
-    final dirty = source != changes[index];
+    final dirty =
+        source != changes[index] ||
+        (changes.isNotEmpty && syncBiome != savedSyncBiome);
+    final rating = source == null
+        ? null
+        : sources!.rating(index, source!, {
+            ...widget.customPlanets,
+            ...widget.legacyTerrain,
+            ...changes,
+          });
     return AlertDialog(
       title: Row(
         children: [
@@ -489,6 +642,44 @@ class _TerrainDialogState extends State<TerrainDialog> {
                       'Legacy terrain #$legacy. Terrain takes priority. Restoring falls back to the legacy setting. Clear it in Map edits and save to use native terrain.',
                     ),
                   ),
+                if (rating != null) ...[
+                  Wrap(
+                    spacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      _TerrainBadge(rating),
+                      Text(
+                        '${t("布局", "Layout")} ${catalog[original]?.layout ?? "?"} → ${catalog[source]!.layout ?? "?"}',
+                      ),
+                    ],
+                  ),
+                  if (rating.reasons.isNotEmpty)
+                    Text(
+                      rating.reasons.join(' · '),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                ],
+                SwitchListTile(
+                  key: const ValueKey('terrain-biome'),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    t('同步群系（全部地形替换）', 'Sync biome for all terrain swaps'),
+                  ),
+                  subtitle: Text(
+                    syncBiome
+                        ? t(
+                            '同时更新地形与群系编号',
+                            'Update terrain and biome IDs together',
+                          )
+                        : t('只替换地形，保留原群系编号', 'Keep the original biome IDs'),
+                  ),
+                  value: syncBiome,
+                  onChanged: busy ? null : (v) => setState(() => syncBiome = v),
+                ),
+                if (source != null && syncBiome)
+                  Text(
+                    '${t("群系", "Biome")} · ${catalog[source]!.metadata["biomeKey"]} · ${catalog[source]!.biome}',
+                  ),
                 if (received is int && returned is int)
                   Text(
                     t(
@@ -496,18 +687,37 @@ class _TerrainDialogState extends State<TerrainDialog> {
                       'Last WarInfo #$index · Received $received → returned $returned · ${terrainName(returned)}',
                     ),
                   ),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: OutlinedButton.icon(
-                    key: const ValueKey('terrain-hidden'),
-                    icon: const Icon(Icons.landscape_outlined, size: 18),
-                    onPressed: busy || hidden.isEmpty
-                        ? null
-                        : () => pick(false, scope: _TerrainScope.hidden),
-                    label: Text(
-                      '${t("隐藏地形", "Hidden terrain")} (${hidden.length})',
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    OutlinedButton.icon(
+                      key: const ValueKey('terrain-hidden'),
+                      icon: const Icon(Icons.landscape_outlined, size: 18),
+                      onPressed: busy || hidden.isEmpty
+                          ? null
+                          : () => pick(false, scope: _TerrainScope.hidden),
+                      label: Text(
+                        '${t("隐藏地形", "Hidden terrain")} (${hidden.length})',
+                      ),
                     ),
-                  ),
+                    if (widget.allowCreate)
+                      FilledButton.tonalIcon(
+                        key: const ValueKey('terrain-create-planet'),
+                        onPressed: busy
+                            ? null
+                            : () => Navigator.pop<TerrainAction>(context, (
+                                planet: null,
+                                terrain: source,
+                              )),
+                        icon: const Icon(Icons.add, size: 18),
+                        label: Text(
+                          source == null
+                              ? t('新建星球', 'New planet')
+                              : t('用此地形新建星球', 'New planet with this terrain'),
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 if (changes.isNotEmpty)
@@ -531,9 +741,14 @@ class _TerrainDialogState extends State<TerrainDialog> {
                   runSpacing: 4,
                   children: [
                     FilledButton(
-                      onPressed: busy || !dirty || source == null
+                      onPressed:
+                          busy ||
+                              !dirty ||
+                              (source == null &&
+                                  (changes.containsKey(index) ||
+                                      changes.isEmpty))
                           ? null
-                          : () => save({...changes, index: source!}),
+                          : () => save({...changes, index: ?source}),
                       child: Text(t('应用地形', 'Apply terrain')),
                     ),
                     TextButton(
@@ -562,6 +777,31 @@ class _TerrainDialogState extends State<TerrainDialog> {
                   ],
                 ),
                 const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      key: const ValueKey('terrain-code-copy'),
+                      onPressed: busy || dirty || changes.isEmpty || stale
+                          ? null
+                          : copyCode,
+                      icon: const Icon(Icons.copy, size: 17),
+                      label: Text(t('复制客机同步码', 'Copy guest code')),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey('terrain-code-import'),
+                      onPressed: busy || dirty ? null : importCode,
+                      icon: const Icon(Icons.content_paste, size: 17),
+                      label: Text(t('导入同步码', 'Import code')),
+                    ),
+                  ],
+                ),
+                Text(
+                  t(
+                    '同步码只含已有星球的地形切换。主客机都要重启游戏。自建星球请用方案库分享。',
+                    'Codes cover existing planets only. Restart both games. Share new planets from the plan library.',
+                  ),
+                ),
                 Text(
                   t(
                     '已保存的地形可在「方案库 → 导出方案」中单独导出，也可随星球一起导出。',

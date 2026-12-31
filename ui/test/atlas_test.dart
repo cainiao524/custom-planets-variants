@@ -851,6 +851,135 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
   testWidgets(
+    'add planet can use hidden terrain and re-edit it without touching native overrides',
+    (t) async {
+      final core = await boot(t, small: true);
+      await press(t, find.text('添加星球'));
+      await press(t, find.byKey(const ValueKey('create-new-planet')));
+      await press(t, find.text('隐藏地形 165'));
+      await t.enterText(find.byType(TextField).last, '针叶林 planet_277');
+      await t.pumpAndSettle();
+      await press(t, find.text('针叶林 · PINE TAR'));
+      expect(find.text('新星球编号'), findsOneWidget);
+      await t.enterText(find.byType(TextFormField).last, '127');
+      await t.pumpAndSettle();
+      expect(find.text('编号已存在，请选择其他编号'), findsOneWidget);
+      await t.enterText(find.byType(TextFormField).last, '501');
+      await t.pumpAndSettle();
+      await press(
+        t,
+        find.descendant(
+          of: find.byType(AlertDialog).last,
+          matching: find.byType(FilledButton),
+        ),
+      );
+      expect(find.textContaining('隐藏地形 · 针叶林 · PINE TAR'), findsOneWidget);
+      expect(core.targets.single['planet'], 127);
+      await press(t, find.text('保存方案'));
+      final saved = core.targets.single;
+      expect(saved['planet'], 501);
+      expect(saved['atlas']['new'], true);
+      expect(saved['atlas']['terrain'], 2994862260);
+      expect(saved['atlas']['name'], 'PINE TAR');
+      expect(core.terrainPlan, isNull);
+
+      await press(t, find.text('地形切换'));
+      await press(t, find.byKey(const ValueKey('terrain-entry')));
+      await press(t, find.text('PINE TAR · #501'));
+      await press(t, find.text('指定本星球地形'));
+      expect(find.text('独有地貌 19'), findsOneWidget);
+      await press(t, find.text('隐藏地形 165'));
+      await t.enterText(find.byType(TextField).last, '针叶林');
+      await t.pumpAndSettle();
+      await press(t, find.byKey(const ValueKey('terrain-choice-539364379')));
+      await press(t, find.text('保存方案'));
+      expect(core.targets.single['atlas']['terrain'], 539364379);
+      expect(core.targets.single['atlas']['name'], 'WORTHY I');
+      expect(core.terrainPlan, isNull);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'new planet from terrain picker does not apply a change to the original planet',
+    (t) async {
+      final core = await boot(t);
+      await press(t, find.text('地形切换'));
+      await press(t, find.byKey(const ValueKey('terrain-hidden')));
+      await t.enterText(find.byType(TextField).last, '2994862260');
+      await t.pumpAndSettle();
+      await press(t, find.text('针叶林 · PINE TAR'));
+      await press(t, find.text('用此地形新建星球'));
+      expect(find.text('新星球编号'), findsOneWidget);
+      await press(
+        t,
+        find.descendant(
+          of: find.byType(AlertDialog).last,
+          matching: find.byType(FilledButton),
+        ),
+      );
+      await press(t, find.text('保存方案'));
+      final saved = core.targets.single;
+      expect(core.atlas['worlds']['${saved["planet"]}'], isNull);
+      expect(saved['atlas']['terrain'], 2994862260);
+      expect(saved['atlas']['new'], isTrue);
+      expect(core.terrainPlan, isNull);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'new from map shares the picker and keeps native planets untouched',
+    (t) async {
+      final core = await boot(
+        t,
+        plans: [
+          {
+            'planet': 501,
+            'enabled': true,
+            'effects': <int>[],
+            'atlas': {
+              'new': true,
+              'terrain': 2994862260,
+              'x': 0.5,
+              'y': 0.5,
+              'name': 'PINE TAR',
+            },
+          },
+        ],
+      );
+      await press(t, find.text('星图'));
+      await press(t, find.byTooltip('新建星球'));
+      await press(t, find.text('独有地貌 19'));
+      await t.enterText(find.byType(TextField).last, 'WORTHY I');
+      await t.pumpAndSettle();
+      await press(t, find.byKey(const ValueKey('terrain-choice-539364379')));
+      await t.enterText(find.byType(TextFormField).last, '501');
+      await t.pumpAndSettle();
+      expect(find.text('编号已存在，请选择其他编号'), findsOneWidget);
+      await t.enterText(find.byType(TextFormField).last, '502');
+      await t.pumpAndSettle();
+      await press(
+        t,
+        find.descendant(
+          of: find.byType(AlertDialog).last,
+          matching: find.byType(FilledButton),
+        ),
+      );
+      await press(t, find.text('保存方案'));
+      final saved = core.targets.single;
+      expect(saved['planet'], 502);
+      expect(saved['atlas']['terrain'], 539364379);
+      expect([saved['atlas']['x'], saved['atlas']['y']], isNot([0.5, 0.5]));
+      expect(core.terrainPlan, isNull);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
     'atlas narrow planet editor, trial choices, map options and review',
     (t) async {
       final core = await boot(t, small: true);

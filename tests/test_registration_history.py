@@ -23,9 +23,9 @@ class Registrations(unittest.TestCase):
         data=audit.read('assets/registration_history.json')
         trials=audit.read('assets/stratagem_trials.json')['entries']
         info=audit.report(data,trials,audit.read('ui/assets/armory_catalog.json')['stratagemReference'])
-        old,dec,current=info['snapshots']
+        old,dec,previous,current=info['snapshots']
         self.assertEqual([(v['total'],v['cat10'],v['cat11'],len(v['pairs']),v['bound'])
-                          for v in info['snapshots']],[(3020,111,108,108,103),(3113,113,110,110,105),(3117,115,112,112,107)])
+                          for v in info['snapshots']],[(3020,111,108,108,103),(3113,113,110,110,105),(3117,115,112,112,107),(3119,116,113,113,108)])
         self.assertEqual(len(info['checkedTrials']),58)
         self.assertEqual(info['failedTrials'],[])
         self.assertEqual(len(info['trialEvidence']),58)
@@ -35,7 +35,7 @@ class Registrations(unittest.TestCase):
         self.assertEqual([v['typeId'] for v in info['legacyUnknown']],[None,38,None,None,None,None])
         self.assertFalse(old['probes'] or dec['probes'])
         self.assertEqual(set(map(int,current['probes'])),set(audit.PROBES))
-        for index,expected in enumerate([[1119259337,2028427002],[843717858,2428534546]]):
+        for index,expected in enumerate([[1119259337,2028427002],[843717858,2428534546],[2218957487]]):
             delta=info['differences'][index]
             self.assertEqual([r[0] for r in delta['added']],expected)
             self.assertFalse(delta['removed'] or delta['rebound'])
@@ -47,7 +47,9 @@ class Registrations(unittest.TestCase):
         for row in trials:
             if row['licenseMixId'] is not None:
                 self.assertIn((row['itemId'],row['mixId'],row['licenseMixId']),current['pairs'])
-        for tid in (20,79,109,115,125,140,155):
+        self.assertNotIn((2218957487,4294006725,1971768661),previous['pairs'])
+        self.assertIn((2218957487,4294006725,1971768661),current['pairs'])
+        for tid in (20,79,109,115,125,140):
             self.assertIsNone(next(r for r in trials if r['stratagemTypeId']==tid)['licenseMixId'])
 
     def test_damage_zones_use_nonzero_names_not_slot_count_or_zone_id(self):

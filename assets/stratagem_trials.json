@@ -2918,7 +2918,7 @@
     {
       "stratagemTypeId": 155,
       "itemId": 2218957487,
-      "mixId": 2218957487,
+      "mixId": 4294006725,
       "aliases": [],
       "effectIds": [],
       "extendedId": null,
@@ -2930,8 +2930,8 @@
       "experimental": true,
       "rawName": "BOMBER. REARM",
       "cooldown": 300.0,
-      "inOfficialCatalog": false,
-      "licenseMixId": null
+      "inOfficialCatalog": true,
+      "licenseMixId": 1971768661
     },
     {
       "stratagemTypeId": 156,

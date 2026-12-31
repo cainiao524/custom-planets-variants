@@ -197,12 +197,16 @@ pub fn world(v: &Value, planet: i64) -> Result<()> {
             "blocked",
             "new",
             "terrain",
+            "syncBiome",
             "sector",
             "name",
             "dormant",
         ],
     )?;
     ids(v, "blocked", 64, 1, i32::MAX as i64)?;
+    if let Some(flag) = v.get("syncBiome") {
+        ensure!(flag.is_boolean() && v["new"] == true, "Invalid custom planet biome switch");
+    }
     ids(v, "waypoints", 64, 0, 10000)?;
     ensure!(
         !v["waypoints"]

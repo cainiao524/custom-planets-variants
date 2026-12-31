@@ -25,6 +25,7 @@ import 'core.dart';
 import 'diagnostics.dart';
 import 'official_client.dart';
 import 'grant_reader.dart';
+import 'effect_text_reader.dart';
 import 'effect_experiment.dart';
 import 'registration_index.dart';
 import 'planet_atlas.dart';
@@ -222,6 +223,10 @@ class _CpvAppState extends State<CpvApp>
   final syncRevision = ValueNotifier(0);
   OfficialClient? syncClient;
   GrantReader? archiveReader;
+  EffectTextReader? textReader;
+  Json? textReport;
+  String? textError;
+  DateTime? textChecked;
   bool readingArchive = false;
   bool archiveChanged = false;
   String? archiveError;
@@ -379,6 +384,9 @@ class _CpvAppState extends State<CpvApp>
     atlas = Json.from(widget.initial['atlas'] ?? {});
     galaxy = Json.from(widget.initial['galaxy'] ?? {});
     final catalog = widget.initial['catalog'] as Map;
+    textReport = catalog['effectTexts'] == null
+        ? null
+        : Json.from(catalog['effectTexts']);
     effectCatalog = ValueNotifier(effectRows(catalog));
     variantGroups = rows(catalog['variantGroups'] ?? []);
     buzzardOptions = rows(
@@ -424,6 +432,7 @@ class _CpvAppState extends State<CpvApp>
   }
 
   Future<void> closeOnce() => closing ??= () async {
+    textReader?.close();
     archiveReader?.close();
     syncClient?.close();
     startupCatalog?.cancel();
@@ -457,6 +466,7 @@ class _CpvAppState extends State<CpvApp>
     startupVideo?.cancel();
     startupCatalog?.cancel();
     archiveReader?.close();
+    textReader?.close();
     syncClient?.close();
     syncRevision.dispose();
     planSearch.dispose();
@@ -547,6 +557,9 @@ class _CpvAppState extends State<CpvApp>
         if (mounted) {
           setState(() {
             effectCatalog.value = effectRows(catalog);
+            if (catalog['effectTexts'] is Map) {
+              textReport = Json.from(catalog['effectTexts']);
+            }
             planetCatalog.value = rows(catalog['planets']);
           });
         }
@@ -1367,10 +1380,19 @@ class _CpvAppState extends State<CpvApp>
   Future<void> addPlanet() async {
     final p = await showDialog<Json>(
       context: navigator.currentState!.overlay!.context,
-      builder: (context) =>
-          PlanetPicker(planets: planets, live: planetCatalog, en: en),
+      builder: (context) => PlanetPicker(
+        planets: planets,
+        live: planetCatalog,
+        en: en,
+        allowCreate: true,
+      ),
     );
-    if (p != null && mounted) await openPlanet(p['id'] as int);
+    if (p == null || !mounted) return;
+    if (p['new'] == true) {
+      await createPlanet();
+    } else {
+      await openPlanet(p['id'] as int);
+    }
   }
 
   Future<void> openPlanet(int id) async {
@@ -1433,6 +1455,7 @@ class _CpvAppState extends State<CpvApp>
     Json target, {
     bool variantsFirst = false,
     int initialTab = 0,
+    TerrainSources? terrainSources,
   }) async {
     selectedPlanet = target['planet'] as int;
     if (atlas.isNotEmpty && widget.nativeWindow) await updateAtlas();
@@ -1450,6 +1473,10 @@ class _CpvAppState extends State<CpvApp>
         if (mounted) note(e);
         return;
       }
+      if (!mounted || !context.mounted) return;
+    }
+    if ((localDraft?.recovered?['target'] ?? target)['atlas']?['new'] == true) {
+      terrainSources ??= await loadTerrainSources();
       if (!mounted || !context.mounted) return;
     }
     final result = await showGeneralDialog<Json>(
@@ -1470,6 +1497,7 @@ class _CpvAppState extends State<CpvApp>
               builder: (context, currentEffects, _) => PlanetEditor(
                 draftFile: localDraft,
                 onTerrain: openTerrain,
+                terrainSources: terrainSources,
                 frosted:
                     settings['material'] != 'solid' &&
                     (backgroundImage != null || backgroundVideo != null),
@@ -2025,10 +2053,24 @@ class _CpvAppState extends State<CpvApp>
   }
 
   Future<void> openTerrain([int? initialPlanet]) async {
-    await showDialog<void>(
+    final action = await showDialog<TerrainAction>(
       context: navigator.currentState!.overlay!.context,
       builder: (_) => TerrainDialog(
         core: widget.core,
+        allowCreate: initialPlanet == null,
+        regionOverrides: {
+          for (final row in targets)
+            if (row['enabled'] != false && row['atlas']?['regions'] is List)
+              row['planet'] as int:
+                  (row['atlas']['regions'] as List).isNotEmpty,
+        },
+        customPlanets: {
+          if (initialPlanet == null)
+            for (final row in targets)
+              if (row['atlas']?['new'] == true &&
+                  row['atlas']?['terrain'] is int)
+                row['planet'] as int: row['atlas']['terrain'] as int,
+        },
         english: en,
         planetName: planetName,
         initialPlanet: initialPlanet,
@@ -2042,6 +2084,15 @@ class _CpvAppState extends State<CpvApp>
         },
       ),
     );
+    if (action == null || !mounted) return;
+    if (action.planet == null) {
+      await createPlanet(source: action.terrain);
+    } else {
+      final target = targets
+          .where((r) => r['planet'] == action.planet)
+          .firstOrNull;
+      if (target != null) await edit(target, initialTab: 5);
+    }
   }
 
   bool enabledPlansOnly = false;
@@ -2061,6 +2112,7 @@ class _CpvAppState extends State<CpvApp>
           (item) =>
               needle.isEmpty ||
               matchingIds.contains(item['planet']) ||
+              planetName(item['planet']).toLowerCase().contains(needle) ||
               '#${item['planet']}'.contains(needle),
         )
         .toList();
@@ -5922,7 +5974,9 @@ class PlanetPicker extends StatefulWidget {
     required this.planets,
     required this.en,
     this.live,
+    this.allowCreate = false,
   });
+  final bool allowCreate;
   final List<Json> planets;
   final ValueListenable<List<Json>>? live;
   final bool en;
@@ -5959,6 +6013,15 @@ class _PlanetPickerState extends State<PlanetPicker> {
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                   ),
+                  if (widget.allowCreate)
+                    FilledButton.tonalIcon(
+                      key: const ValueKey('create-new-planet'),
+                      onPressed: () => Navigator.pop(context, <String, dynamic>{
+                        'new': true,
+                      }),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: Text(widget.en ? 'New planet' : '新建星球'),
+                    ),
                   IconButton(
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close),
@@ -6962,6 +7025,7 @@ class PlanetEditor extends StatefulWidget {
     super.key,
     this.draftFile,
     this.onTerrain,
+    this.terrainSources,
     required this.target,
     this.templates = const [],
     this.atlas = const {},
@@ -6995,6 +7059,7 @@ class PlanetEditor extends StatefulWidget {
   final double frostOpacity;
   final Future<void> Function(Json)? onSave;
   final Future<void> Function(int)? onTerrain;
+  final TerrainSources? terrainSources;
   @override
   State<PlanetEditor> createState() => _PlanetEditorState();
 }
@@ -7654,6 +7719,7 @@ class _PlanetEditorState extends State<PlanetEditor> {
                             2 => operations(),
                             4 || 5 => _WorldPanel(
                               onTerrain: widget.onTerrain,
+                              terrainSources: widget.terrainSources,
                               key: ValueKey(tab),
                               en: widget.en,
                               regions: tab == 4,

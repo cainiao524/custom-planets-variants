@@ -10,8 +10,8 @@ class Catalog(unittest.TestCase):
         self.rows = {row['id']: row for row in self.catalog['effects']}
 
     def test_complete_distinct_categorized(self):
-        self.assertEqual(len(self.catalog['effects']), 321)
-        self.assertEqual(len(self.rows), 321)
+        self.assertEqual(len(self.catalog['effects']), 322)
+        self.assertEqual(len(self.rows), 322)
         self.assertGreaterEqual(len({row['groupKey'] for row in self.rows.values()}), 10)
         for row in self.rows.values():
             self.assertTrue(row['name'] and row['groupLabel'])
